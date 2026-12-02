@@ -44,8 +44,4 @@ class Lesson extends Model
         return $this->hasMany(LessonResource::class, 'lesson_id')
             ->orderBy('sort_order');
     }
-public function aiVideoGenerations(): HasMany
-{
-    return $this->hasMany(AIVideoGeneration::class, 'lesson_id');
-}
 }

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login | AI Teacher</title>
+    <title>Admin Login | Learning Portal</title>
 
     <style>
         * {
@@ -59,20 +59,6 @@
             color: #7864e8;
         }
 
-        .robot {
-            width: 175px;
-            height: 175px;
-            background: linear-gradient(145deg, #8876ff, #5142c9);
-            border-radius: 45px;
-            margin: 0 auto 35px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 95px;
-            box-shadow: 0 18px 35px rgba(80, 65, 190, 0.25);
-            transform: rotate(-5deg);
-        }
-
         .welcome-section h1 {
             font-size: 32px;
             color: #24265a;
@@ -88,23 +74,6 @@
             line-height: 1.8;
             max-width: 360px;
             margin: 0 auto;
-        }
-
-        .features {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-top: 30px;
-        }
-
-        .feature {
-            background: rgba(255, 255, 255, 0.8);
-            color: #5142a7;
-            padding: 9px 14px;
-            border-radius: 30px;
-            font-size: 12px;
-            font-weight: 600;
         }
 
         /* Right section */
@@ -234,14 +203,6 @@
                 margin-bottom: 25px;
             }
 
-            .robot {
-                width: 110px;
-                height: 110px;
-                font-size: 65px;
-                border-radius: 30px;
-                margin-bottom: 20px;
-            }
-
             .welcome-section h1 {
                 font-size: 24px;
             }
@@ -261,24 +222,15 @@
         <div class="welcome-section">
 
             <div class="brand">
-                AI <span>Teacher.</span>
+                Learning <span>Portal</span>
             </div>
 
-            <div class="robot">🤖</div>
-
-            <h1>Welcome to the Future of Learning!</h1>
+            <h1>Admin portal</h1>
 
             <p>
-                Manage AI-powered books, interactive lessons,
-                educational content and student learning
-                from one intelligent platform.
+                Sign in to manage notes and teacher accounts.
             </p>
 
-            <div class="features">
-                <div class="feature">📚 Smart Books</div>
-                <div class="feature">🤖 AI Learning</div>
-                <div class="feature">🎨 Interactive Lessons</div>
-            </div>
 
         </div>
 
@@ -354,7 +306,7 @@
             </form>
 
             <div class="footer-text">
-                © {{ date('Y') }} AI Teacher. All rights reserved.
+                © {{ date('Y') }} Learning Portal
                 <br><br>
                 Secure Administrator Access
             </div>

@@ -1,0 +1,156 @@
+@extends('layouts.workspace')
+
+@section('title', 'Teacher dashboard')
+
+@section('content')
+    <section class="teacher-overview" aria-labelledby="teacher-heading">
+        <div>
+            <h1 id="teacher-heading">Teacher dashboard</h1>
+            <p>Upload and manage PDF notes and demo videos for students.</p>
+            <div class="teacher-actions">
+                <a class="teacher-primary-action" href="#note-title">Upload a note</a>
+                <a class="teacher-secondary-action" href="{{ route('teacher.live-classes.index') }}">Schedule a live class</a>
+                @isset($recentDemoVideos)
+                    <a class="teacher-secondary-action" href="#video-title">Upload a demo video</a>
+                    <a class="teacher-secondary-action" href="#video-subscriptions-heading">View subscribers</a>
+                @else
+                    <a class="teacher-secondary-action" href="{{ route('teacher.demo-videos.index') }}">Manage demo videos</a>
+                @endisset
+            </div>
+        </div>
+        <div class="teacher-upload-count">
+            <strong>{{ number_format($uploadCount) }}</strong>
+            <span>{{ Str::plural('Note', $uploadCount) }} uploaded</span>
+        </div>
+    </section>
+
+    @isset($sessions)
+        <section class="workspace-card" aria-labelledby="teacher-live-classes-heading">
+            <div class="section-heading">
+                <h2 id="teacher-live-classes-heading">My live classes</h2>
+                <a href="{{ route('teacher.live-classes.index') }}#scheduled-classes-heading">View schedule and manage access</a>
+            </div>
+            @forelse($sessions as $session)
+                <article class="note">
+                    @include('live-classes.session-details')
+                </article>
+            @empty
+                <p class="empty">You have no upcoming live classes.</p>
+            @endforelse
+        </section>
+    @endisset
+
+    @isset($recentDemoVideos)
+        <div class="teacher-grid">
+            @include('demo-videos.upload')
+            <section class="workspace-card teacher-recent-videos" aria-labelledby="recent-videos-heading">
+                <div class="section-heading">
+                    <h2 id="recent-videos-heading">Recent demo videos</h2>
+                    <a href="{{ route('teacher.demo-videos.index') }}">View all demo videos</a>
+                </div>
+                @if($recentDemoVideos->isEmpty())
+                    <p class="teacher-card-description">Your uploaded demo videos will appear here.</p>
+                @else
+                    <div class="demo-video-grid">
+                        @foreach($recentDemoVideos as $video)
+                            @include('demo-videos.card')
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+        </div>
+    @endisset
+
+    @isset($subscriptions)
+        <section class="workspace-card" aria-labelledby="video-subscriptions-heading">
+            <h2 id="video-subscriptions-heading">Demo video subscribers</h2>
+            @forelse($subscriptions as $subscription)
+                <div class="note">
+                    <div>
+                        <strong>{{ $subscription->student?->name ?? 'Former student' }}</strong>
+                        <small>{{ $subscription->demoVideo?->title }}</small>
+                    </div>
+                    <time datetime="{{ $subscription->created_at->toDateString() }}">{{ $subscription->created_at->format('d M Y') }}</time>
+                </div>
+            @empty
+                <p class="empty">No subscribers on this page.</p>
+            @endforelse
+            @if($subscriptions->hasPages())
+                {{ $subscriptions->links('pagination::simple-bootstrap-5') }}
+            @endif
+        </section>
+    @endisset
+
+    <div class="teacher-grid">
+        <section class="workspace-card teacher-upload" aria-labelledby="upload-heading">
+            <h2 id="upload-heading">Upload a note</h2>
+            <p class="teacher-card-description">Uploaded notes appear in the student library.</p>
+            <form method="POST" action="{{ route('teacher.notes.store') }}" enctype="multipart/form-data" class="note-form">
+                @csrf
+                <input type="hidden" name="_upload_form" value="note">
+                <label for="note-title">Title</label>
+                <input id="note-title" name="title" value="{{ old('_upload_form') === 'note' ? old('title') : '' }}" placeholder="e.g. Fractions practice" maxlength="150" @if(old('_upload_form') === 'note' && $errors->has('title')) aria-invalid="true" aria-describedby="note-title-error" @endif required>
+                @if(old('_upload_form') === 'note')
+                    @error('title')
+                        <p id="note-title-error" class="teacher-field-error">{{ $message }}</p>
+                    @enderror
+                @endif
+
+                @include('layouts.curriculum-fields', ['form' => 'note'])
+
+                <label for="note-file">Choose a PDF</label>
+                <input id="note-file" type="file" name="note" accept=".pdf,application/pdf" aria-describedby="note-file-help{{ $errors->has('note') ? ' note-file-error' : '' }}" @if($errors->has('note')) aria-invalid="true" @endif required>
+                <p id="note-file-help" class="field-help">Maximum file size is 10 MB.</p>
+                <a id="note-file-preview" target="_blank" rel="noopener" hidden>Preview selected PDF (opens in a new tab)</a>
+                @error('note')
+                    <p id="note-file-error" class="teacher-field-error">{{ $message }}</p>
+                @enderror
+                <button class="workspace-button" type="submit" @disabled($classes->isEmpty())>Upload note</button>
+            </form>
+            <script>
+                (() => {
+                    const fileInput = document.getElementById('note-file');
+                    const preview = document.getElementById('note-file-preview');
+                    let previewUrl;
+
+                    function updatePreview() {
+                        if (previewUrl) URL.revokeObjectURL(previewUrl);
+                        const file = fileInput.files[0];
+                        previewUrl = file && /\.pdf$/i.test(file.name)
+                            ? URL.createObjectURL(file.slice(0, file.size, 'application/pdf'))
+                            : null;
+                        preview.hidden = !previewUrl;
+                        if (previewUrl) {
+                            preview.href = previewUrl;
+                        } else {
+                            preview.removeAttribute('href');
+                        }
+                    }
+
+                    fileInput.addEventListener('change', updatePreview);
+                    updatePreview();
+                })();
+            </script>
+        </section>
+
+        <section class="workspace-card teacher-library" aria-labelledby="uploads-heading">
+            <h2 id="uploads-heading">My notes</h2>
+            <p class="teacher-card-description">
+                @if($notes->count())
+                    Showing {{ $notes->firstItem() }}–{{ $notes->lastItem() }} of {{ number_format($notes->total()) }} {{ $search !== '' ? Str::plural('match', $notes->total()) : Str::plural('upload', $notes->total()) }}
+                @elseif($notes->total())
+                    This page has no uploads. Use the pagination links to go back.
+                @else
+                    Search and download notes you’ve shared.
+                @endif
+            </p>
+            @include('notes.search')
+            <div class="teacher-note-list">
+                @include('notes.rows', ['emptyMessage' => $notes->total() ? 'No uploads on this page.' : ($search !== '' ? 'No uploads match your search.' : 'Your uploaded notes will appear here.')])
+            </div>
+            @if($notes->hasPages())
+                {{ $notes->links('pagination::simple-bootstrap-5') }}
+            @endif
+        </section>
+    </div>
+@endsection

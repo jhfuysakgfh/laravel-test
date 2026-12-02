@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title') | Learning Portal</title>
+    <link rel="stylesheet" href="{{ asset('admin.css') }}">
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="admin-layout">
+        <aside class="sidebar">
+            <a class="brand" href="{{ route('admin.dashboard') }}">
+                <span class="brand-mark" aria-hidden="true">LP</span>
+                <span>Learning Portal</span>
+            </a>
+
+            <nav class="sidebar-nav" aria-label="Admin navigation">
+                @foreach([
+                    'admin.dashboard' => ['Overview', '▦'],
+                    'admin.notes.index' => ['Teacher notes', '▤'],
+                    'admin.demo-videos.index' => ['Demo videos', '▶'],
+                    'admin.live-classes.index' => ['Live classes', '◷'],
+                    'admin.accounts.create' => ['Create account', '+'],
+                ] as $route => [$label, $icon])
+                    <a href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif>
+                        <span class="nav-icon" aria-hidden="true">{{ $icon }}</span>
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </nav>
+        </aside>
+
+        <div class="admin-main">
+            <header class="topbar">
+                <span class="workspace-label">Admin workspace</span>
+                <div class="account">
+                    <span class="account-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                    <span class="account-name">{{ auth()->user()->name }}</span>
+                    <form method="POST" action="{{ route('admin.logout') }}">
+                        @csrf
+                        <button type="submit" class="sign-out">Sign out</button>
+                    </form>
+                </div>
+            </header>
+
+            <main id="main" class="shell">
+                @if(session('success'))
+                    <p class="success" role="status">{{ session('success') }}</p>
+                @endif
+                @if($errors->any())
+                    <ul class="errors" role="alert">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+                @yield('content')
+            </main>
+        </div>
+    </div>
+</body>
+</html>

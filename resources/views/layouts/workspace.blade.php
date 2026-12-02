@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title') | Learning Portal</title>
+    <link rel="stylesheet" href="{{ asset('workspace.css') }}">
+</head>
+<body class="workspace-{{ $user->role }}">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="workspace-header">
+        <div class="workspace-width workspace-nav">
+            <div class="workspace-header-label">{{ ucfirst($user->role) }} workspace</div>
+            <div class="workspace-account">
+                <span class="workspace-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+                <span class="workspace-name">{{ $user->name }}</span>
+                <form method="POST" action="{{ route($user->role.'.logout') }}">
+                    @csrf
+                    <button class="workspace-signout" type="submit">Sign out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <aside class="workspace-sidebar">
+        <a class="workspace-brand" href="{{ route($user->role.'.dashboard') }}">
+            <span aria-hidden="true">LP</span> Learning Portal
+        </a>
+        <nav aria-label="{{ ucfirst($user->role) }} navigation">
+            <a href="{{ route($user->role.'.dashboard') }}"
+               @if(request()->routeIs($user->role.'.dashboard')) aria-current="page"
+               @elseif(request()->routeIs('student.subjects.*', 'student.chapters.*', 'student.lessons.*')) aria-current="true"
+               @endif>{{ $user->role === 'teacher' ? 'Dashboard' : 'Classes' }}</a>
+            <a href="{{ route($user->role.'.notes.index') }}{{ $user->role === 'teacher' ? '#uploads-heading' : '' }}"
+               @if(request()->routeIs($user->role.'.notes.index')) aria-current="page" @endif>Notes</a>
+            <a href="{{ route($user->role.'.demo-videos.index') }}"
+               @if(request()->routeIs($user->role.'.demo-videos.index')) aria-current="page" @endif>Demo videos</a>
+            <a href="{{ route($user->role.'.live-classes.index') }}"
+               @if(request()->routeIs($user->role.'.live-classes.index')) aria-current="page" @endif>Live classes</a>
+        </nav>
+    </aside>
+
+    <main id="main" class="workspace-width workspace-main">
+        @if(session('success'))
+            <p class="workspace-success" role="status">{{ session('success') }}</p>
+        @endif
+        @if($errors->any())
+            <ul class="workspace-errors" role="alert">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        @endif
+        @yield('content')
+    </main>
+</body>
+</html>

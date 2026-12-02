@@ -2,11 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
-use App\Models\Lesson;
-use App\Models\LessonContent;
-use App\Observers\LessonObserver;
-use App\Observers\LessonContentObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,8 +21,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Lesson::observe(LessonObserver::class);
-
-        LessonContent::observe(LessonContentObserver::class);
+        Gate::define('manage-curriculum', fn (User $user): bool => $user->isAdmin());
     }
 }

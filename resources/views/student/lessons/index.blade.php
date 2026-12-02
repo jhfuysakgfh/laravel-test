@@ -37,7 +37,7 @@
     <div class="container">
         <a href="{{ route('student.dashboard') }}"
            class="navbar-brand fw-bold">
-            AI Smart Teacher
+            Learning Portal
         </a>
 
         <span class="text-white">

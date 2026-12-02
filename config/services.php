@@ -35,6 +35,7 @@ return [
         ],
     ],
     'razorpay' => [
+        'enabled' => env('RAZORPAY_ENABLED', false),
         'key' => env('RAZORPAY_KEY_ID'),
         'secret' => env('RAZORPAY_KEY_SECRET'),
         'currency' => env('RAZORPAY_CURRENCY', 'INR'),

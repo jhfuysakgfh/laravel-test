@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Student Login | AI Smart Teacher</title>
+    <title>Student Login | Learning Portal</title>
 
     <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -148,26 +148,11 @@
                     <i class="bi bi-mortarboard-fill"></i>
                 </div>
 
-                <h1>Welcome to AI Smart Teacher!</h1>
+                <h1>Welcome to the Learning Portal</h1>
 
                 <p class="mt-3">
-                    Your personal AI teacher is ready to help you
-                    learn, explore and grow.
+                    Browse your subjects and read lessons in Hindi and English.
                 </p>
-
-                <div class="mt-3">
-                    <p><i class="bi bi-check-circle-fill me-2"></i>
-                        Learn in Hindi & English
-                    </p>
-
-                    <p><i class="bi bi-check-circle-fill me-2"></i>
-                        Interactive AI Lessons
-                    </p>
-
-                    <p><i class="bi bi-check-circle-fill me-2"></i>
-                        Practice and Smart Tests
-                    </p>
-                </div>
 
                 <div class="mt-4 language-text text-white">
                     सीखो, समझो और आगे बढ़ो!
@@ -184,7 +169,7 @@
 
                     <div class="brand">
                         <i class="bi bi-stars"></i>
-                        AI Smart Teacher
+                        Learning Portal
                     </div>
 
                     <h3 class="mt-4 fw-bold">Student Login</h3>
@@ -309,7 +294,7 @@
 
                 <div class="text-center mt-4">
                     <small class="text-muted">
-                        © {{ date('Y') }} AI Smart Teacher.
+                        © {{ date('Y') }} Learning Portal
                         All Rights Reserved.
                     </small>
                 </div>

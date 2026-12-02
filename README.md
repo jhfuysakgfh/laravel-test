@@ -1,59 +1,51 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel Test
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A teacher-led learning portal. Admins provision accounts, teachers share PDF notes and demo videos and schedule classes, and students browse curriculum and join invited sessions through external meeting links.
 
-## About Laravel
+## Local setup
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Install PHP 8.2 or later with PDO SQLite, Composer, Node.js 22.12 or later, npm, FFmpeg, and FFprobe. On Windows, run the following from the project root in PowerShell:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```powershell
+composer install
+if (!(Test-Path .env)) { Copy-Item .env.example .env; php artisan key:generate }
+if (!(Test-Path database/database.sqlite)) { New-Item -ItemType File database/database.sqlite | Out-Null }
+php artisan migrate
+php artisan db:seed --class=AcademicSeeder
+npm install
+composer dev
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+The sample seeder creates grades, subjects, and subject assignments for local testing. It does not create credentials or published lessons. To bootstrap the first admin, open `php artisan tinker` and create an account using your own email and a unique password:
 
-## Learning Laravel
+```php
+$admin = new \App\Models\User(['name' => 'Pilot Admin', 'email' => 'admin@example.test', 'password' => \Laravel\Prompts\password('Admin password', required: true)]);
+$admin->role = 'admin';
+$admin->save();
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Sign in at `/admin/login` and create teacher and student accounts under **Accounts**. The other portals are at `/teacher/login` and `/student/login`. Curriculum writes through the API require an admin's Sanctum token. Authenticated curriculum reads retain their existing access rules.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Demo video reviews
 
-## Laravel Sponsors
+`composer dev` starts a worker for both `demo-video-reviews` and `default`. To run a dedicated worker, use `php artisan queue:work --queue=demo-video-reviews`. The worker and web process must share the private storage disk. Set `FFMPEG_BINARY` and `FFPROBE_BINARY` to absolute executable paths if the binaries are outside the worker's PATH. Keep the queue retry interval above the 75-second job timeout.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Demo videos can be up to 64 MiB. Set `upload_max_filesize=64M` and `post_max_size=72M` in the PHP configuration used by the web server. Check any web server or proxy request limit as well. To use the local PHP development server with explicit overrides, run these commands in place of the server started by `composer dev`, with Vite and the queue worker running separately:
 
-### Premium Partners
+```powershell
+Set-Location public
+php -d upload_max_filesize=64M -d post_max_size=72M -d display_errors=Off -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Videos remain private pending review. The automated checks cover decodability, browser-compatible codecs, resolution, audio levels, and mostly black video. To requeue an interrupted review, run `php artisan demo-videos:review <id>`.
 
-## Contributing
+## Tests and pilot walkthrough
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Run `php vendor/bin/phpunit` using the configured in-memory SQLite database. Run `npm run build` to verify the frontend build.
 
-## Code of Conduct
+Use a separate staging database, storage disk, and queue. Set `APP_ENV=staging` and `APP_DEBUG=false`, and generate route and config caches in that environment. The development routes are registered only when `APP_ENV=local`. Keep `RAZORPAY_ENABLED=false` for the teaching pilot. The Razorpay API routes and webhook require an explicit opt-in for payment testing. Before accepting real payments, resolve prices on the server and test payment verification.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+1. Create a teacher and two students through the admin portal.
+2. Sign in as the teacher, upload a PDF note and a real H.264/AAC MP4, and check that the worker approves the video.
+3. Sign in as a student, preview and download the note, play the demo, and subscribe.
+4. Schedule a class from the teacher portal and invite that subscriber. Verify that the student can join during the class window and that the second student cannot join. Confirm the external meeting link opens correctly.

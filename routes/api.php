@@ -9,9 +9,9 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\RazorpayWebhookController;
 
-use App\Http\Controllers\API\ChapterController;
-use App\Http\Controllers\API\LessonController;
-use App\Http\Controllers\API\LessonContentController;
+use App\Http\Controllers\Api\ChapterController;
+use App\Http\Controllers\Api\LessonController;
+use App\Http\Controllers\Api\LessonContentController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -19,12 +19,13 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-Route::get('/hello', function () {
-    return response()->json([
+if (app()->environment('local')) {
+    Route::get('/hello', fn () => response()->json([
         'success' => true,
-        'message' => 'My first Laravel API is working!'
-    ]);
-});
+        'message' => 'My first Laravel API is working!',
+    ]));
+    Route::get('/test-request', [RequestTestController::class, 'test']);
+}
 
 Route::middleware('auth:sanctum')->group(function(){
     Route::get('/products', [ProductController::class, 'index']);
@@ -45,17 +46,22 @@ Route::middleware('auth:sanctum')->group(function(){
     Route::put('/profile', [ProfileController::class, 'update']);
     Route::patch('/profile', [ProfileController::class, 'patch']);
 
-    Route::post('/payments/create-order', [PaymentController::class, 'createOrder']);
-    Route::post('/payments/verify', [PaymentController::class, 'verifyPayment']);
+    if (config('services.razorpay.enabled')) {
+        Route::post('/payments/create-order', [PaymentController::class, 'createOrder']);
+        Route::post('/payments/verify', [PaymentController::class, 'verifyPayment']);
+    }
 
     // Chapter APIs
-    Route::apiResource('chapters', ChapterController::class);
+    Route::apiResource('chapters', ChapterController::class)
+        ->middlewareFor(['store', 'update', 'destroy'], 'can:manage-curriculum');
 
     // Lesson APIs
-    Route::apiResource('lessons', LessonController::class);
+    Route::apiResource('lessons', LessonController::class)
+        ->middlewareFor(['store', 'update', 'destroy'], 'can:manage-curriculum');
 
     // Bilingual Lesson Content APIs
-    Route::apiResource('lesson-contents', LessonContentController::class);
+    Route::apiResource('lesson-contents', LessonContentController::class)
+        ->middlewareFor(['store', 'update', 'destroy'], 'can:manage-curriculum');
 
     Route::get(
         'lessons/{lessonId}/languages',
@@ -73,9 +79,10 @@ Route::middleware('auth:sanctum')->group(function(){
     //     });
 });
         
-        Route::get('/test-request', [RequestTestController::class, 'test']);
         
-Route::post('/razorpay/webhook', [RazorpayWebhookController::class,'handle']);
+if (config('services.razorpay.enabled')) {
+    Route::post('/razorpay/webhook', [RazorpayWebhookController::class, 'handle']);
+}
         // Public authentication routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);

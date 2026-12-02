@@ -1,220 +1,97 @@
+@extends('layouts.workspace')
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Smart Teacher - Student Dashboard</title>
+@section('title', 'Student dashboard')
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
-
-    <style>
-        body {
-            background: #f4f7fb;
-            font-family: Arial, sans-serif;
-        }
-
-        .navbar {
-            background: #102a49;
-        }
-
-        .main-container {
-            padding: 35px 0;
-        }
-
-        .welcome-card {
-            background: linear-gradient(120deg, #102a49, #2363a5);
-            color: white;
-            border-radius: 15px;
-            padding: 30px;
-        }
-
-        .class-card, .subject-card {
-            border: 1px solid #e5eaf0;
-            border-radius: 12px;
-            transition: .2s;
-            background: white;
-        }
-
-        .class-card:hover, .subject-card:hover {
-            border-color: #348fe2;
-            transform: translateY(-3px);
-        }
-
-        .selected-class {
-            border: 2px solid #348fe2;
-            background: #eef6ff;
-        }
-
-        .subject-icon {
-            font-size: 30px;
-            color: #348fe2;
-        }
-
-        .section-title {
-            color: #102a49;
-            font-weight: 700;
-        }
-        .subject-link {
-    display: block;
-    height: 100%;
-    text-decoration: none;
-    color: inherit;
-}
-
-.subject-link:hover {
-    color: inherit;
-}
-
-.subject-card {
-    cursor: pointer;
-}
-    </style>
-</head>
-
-<body>
-
-<nav class="navbar navbar-dark shadow-sm">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="{{ route('student.dashboard') }}">
-            AI Smart Teacher
-        </a>
-
-        <div class="d-flex align-items-center gap-3">
-            <span class="text-white">
-                {{ $student->name }}
-            </span>
-
-            <form action="{{ route('student.logout') }}" method="POST">
-                @csrf
-                <button class="btn btn-outline-light btn-sm">
-                    Logout
-                </button>
-            </form>
+@section('content')
+    <section class="workspace-hero" aria-labelledby="student-heading">
+        <div>
+            <h1 id="student-heading">Welcome, {{ $user->name }}</h1>
+            <p>Explore your classes, watch demo videos, and review class notes.</p>
+            <nav class="student-dashboard-actions" aria-label="Dashboard shortcuts">
+                <a class="hero-link" href="#classes-heading">Explore classes</a>
+                <a class="hero-link" href="#student-videos-heading">Watch demo videos</a>
+                <a class="hero-link" href="#recent-notes-heading">Find notes</a>
+                <a class="hero-link" href="#dashboard-live-classes">Live classes</a>
+            </nav>
         </div>
-    </div>
-</nav>
+    </section>
 
-<div class="container main-container">
+    <section class="workspace-card" aria-labelledby="dashboard-live-classes">
+        <div class="section-heading">
+            <h2 id="dashboard-live-classes">My live classes</h2>
+            <a href="{{ route('student.live-classes.index') }}">View full schedule</a>
+        </div>
+        @forelse($sessions as $session)
+            <article class="note">
+                @include('live-classes.session-details')
+            </article>
+        @empty
+            <p class="empty">You have no upcoming live class invitations.</p>
+        @endforelse
+    </section>
 
-    <div class="welcome-card mb-5">
-        <h2>Welcome, {{ $student->name }}! 👋</h2>
-        <p class="mb-0">
-            Your learning journey starts here. Choose your class and explore your subjects.
-        </p>
-    </div>
-
-    {{-- Class Selection --}}
-    <h4 class="section-title mb-3">1. Select Your Class</h4>
-
-    <div class="row g-3 mb-5">
-
-        @forelse($classes as $class)
-
-            <div class="col-6 col-md-4 col-lg">
+    <section class="workspace-card" aria-labelledby="classes-heading">
+        <h2 id="classes-heading">Choose a class</h2>
+        <div class="class-picker">
+            @forelse($classes as $class)
                 <a href="{{ route('student.dashboard', ['class_id' => $class->id]) }}"
-                   class="text-decoration-none text-dark">
+                   @if($selectedClass?->id === $class->id) aria-current="true" @endif>{{ $class->name }}</a>
+            @empty
+                <p class="empty">No active classes are available yet.</p>
+            @endforelse
+        </div>
+    </section>
 
-                    <div class="card class-card h-100 text-center p-3
-                        {{ $selectedClass && $selectedClass->id == $class->id ? 'selected-class' : '' }}">
-
-                        <h2 class="text-primary mb-1">
-                            {{ $class->grade_number }}
-                        </h2>
-
-                        <h6 class="mb-0">{{ $class->name }}</h6>
-
-                    </div>
-                </a>
-            </div>
-
-        @empty
-
-            <div class="col-12">
-                <div class="alert alert-warning">
-                    No active classes available.
-                </div>
-            </div>
-
-        @endforelse
-
-    </div>
-
-    
-{{-- Subject Selection --}}
-@if($selectedClass)
-
-    <h4 class="section-title mb-3">
-        2. Subjects for {{ $selectedClass->name }}
-    </h4>
-
-    <div class="row g-3">
-
-        @forelse($selectedClass->classSubjects as $classSubject)
-
-            @if($classSubject->subject && $classSubject->subject->is_active)
-
-                @php
-                    $subject = $classSubject->subject;
-
-                    $icons = [
-                        'mathematics' => '🔢',
-                        'english' => '📘',
-                        'hindi' => '📖',
-                        'evs' => '🌍'
-                    ];
-
-                    $icon = $icons[strtolower($subject->slug)] ?? '📚';
-                @endphp
-
-                <div class="col-6 col-md-3">
-
-                    <a href="{{ route('student.subjects.chapters', [
-                        'classSubjectId' => $classSubject->id
-                    ]) }}"
-                       class="subject-link">
-
-                        <div class="card subject-card h-100 p-3 text-center">
-
-                            <div class="subject-icon mb-2">
-                                {{ $icon }}
-                            </div>
-
-                            <h5>{{ $subject->name }}</h5>
-
-                            <p class="text-muted small mb-0">
-                                Start learning
-                            </p>
-
-                        </div>
-
+    @if($selectedClass)
+        <section class="workspace-section" aria-labelledby="subjects-heading">
+            <h2 id="subjects-heading">Subjects in {{ $selectedClass->name }}</h2>
+            <div class="subject-grid">
+                @forelse($selectedClass->classSubjects as $classSubject)
+                    @php
+                        $subject = $classSubject->subject;
+                        $icon = match (strtolower($subject->slug ?? '')) {
+                            'mathematics', 'maths', 'math' => '∑',
+                            'english' => 'Aa',
+                            'hindi' => 'अ',
+                            'evs' => '↟',
+                            default => mb_strtoupper(mb_substr($subject->name, 0, 1)),
+                        };
+                    @endphp
+                    <a class="subject-card" href="{{ route('student.subjects.chapters', ['classSubjectId' => $classSubject->id]) }}">
+                        <span class="subject-mark" aria-hidden="true">{{ $icon }}</span>
+                        <strong>{{ $subject->name }}</strong>
+                        <small>{{ $classSubject->chapters_count }} {{ Str::plural('chapter', $classSubject->chapters_count) }}</small>
+                        <span class="subject-arrow" aria-hidden="true">→</span>
                     </a>
-
-                </div>
-
-            @endif
-
-        @empty
-
-            <div class="col-12">
-                <div class="alert alert-info">
-                    No subjects assigned to this class yet.
-                </div>
+                @empty
+                    <p class="empty">This class has no active subjects yet.</p>
+                @endforelse
             </div>
+        </section>
+    @endif
 
-        @endforelse
+    <section class="workspace-card workspace-section student-demos" aria-labelledby="student-videos-heading">
+        <div class="section-heading">
+            <h2 id="student-videos-heading">Recent demo videos</h2>
+            <div class="note-actions">
+                <a href="{{ route('student.demo-videos.index', ['filter' => 'subscribed']) }}">My subscriptions</a>
+                <a href="{{ route('student.demo-videos.index') }}">View all demo videos</a>
+            </div>
+        </div>
+        <div class="demo-video-grid">
+            @forelse($videos as $video)
+                @include('demo-videos.card')
+            @empty
+                <p class="empty">Approved demo videos will appear here when they’re available.</p>
+            @endforelse
+        </div>
+    </section>
 
-    </div>
-
-@endif
-
-
-    <div class="mt-5 text-center text-muted">
-        <small>© {{ date('Y') }} AI Smart Teacher. Learn, Explore and Grow.</small>
-    </div>
-
-</div>
-
-</body>
-</html>
+    <section class="workspace-card workspace-section" aria-labelledby="recent-notes-heading">
+        <div class="section-heading">
+            <h2 id="recent-notes-heading">Recent notes</h2>
+            <a href="{{ route('student.notes.index') }}">View all notes</a>
+        </div>
+        @include('notes.rows')
+    </section>
+@endsection

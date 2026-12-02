@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ClassSubject;
+use App\Models\DemoVideo;
+use App\Models\DemoVideoSubscription;
+use App\Models\LiveClass;
+use App\Models\Note;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rules\File;
+use Throwable;
+
+class NoteController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $search = $request->query('q');
+        $search = is_string($search)
+            ? mb_substr(trim($search), 0, 150)
+            : '';
+
+        $query = Note::with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
+            ->when($user->role === 'admin', fn ($query) => $query->byTeachers())
+            ->when($user->role === 'teacher', fn ($query) => $query->where('user_id', $user->id));
+
+        $uploadCount = null;
+        if ($search !== '') {
+            if ($user->role === 'teacher') {
+                $uploadCount = $query->count();
+            }
+
+            $pattern = strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']);
+            $query->whereRaw("LOWER(title) LIKE LOWER(?) ESCAPE '!'", ['%'.$pattern.'%']);
+        }
+
+        $notes = $query->latest('id')->paginate(20);
+        $uploadCount ??= $notes->total();
+
+        if ($search !== '') {
+            $notes->appends(['q' => $search]);
+        }
+
+        $view = $user->role === 'teacher' ? 'teacher.dashboard' : 'notes.index';
+
+        $data = compact('notes', 'user', 'search', 'uploadCount');
+
+        if ($user->role === 'teacher') {
+            $data['classes'] = ClassSubject::uploadOptions();
+        }
+
+        if ($user->role === 'teacher' && $request->routeIs('teacher.dashboard')) {
+            $data['now'] = now();
+            $data['sessions'] = LiveClass::where('teacher_id', $user->id)
+                ->scheduled($data['now'])
+                ->with('classSubject.academicClass', 'classSubject.subject')
+                ->withCount('students')
+                ->orderBy('starts_at')->orderBy('id')
+                ->limit(3)
+                ->get();
+            $data['subscriptions'] = DemoVideoSubscription::whereHas('demoVideo', fn ($query) => $query->where('user_id', $user->id))
+                ->with('demoVideo:id,title', 'student:id,name')
+                ->latest('id')
+                ->simplePaginate(15, ['*'], 'subscriptions_page')
+                ->appends($request->only('q', 'page'))
+                ->fragment('video-subscriptions-heading');
+            $notes->appends($request->only('subscriptions_page'));
+            $data['recentDemoVideos'] = DemoVideo::where('user_id', $user->id)
+                ->with('classSubject.academicClass', 'classSubject.subject')
+                ->latest('id')
+                ->limit(3)
+                ->get();
+        }
+
+        return view($view, $data);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'class_id' => ['required', 'integer'],
+            'class_subject_id' => ['required', 'integer'],
+            'topic' => ['required', 'string', 'max:150'],
+            'note' => ['required', File::types(['pdf'])->max('10mb')],
+        ]);
+
+        $classSubject = ClassSubject::forUpload($data['class_id'], $data['class_subject_id']);
+
+        $path = $data['note']->store('notes', 'local');
+        abort_if($path === false, 500, 'Unable to store the note.');
+
+        try {
+            Note::create([
+                'user_id' => $request->user()->id,
+                'title' => $data['title'],
+                'class_subject_id' => $classSubject->id,
+                'topic' => $data['topic'],
+                'file_path' => $path,
+            ]);
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
+
+        return back()->with('success', 'Note uploaded and available to students.');
+    }
+
+    public function preview(Request $request, Note $note)
+    {
+        $disk = $this->noteDisk($request, $note);
+
+        return response()->file($disk->path($note->file_path), [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "inline; filename=note-{$note->id}.pdf",
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function download(Request $request, Note $note)
+    {
+        return $this->noteDisk($request, $note)->download($note->file_path, "note-{$note->id}.pdf", [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function noteDisk(Request $request, Note $note)
+    {
+        $user = $request->user();
+        abort_if($user->role === 'teacher' && $note->user_id !== $user->id, 403);
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($note->file_path), 404);
+
+        return $disk;
+    }
+}

@@ -1,10 +1,10 @@
-
 <?php
 
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -28,6 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ]);
 })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (PostTooLargeException $e, \Illuminate\Http\Request $request) {
+            if ($request->isMethod('POST') && $request->is('teacher/demo-videos') && !$request->expectsJson()) {
+                return response()->view('demo-videos.upload-too-large', [], 413);
+            }
+        });
 
         $exceptions->shouldRenderJsonWhen(
             fn ($request, \Throwable $e) =>

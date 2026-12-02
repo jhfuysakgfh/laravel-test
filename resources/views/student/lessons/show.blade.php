@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $lesson->title }} - AI Smart Teacher</title>
+    <title>{{ $lesson->title }} | Learning Portal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body {
@@ -33,7 +33,7 @@
 
 <nav class="navbar navbar-dark px-4 py-3">
     <div class="container">
-        <span class="navbar-brand fw-bold">AI Smart Teacher</span>
+        <span class="navbar-brand fw-bold">Learning Portal</span>
         <span class="text-white">Student Learning</span>
     </div>
 </nav>

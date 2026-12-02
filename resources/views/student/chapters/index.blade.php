@@ -52,7 +52,7 @@
         <a href="{{ route('student.dashboard', [
             'class_id' => $classSubject->class_id
         ]) }}" class="navbar-brand fw-bold">
-            AI Smart Teacher
+            Learning Portal
         </a>
 
         <span class="text-white">

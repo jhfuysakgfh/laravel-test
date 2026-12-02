@@ -10,4 +10,6 @@
 
     <p>Explore our products and make secure payments using Razorpay.</p>
 
+    <p><a href="{{ route('teacher.login') }}">Teacher sign-in</a></p>
+
 @endsection
