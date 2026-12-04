@@ -1,6 +1,6 @@
 # Laravel Test
 
-A teacher-led learning portal. Admins provision accounts, teachers share PDF notes and demo videos and schedule classes, and students browse curriculum and join invited sessions through external meeting links.
+A teacher-led learning portal. Teachers and students sign up, teachers share PDF notes and demo videos and schedule classes, and students browse curriculum and join invited sessions through external meeting links.
 
 ## Local setup
 
@@ -24,7 +24,9 @@ $admin->role = 'admin';
 $admin->save();
 ```
 
-Sign in at `/admin/login` and create teacher and student accounts under **Accounts**. The other portals are at `/teacher/login` and `/student/login`. Curriculum writes through the API require an admin's Sanctum token. Authenticated curriculum reads retain their existing access rules.
+Teachers and students create accounts at `/register` by choosing their role. Students choose a class and can optionally choose one of its subjects. Teachers can choose their teaching subject during signup. Students can request curriculum materials from their dashboard, and admins can review and update them under **Student requests**. Curriculum writes through the API require an admin's Sanctum token. Authenticated curriculum reads retain their existing access rules.
+
+The student, teacher, and admin web portals use the account password with either the account email or a linked mobile number. The portal operator can link a mobile number with `php artisan portal:link-phone user@example.com` and enter the number with its country code at the prompt.
 
 ## Demo video reviews
 
@@ -40,6 +42,17 @@ php -d upload_max_filesize=64M -d post_max_size=72M -d display_errors=Off -S 127
 Videos remain private pending review. The automated checks cover decodability, browser-compatible codecs, resolution, audio levels, and mostly black video. To requeue an interrupted review, run `php artisan demo-videos:review <id>`.
 
 ## Tests and pilot walkthrough
+
+### Course marketplace
+
+1. Sign in as admin and open **Marketplace**. Publish a curriculum using the board's source, academic session, class, subject, and syllabus.
+2. Sign in as a teacher and open **Courses**. Submit a course and monthly fee, create a live batch, and add demos or notes. Use **Curriculum requests** if the syllabus is missing.
+3. As admin, approve the course, set its commission, and approve each resource. The default platform share is 20%.
+4. Sign in as a student and open **Courses**. Save academic preferences, play a free approved demo, and start a test subscription for a batch. Check the payment receipt, subscriber notes, and join access when a scheduled session begins.
+
+With `APP_ENV=local` and `RAZORPAY_ENABLED=false`, checkout simulates capture without credentials or money. For Razorpay Test Mode, set `RAZORPAY_ENABLED=true`, supply test credentials and a webhook secret, and point the provider's `payment.captured` webhook at `/api/razorpay/webhook`. The marketplace uses INR and requires a test key. Each payment snapshots the platform and teacher shares. The earnings ledger records shares of test payments, while teacher settlements and refunds require separate integration.
+
+### Original teaching pilot
 
 Run `php vendor/bin/phpunit` using the configured in-memory SQLite database. Run `npm run build` to verify the frontend build.
 

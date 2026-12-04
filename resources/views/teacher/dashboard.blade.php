@@ -3,7 +3,7 @@
 @section('title', 'Teacher dashboard')
 
 @section('content')
-    <section class="teacher-overview" aria-labelledby="teacher-heading">
+    <header class="desk-heading">
         <div>
             <h1 id="teacher-heading">Teacher dashboard</h1>
             <p>Upload and manage PDF notes and demo videos for students.</p>
@@ -18,11 +18,21 @@
                 @endisset
             </div>
         </div>
-        <div class="teacher-upload-count">
-            <strong>{{ number_format($uploadCount) }}</strong>
-            <span>{{ Str::plural('Note', $uploadCount) }} uploaded</span>
-        </div>
-    </section>
+    </header>
+
+    @php
+        $metrics = [['Notes uploaded', $uploadCount, 'View my notes', '#uploads-heading', '▤']];
+        if (isset($sessions)) {
+            $metrics[] = ['Live class previews', $sessions->count(), 'View full schedule', route('teacher.live-classes.index'), '◷'];
+        }
+        if (isset($recentDemoVideos)) {
+            $metrics[] = ['Recent demo videos', $recentDemoVideos->count(), 'View all demo videos', route('teacher.demo-videos.index'), '▷'];
+        }
+        if (isset($subscriptions)) {
+            $metrics[] = ['Subscribers on this page', $subscriptions->count(), 'View subscribers', '#video-subscriptions-heading', '◎'];
+        }
+    @endphp
+    @include('layouts.dashboard-summary')
 
     @isset($sessions)
         <section class="workspace-card" aria-labelledby="teacher-live-classes-heading">

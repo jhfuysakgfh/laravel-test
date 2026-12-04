@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Payment;
-use Illuminate\Support\Facades\DB;
+use App\Services\BatchPayments;
 
 class RazorpayWebhookController extends Controller
 {
@@ -16,7 +16,7 @@ class RazorpayWebhookController extends Controller
         // 2. Get Razorpay's signature
         $signature = $request->header('X-Razorpay-Signature');
 
-        if (!$signature) {
+        if (!$signature || !config('services.razorpay.webhook_secret')) {
             return response()->json([
                 'success' => false,
                 'message' => 'Webhook signature is missing.',
@@ -49,11 +49,11 @@ class RazorpayWebhookController extends Controller
         }
 
         // 6. Process payment captured event
-        if ($data['event'] === 'payment.captured') {
+        if (($data['event'] ?? null) === 'payment.captured') {
 
             $entity = $data['payload']['payment']['entity'] ?? null;
 
-            if (!$entity) {
+            if (!is_array($entity) || empty($entity['id'])) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Payment details missing.',
@@ -78,7 +78,7 @@ class RazorpayWebhookController extends Controller
 
             if (
                 (int) ($entity['amount'] ?? 0) !== $expectedAmount ||
-                ($entity['currency'] ?? '') !== config('services.razorpay.currency') ||
+                ($entity['currency'] ?? '') !== ($payment->batch_id ? 'INR' : config('services.razorpay.currency')) ||
                 ($entity['status'] ?? '') !== 'captured'
             ) {
                 return response()->json([
@@ -87,24 +87,7 @@ class RazorpayWebhookController extends Controller
                 ], 400);
             }
 
-            // 9. Update database safely
-            DB::transaction(function () use ($payment, $entity) {
-
-                $lockedPayment = Payment::whereKey($payment->id)
-                    ->lockForUpdate()
-                    ->first();
-
-                // Avoid processing an already completed payment again
-                if ($lockedPayment->status === 'paid') {
-                    return;
-                }
-
-                $lockedPayment->update([
-                    'razorpay_payment_id' => $entity['id'],
-                    'method' => $entity['method'] ?? null,
-                    'status' => 'paid',
-                ]);
-            });
+            BatchPayments::capture($payment, $entity);
         }
 
         return response()->json([

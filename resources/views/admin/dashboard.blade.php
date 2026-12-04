@@ -8,10 +8,6 @@
             <h1>Dashboard overview</h1>
             <p class="intro">Monitor accounts, resources, and live classes.</p>
         </div>
-        <div class="actions" aria-label="Account actions">
-            <a class="action" href="{{ route('admin.accounts.create', ['role' => 'teacher']) }}">Add teacher</a>
-            <a class="action" href="{{ route('admin.accounts.create', ['role' => 'student']) }}">Add student</a>
-        </div>
     </header>
 
     <section class="summary" aria-label="Platform totals">

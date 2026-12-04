@@ -7,6 +7,7 @@ use App\Models\AcademicClass;
 use App\Models\DemoVideo;
 use App\Models\LiveClass;
 use App\Models\Note;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -27,11 +28,26 @@ class DashboardController extends Controller
 
         $selectedClass = $classes->firstWhere(
             'id',
-            (int) $request->query('class_id')
+            (int) $request->query('class_id', $user->preferred_class_id)
         );
 
         if (!$selectedClass) {
             $selectedClass = $classes->first();
+        }
+
+        $preferredSubject = $selectedClass?->classSubjects->firstWhere('id', $user->preferred_class_subject_id);
+        $subjectTeachers = collect();
+        if ($preferredSubject) {
+            $teachers = User::where('role', 'teacher')->orderBy('name')->orderBy('id')->limit(5);
+            $subjectTeachers = (clone $teachers)->where(function ($query) use ($preferredSubject) {
+                $query->whereIn('id', Note::where('class_subject_id', $preferredSubject->id)->select('user_id'))
+                    ->orWhereIn('id', DemoVideo::approved()->where('class_subject_id', $preferredSubject->id)->select('user_id'))
+                    ->orWhereIn('id', LiveClass::where('class_subject_id', $preferredSubject->id)->whereNull('cancelled_at')->select('teacher_id'));
+            })->get(['name']);
+
+            if ($subjectTeachers->isEmpty()) {
+                $subjectTeachers = $teachers->where('teaching_subject_id', $preferredSubject->subject_id)->get(['name']);
+            }
         }
 
         $notes = Note::with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')->latest('id')->limit(3)->get();
@@ -51,6 +67,6 @@ class DashboardController extends Controller
             ->limit(3)
             ->get();
 
-        return view('student.dashboard', compact('classes', 'selectedClass', 'notes', 'user', 'videos', 'sessions', 'now'));
+        return view('student.dashboard', compact('classes', 'selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user', 'videos', 'sessions', 'now'));
     }
 }

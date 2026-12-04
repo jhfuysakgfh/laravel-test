@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') | Learning Portal</title>
     <link rel="stylesheet" href="{{ asset('admin.css') }}">
+    <link rel="stylesheet" href="{{ asset('learning-desk.css') }}">
 </head>
-<body>
+<body class="workspace-admin">
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="admin-layout">
         <aside class="sidebar">
@@ -18,10 +19,11 @@
             <nav class="sidebar-nav" aria-label="Admin navigation">
                 @foreach([
                     'admin.dashboard' => ['Overview', '▦'],
+                    'admin.student-curriculum-requests.index' => ['Student requests', '▤'],
                     'admin.notes.index' => ['Teacher notes', '▤'],
                     'admin.demo-videos.index' => ['Demo videos', '▶'],
                     'admin.live-classes.index' => ['Live classes', '◷'],
-                    'admin.accounts.create' => ['Create account', '+'],
+                    'admin.marketplace.index' => ['Marketplace', '▤'],
                 ] as $route => [$label, $icon])
                     <a href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif>
                         <span class="nav-icon" aria-hidden="true">{{ $icon }}</span>

@@ -14,11 +14,11 @@
 @endif
 
 <label for="{{ $form }}-subject">Subject</label>
-<select id="{{ $form }}-subject" name="class_subject_id" required @if($isCurrentForm && $errors->has('class_subject_id')) aria-invalid="true" @endif>
+<select id="{{ $form }}-subject" name="class_subject_id" data-preferred-subject="{{ $user->teaching_subject_id ?? '' }}" required @if($isCurrentForm && $errors->has('class_subject_id')) aria-invalid="true" @endif>
     <option value="">Select a subject</option>
     @foreach($classes as $classId => $classSubjects)
         @foreach($classSubjects->sortBy('subject.name') as $classSubject)
-            <option value="{{ $classSubject->id }}" data-class-id="{{ $classId }}" data-subject="{{ $classSubject->subject->name }}" @selected((string) ($isCurrentForm ? old('class_subject_id') : null) === (string) $classSubject->id)>
+            <option value="{{ $classSubject->id }}" data-class-id="{{ $classId }}" data-subject-id="{{ $classSubject->subject_id }}" data-subject="{{ $classSubject->subject->name }}" @selected((string) ($isCurrentForm ? old('class_subject_id') : null) === (string) $classSubject->id)>
                 {{ $classSubject->academicClass->name }} · {{ $classSubject->subject->name }}
             </option>
         @endforeach
@@ -35,7 +35,7 @@
         const subjectPlaceholder = subjectInput.options[0];
         const subjectOptions = Array.from(subjectInput.options).slice(1);
 
-        function updateSubjects() {
+        function updateSubjects(usePreference = false) {
             const selected = subjectInput.value;
             const available = subjectOptions.filter(option => option.dataset.classId === classInput.value);
             subjectPlaceholder.textContent = classInput.value ? 'Select a subject' : 'Select a class first';
@@ -43,11 +43,14 @@
             for (const option of available) {
                 option.textContent = option.dataset.subject;
             }
-            subjectInput.value = available.some(option => option.value === selected) ? selected : '';
+            const preferred = usePreference
+                ? available.find(option => option.dataset.subjectId === subjectInput.dataset.preferredSubject)
+                : null;
+            subjectInput.value = available.some(option => option.value === selected) ? selected : (preferred?.value ?? '');
             subjectInput.disabled = !classInput.value;
         }
 
-        classInput.addEventListener('change', updateSubjects);
+        classInput.addEventListener('change', () => updateSubjects(true));
         updateSubjects();
 
     })();

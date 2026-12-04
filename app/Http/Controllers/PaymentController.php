@@ -68,6 +68,7 @@ class PaymentController extends Controller
         // 2. Find payment belonging to logged-in user
         $payment = Payment::where('razorpay_order_id', $validated['razorpay_order_id'])
             ->where('user_id', $request->user()->id)
+            ->whereNull('batch_id')
             ->first();
 
         if (!$payment) {

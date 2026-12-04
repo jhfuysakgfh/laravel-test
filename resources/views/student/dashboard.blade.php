@@ -3,18 +3,36 @@
 @section('title', 'Student dashboard')
 
 @section('content')
-    <section class="workspace-hero" aria-labelledby="student-heading">
+    <header class="desk-heading">
         <div>
             <h1 id="student-heading">Welcome, {{ $user->name }}</h1>
-            <p>Explore your classes, watch demo videos, and review class notes.</p>
-            <nav class="student-dashboard-actions" aria-label="Dashboard shortcuts">
-                <a class="hero-link" href="#classes-heading">Explore classes</a>
-                <a class="hero-link" href="#student-videos-heading">Watch demo videos</a>
-                <a class="hero-link" href="#recent-notes-heading">Find notes</a>
-                <a class="hero-link" href="#dashboard-live-classes">Live classes</a>
-            </nav>
+            <p>Pick a class or catch up on your latest learning materials.</p>
         </div>
-    </section>
+        <a class="desk-button" href="{{ route('student.curriculum-requests.index') }}">Request learning material</a>
+    </header>
+
+    @if ($preferredSubject)
+        <section class="workspace-card" aria-labelledby="preferred-subject">
+            <div class="section-heading">
+                <h2 id="preferred-subject">{{ $selectedClass->name }} &middot; {{ $preferredSubject->subject->name }}</h2>
+                <a href="{{ route('student.subjects.chapters', ['classSubjectId' => $preferredSubject->id]) }}">Open chapters</a>
+            </div>
+            <p class="empty">
+                @if ($subjectTeachers->isNotEmpty())
+                    {{ Str::plural('Subject teacher', $subjectTeachers->count()) }} &middot; {{ $subjectTeachers->pluck('name')->join(', ', ' and ') }}
+                @else
+                    No teacher is listed for this subject yet.
+                @endif
+            </p>
+        </section>
+    @endif
+
+    @include('layouts.dashboard-summary', ['metrics' => [
+        ['Classes', $classes->count(), 'Explore classes', '#classes-heading', '▦'],
+        ['Live class previews', $sessions->count(), 'View full schedule', route('student.live-classes.index'), '◷'],
+        ['Recent demo videos', $videos->count(), 'Watch demo videos', '#student-videos-heading', '▷'],
+        ['Recent notes', $notes->count(), 'Find notes', '#recent-notes-heading', '▤'],
+    ]])
 
     <section class="workspace-card" aria-labelledby="dashboard-live-classes">
         <div class="section-heading">

@@ -1,0 +1,333 @@
+.workspace-student, .workspace-teacher, .workspace-admin, .desk-public {
+    color-scheme: dark;
+    --ink: #f5e8dc;
+    --muted: #cbb29e;
+    --line: #5f4230;
+    --wash: #211711;
+    --paper: #100d0b;
+    --tint: #39241a;
+    --accent: #e8a775;
+    --on-accent: #1a0e08;
+    --hero-start: #19120e;
+    --hero-end: #3b2216;
+    --sidebar: #100b08;
+    --navy: #100b08;
+    --sidebar-hover: #302016;
+    --raised: linear-gradient(155deg, #2a1d16, #1a1310 78%);
+    --recessed: linear-gradient(155deg, #110c09, #211711);
+    --wood: linear-gradient(155deg, #2b1c14, #120d0a 65%, #090706);
+    --copper: linear-gradient(145deg, #f5ba8b, #c77b46);
+    --field: #110d0b;
+    --shadow: inset 0 1px 0 #f6be8b20, 0 3px 5px #0007, 0 12px 20px -12px #000c;
+    --display-font: Georgia, "Times New Roman", serif;
+    --frame-gap: clamp(.85rem, 2vw, 1.6rem);
+    min-height: 100vh;
+    background: repeating-linear-gradient(90deg, #5c442503 0 1px, transparent 1px 4px),
+        radial-gradient(ellipse at 70% 0%, #251710, #0a0807 76%);
+}
+
+.workspace-student, .workspace-teacher, .admin-layout {
+    gap: 0 var(--frame-gap);
+    padding: var(--frame-gap);
+}
+
+.workspace-sidebar, .workspace-admin .sidebar {
+    top: var(--frame-gap);
+    min-height: 0;
+    height: calc(100dvh - 2 * var(--frame-gap));
+    overflow: auto;
+    padding: 1.15rem .85rem;
+    border: 1px solid #463127;
+    border-radius: 1.1rem;
+    background: var(--wood);
+    box-shadow: inset 0 1px 0 #b58b7166, 0 8px 20px -8px #38211391;
+}
+
+.workspace-sidebar .workspace-brand, .workspace-admin .brand {
+    min-height: 3.6rem;
+    padding: 0 .45rem .85rem;
+    border-bottom: 1px solid #f7e3c62b;
+    color: #fff1d9;
+    font-family: var(--display-font);
+    font-size: 1.12rem;
+}
+
+.workspace-sidebar .workspace-brand span, .workspace-admin .brand-mark {
+    border: 1px solid #b56f43;
+    border-radius: 50%;
+    background: var(--copper);
+    box-shadow: inset 0 1px 0 #ffe2c466, 0 2px 4px #1d120e76;
+    color: var(--on-accent);
+}
+
+.workspace-sidebar nav, .workspace-admin .sidebar-nav { margin-top: 1.15rem; }
+.workspace-sidebar nav a, .workspace-admin .sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    border: 1px solid transparent;
+    color: #f4e8d5;
+}
+.nav-icon { display: inline-grid; width: 1.1rem; flex: none; place-items: center; }
+.workspace-sidebar nav a:hover, .workspace-admin .sidebar-nav a:hover { background: var(--sidebar-hover); }
+.workspace-sidebar nav a[aria-current], .workspace-admin .sidebar-nav a[aria-current] {
+    border-color: var(--accent);
+    background: var(--copper);
+    box-shadow: inset 0 1px 0 #ffe2c455, 0 2px 4px #2a1a1380;
+    color: var(--on-accent);
+}
+
+.workspace-header, .workspace-admin .topbar {
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    background: var(--raised);
+    box-shadow: var(--shadow);
+}
+.workspace-nav { width: auto; min-height: 3.65rem; padding-inline: clamp(.75rem, 2vw, 1.15rem); }
+.workspace-admin .topbar { min-height: 3.65rem; padding: .5rem clamp(.75rem, 2vw, 1.15rem); }
+.workspace-avatar, .workspace-admin .account-avatar {
+    border: 1px solid #965934;
+    border-radius: 50%;
+    background: linear-gradient(150deg, #613820, #322014);
+    box-shadow: inset 0 1px 0 #ffffff38, 0 2px 4px #38211332;
+    color: #fff8e9;
+}
+.workspace-signout, .workspace-admin .sign-out { background: var(--raised); box-shadow: var(--shadow); }
+.workspace-main, .workspace-admin .shell {
+    width: min(100%, 88rem);
+    padding: clamp(1.15rem, 2.8vw, 2rem) 0 2rem;
+}
+.workspace-main h1, .workspace-main h2, .workspace-admin .shell h1, .workspace-admin .shell h2,
+.desk-public :is(h1, h2, .signup-headline) {
+    font-family: var(--display-font);
+    letter-spacing: -.035em;
+}
+.workspace-main h1, .workspace-admin .shell h1 { font-size: clamp(1.95rem, 3vw, 2.85rem); }
+.workspace-main h2, .workspace-admin .shell h2 { font-size: clamp(1.2rem, 2vw, 1.5rem); }
+
+.desk-heading, .workspace-admin .admin-overview {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .65rem 1.25rem;
+    margin-bottom: 1.15rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+}
+.desk-heading p, .workspace-admin .admin-overview .intro { margin: .35rem 0 0; color: var(--muted); }
+.workspace-hero p { color: #f6ebd9; }
+.desk-heading .teacher-actions { margin-top: .85rem; }
+.desk-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: .85rem;
+}
+.desk-metric, .workspace-admin .metric {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+    gap: .4rem;
+    padding: .95rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: .8rem;
+    background: var(--raised);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+    text-decoration: none;
+}
+.desk-metric:hover, .workspace-admin a.metric:hover { border-color: var(--accent); }
+.desk-metric-label { display: flex; align-items: center; gap: .5rem; font-size: .85rem; font-weight: 650; }
+.desk-metric-label > span {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border: 1px solid var(--line);
+    border-radius: .4rem;
+    background: var(--recessed);
+    color: var(--accent);
+}
+.desk-metric strong, .workspace-admin .metric strong {
+    font: 700 2rem/1.05 var(--display-font);
+    font-variant-numeric: lining-nums tabular-nums;
+}
+.desk-metric-action { color: var(--accent); font-size: .8rem; font-weight: 650; }
+.desk-metric:hover .desk-metric-action { text-decoration: underline; }
+
+.workspace-card, .subject-card, .workspace-main .market-card,
+.workspace-admin :is(.card, .market-card, .admin-video-grid article) {
+    border-color: var(--line);
+    background: var(--raised);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+}
+.subject-card {
+    border-radius: .65rem;
+    border-top: 4px solid #b56f43;
+    background: linear-gradient(155deg, #352318, #201710);
+}
+.subject-card:hover { border-color: var(--accent); background: var(--raised); }
+.subject-mark, .workspace-admin .review-counts div {
+    border: 1px solid var(--line);
+    background: var(--recessed);
+}
+.workspace-admin .summary { margin-top: 0; }
+.workspace-main .market-card a, .workspace-admin .market-card a { color: var(--accent); }
+.workspace-admin .admin-status { background: var(--tint); color: var(--accent); }
+
+.desk-heading .teacher-actions a {
+    border: 1px solid var(--line);
+    background: var(--raised);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+}
+.desk-heading .teacher-actions a:hover { background: var(--wash); }
+.desk-heading .teacher-actions .teacher-primary-action,
+.workspace-main .workspace-button:not(:disabled),
+.workspace-main .market-card button:not(:disabled),
+.workspace-admin .market-card button:not(:disabled) {
+    border-color: #bb784d;
+    background: var(--copper);
+    box-shadow: inset 0 1px 0 #ffffff34, 0 2px 4px #38211335;
+    color: var(--on-accent);
+}
+.desk-heading .teacher-actions .teacher-primary-action:hover { background: var(--accent); }
+.workspace-main :is(.notes-search, .note-form, .market-form) :is(input, select, textarea),
+.workspace-admin :is(.notes-search, .market-form) :is(input, select, textarea) {
+    border-color: var(--line);
+    background: var(--field);
+    box-shadow: inset 0 1px 3px #47321c19;
+}
+:is(.workspace-main, .workspace-admin .shell, .desk-public) :focus-visible { outline-color: var(--accent); }
+
+.desk-public {
+    display: flow-root;
+    font: 1rem/1.55 "Segoe UI", system-ui, sans-serif;
+}
+.desk-public-bar {
+    margin: var(--frame-gap) var(--frame-gap) 0;
+    min-height: 3.7rem;
+    border: 1px solid #463127;
+    border-radius: .85rem;
+    background: var(--wood);
+    box-shadow: inset 0 1px 0 #b58b7166, 0 5px 12px -6px #38211391;
+}
+.desk-public .brand { font-family: var(--display-font); font-size: 1.12rem; }
+.desk-public .brand-mark {
+    border: 1px solid #b56f43;
+    border-radius: 50%;
+    background: var(--copper);
+    box-shadow: inset 0 1px 0 #ffe2c466, 0 2px 4px #38211340;
+    color: var(--on-accent);
+}
+.desk-public .card {
+    border-color: var(--line);
+    background: var(--raised);
+    box-shadow: var(--shadow);
+}
+.desk-button {
+    display: inline-block;
+    padding: .55rem .8rem;
+    border: 1px solid #bb784d;
+    border-radius: .5rem;
+    background: var(--copper);
+    box-shadow: inset 0 1px 0 #ffffff34, 0 2px 4px #38211335;
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+.desk-button:hover { background: var(--accent); }
+.desk-button[aria-pressed="false"] { border-color: var(--line); background: var(--raised); color: var(--accent); }
+.desk-back { display: inline-block; margin-bottom: 1rem; font-weight: 650; }
+.lesson-languages:not([hidden]) { display: flex; flex-wrap: wrap; gap: .45rem; }
+.lesson-copy {
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: .6rem;
+    background: var(--recessed);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 47rem) {
+    .workspace-student, .workspace-teacher, .admin-layout { gap: .7rem; }
+    .workspace-sidebar, .workspace-admin .sidebar { height: auto; padding: .7rem; }
+    .workspace-sidebar .workspace-brand { display: flex; }
+    .workspace-sidebar nav, .workspace-admin .sidebar-nav { margin-top: .55rem; }
+    .workspace-sidebar nav a, .workspace-admin .sidebar-nav a { padding: .4rem .55rem; }
+    .workspace-main, .workspace-admin .shell { padding-top: .75rem; }
+}
+
+/* Shared controls and status colors on the dark surfaces. */
+:is(.desk-public, .workspace-main, .workspace-admin .shell) :is(input, select, textarea) {
+    border-color: var(--line);
+    background-color: var(--field);
+    color: var(--ink);
+    accent-color: var(--accent);
+}
+:is(.workspace-main, .workspace-admin .shell) .notes-search button,
+.workspace-main .class-picker a[aria-current="true"] {
+    background: var(--copper);
+    color: var(--on-accent);
+}
+.workspace-main .class-picker a[aria-current="true"] { border-color: var(--accent); }
+.workspace-main .demo-video-grid video { background: #0a0807; }
+.demo-status, .workspace-admin .admin-video-grid .demo-status {
+    background: #412a1b;
+    color: #f5c090;
+}
+.demo-status[data-status="approved"] {
+    background: #362319;
+    color: #ffdbb9;
+}
+:is(.success, .workspace-success) {
+    background: #352418;
+    color: #ffdbb9;
+}
+:is(.errors, .workspace-errors, .demo-status[data-status="rejected"], .demo-status[data-status="review_failed"]) {
+    background: #421f1b;
+    color: #ffcec3;
+}
+.teacher-field-error { color: #ffb8a8; }
+.curriculum-request-form { max-width: 52rem; }
+.curriculum-request-grid { display: grid; gap: 0 1rem; }
+#additional-chapters { display: contents; }
+.curriculum-request-field { margin-bottom: 1rem; }
+.curriculum-request-chapter button { margin-top: .4rem; }
+@media (min-width: 48rem) {
+    .curriculum-request-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+#append-chapter { margin-top: .75rem; }
+.curriculum-request-form button[hidden] { display: none; }
+#append-chapter:disabled { opacity: .6; cursor: default; }
+.curriculum-request-form textarea {
+    display: block;
+    width: 100%;
+    margin: .3rem 0 1rem;
+    padding: .55rem .65rem;
+    border: 1px solid var(--line);
+    border-radius: .55rem;
+    font: inherit;
+    resize: vertical;
+}
+.curriculum-request-status { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.curriculum-request-status label { margin: 0; }
+.curriculum-request-status select { padding: .5rem; border: 1px solid var(--line); border-radius: .45rem; }
+.curriculum-request-details { white-space: pre-wrap; overflow-wrap: anywhere; }
+:is(.desk-public, .workspace-main, .workspace-admin .shell) [aria-invalid="true"] {
+    border-color: #e08170;
+}
+.workspace-admin .action { border-color: var(--line); }
+.workspace-admin .action:hover { background: var(--tint); }
+.workspace-admin .shell button:not(:disabled) { color: var(--on-accent); }
+:is(.desk-public, .workspace-student, .workspace-teacher, .workspace-admin) .skip-link {
+    background: var(--copper);
+    color: var(--on-accent);
+}

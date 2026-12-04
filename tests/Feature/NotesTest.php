@@ -61,28 +61,20 @@ class NotesTest extends TestCase
             ->assertSee('No uploads match your search.');
     }
 
-    public function test_admin_creates_a_teacher_who_uploads_a_note_for_students(): void
+    public function test_a_teacher_signs_up_and_uploads_a_note_for_students(): void
     {
         Storage::fake('local');
         $admin = User::factory()->create(['role' => 'admin']);
         $student = User::factory()->create(['role' => 'student']);
         $password = 'Teacher-example-123!';
 
-        $this->actingAs($admin)
-            ->from(route('admin.accounts.create'))
-            ->post(route('admin.accounts.store'), [
-                'name' => 'Math Teacher',
-                'email' => 'teacher@example.test',
-                'password' => $password,
-                'password_confirmation' => $password,
-                'role' => 'teacher',
-            ])->assertRedirect(route('admin.accounts.create', ['role' => 'teacher']))->assertSessionHasNoErrors();
-
-        $this->post(route('admin.logout'))->assertRedirect(route('admin.login'));
-        $this->post(route('teacher.login.submit'), [
+        $this->post(route('register.submit'), [
+            'name' => 'Math Teacher',
             'email' => 'teacher@example.test',
             'password' => $password,
-        ])->assertRedirect(route('teacher.dashboard'));
+            'password_confirmation' => $password,
+            'role' => 'teacher',
+        ])->assertRedirect(route('teacher.dashboard'))->assertSessionHasNoErrors();
 
         $class = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
         $subject = Subject::create(['name' => 'Mathematics', 'slug' => 'mathematics', 'is_active' => true]);
@@ -122,7 +114,6 @@ class NotesTest extends TestCase
         $this->get(route('student.notes.download', $note))->assertDownload("note-{$note->id}.pdf");
         $this->get(route('student.notes.preview', $note))->assertOk();
         $this->post(route('teacher.notes.store'))->assertForbidden();
-        $this->post(route('admin.accounts.store'))->assertForbidden();
 
         Note::create([
             'user_id' => $admin->id,

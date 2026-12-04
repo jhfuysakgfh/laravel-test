@@ -1,16 +1,18 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Razorpay Payment Test</title>
-</head>
-<body>
+@extends('layouts.app')
 
-    <h2>Razorpay Test Payment</h2>
+@section('title', 'Razorpay Payment Test | Learning Portal')
 
-    <p>Amount: ₹{{ $payment->amount }}</p>
+@section('content')
+    <section class="card">
+        <h2>Razorpay Test Payment</h2>
 
-    <button id="pay-button">Pay Now</button>
+        <p>Amount: ₹{{ $payment->amount }}</p>
 
+        <button type="button" id="pay-button" class="desk-button">Pay Now</button>
+    </section>
+@endsection
+
+@section('scripts')
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
     <script>
@@ -34,7 +36,7 @@
             },
 
             theme: {
-                color: "#3399cc"
+                color: "#8f4e2e"
             }
         };
 
@@ -44,6 +46,4 @@
             razorpay.open();
         };
     </script>
-
-</body>
-</html>
+@endsection

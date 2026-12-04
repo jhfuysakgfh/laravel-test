@@ -1,0 +1,16 @@
+.marketplace { max-width: 72rem; margin-inline: auto; }
+.market-card { margin-block: 1rem; padding: 1.25rem; background: var(--raised); border: 1px solid var(--line); border-radius: .75rem; color: var(--ink); }
+.market-card h2, .market-batch h3 { margin-block: 0 .5rem; }
+.market-card summary { cursor: pointer; font-weight: 600; margin-block: .5rem; }
+.market-card a { color: var(--accent); text-decoration: underline; }
+.market-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); align-items: end; gap: .8rem; margin-block: 1rem; }
+.market-form label { display: grid; gap: .3rem; min-width: 0; }
+.market-form input, .market-form textarea, .market-form select { width: 100%; min-width: 0; padding: .55rem; font: inherit; border: 1px solid var(--line); border-radius: .35rem; background: var(--field); color: inherit; }
+.market-wide { grid-column: 1 / -1; }
+.market-card button { justify-self: start; border: 1px solid var(--line); border-radius: .35rem; padding: .55rem .8rem; background: var(--copper); color: var(--on-accent); font: inherit; cursor: pointer; }
+.market-batch { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.market-resource { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .65rem; }
+.market-syllabus { white-space: pre-wrap; }
+.market-table { overflow-x: auto; }
+.market-table table { width: 100%; border-collapse: collapse; }
+.market-table th, .market-table td { padding: .5rem; text-align: left; border-bottom: 1px solid var(--line); }
