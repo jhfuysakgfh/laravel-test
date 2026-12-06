@@ -44,7 +44,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74\" \"php artisan serve\" \"php artisan queue:work --queue=demo-video-reviews,default\" \"npm run dev\" --names=server,queue,vite --kill-others"
+            "npx concurrently -c \"#93c5fd,#c4b5fd,#fcd34d,#86efac,#fdba74\" \"cd public && php -d upload_max_filesize=1024M -d post_max_size=1056M -d upload_tmp_dir=../storage/app/private -d max_input_time=600 -d display_errors=Off -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php\" \"php artisan queue:work --queue=default\" \"php artisan queue:work --queue=demo-video-reviews --sleep=1\" \"php artisan queue:work demo-video-streaming --queue=demo-video-streams\" \"npm run dev\" --names=server,queue,review,streaming,vite --kill-others"
         ],
         "test": [
             "@php artisan config:clear --ansi",

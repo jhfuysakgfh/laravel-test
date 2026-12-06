@@ -13,7 +13,16 @@ class BatchPayments
     {
         DB::transaction(function () use ($payment, $gatewayPayment) {
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            $fees = $payment->batch_id ? MarketplaceEarnings::reportedFees($gatewayPayment) : [];
+            if ($payment->batch_id && $fees === [] && $payment->gateway_fee_source === null) {
+                $fees = MarketplaceEarnings::estimateFees((int) round($payment->amount * 100), MarketplaceEarnings::settings());
+            }
             if ($payment->status === 'paid') {
+                if ($fees !== [] && $payment->razorpay_payment_id === $gatewayPayment['id']
+                    && $payment->gateway_fee_source !== 'razorpay') {
+                    $payment->forceFill($fees)->save();
+                }
+
                 return;
             }
 
@@ -40,7 +49,7 @@ class BatchPayments
                 'method' => $gatewayPayment['method'] ?? null,
                 'captured_at' => now(),
                 'status' => 'paid',
-            ])->save();
+            ] + $fees)->save();
         }, 3);
     }
 

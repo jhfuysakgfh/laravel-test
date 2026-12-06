@@ -14,11 +14,11 @@ class ReviewDemoVideo implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    public int $tries = 1;
 
-    public int $timeout = 75;
+    public int $timeout = 270;
 
-    public int $backoff = 30;
+    public bool $failOnTimeout = true;
 
     public function __construct(public int $videoId)
     {
@@ -29,6 +29,11 @@ class ReviewDemoVideo implements ShouldQueue
     {
         $video = DemoVideo::find($this->videoId);
         if ($video?->review_status !== DemoVideo::PENDING) {
+            return;
+        }
+        if (!$video->qualifiesForAutomaticReview()) {
+            $this->finish(DemoVideo::MANUAL_REVIEW, null);
+
             return;
         }
 
@@ -44,7 +49,7 @@ class ReviewDemoVideo implements ShouldQueue
 
     public function failed(Throwable $exception): void
     {
-        $this->finish(DemoVideo::REVIEW_FAILED, 'The review could not finish. Contact support to have the video reviewed again.');
+        $this->finish(DemoVideo::REVIEW_FAILED, 'The automatic review could not finish. An admin can review this video manually.');
     }
 
     private function finish(string $status, ?string $message): void

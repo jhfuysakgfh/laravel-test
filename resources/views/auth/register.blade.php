@@ -5,7 +5,8 @@
 @section('panel')
     <h2>Your online classroom</h2>
     <p>Students can access lessons and live classes. Teachers can publish resources and schedule sessions.</p>
-    <img src="{{ asset('signup-classroom.png') }}" width="1254" height="1254" alt="" class="auth-panel-image">
+    <img src="{{ asset($role === 'teacher' ? 'signup-teacher.png' : 'signup-classroom.png') }}"
+         width="1254" height="1254" alt="" class="auth-panel-image" id="signup-illustration">
 @endsection
 
 @section('heading')
@@ -21,7 +22,8 @@
                 @foreach (['student' => 'Student', 'teacher' => 'Teacher'] as $value => $label)
                     <label>
                         <input type="radio" name="role" value="{{ $value }}" @checked($role === $value)
-                               data-login="{{ route($value.'.login') }}">
+                               data-login="{{ route($value.'.login') }}"
+                               data-illustration="{{ asset($value === 'teacher' ? 'signup-teacher.png' : 'signup-classroom.png') }}">
                         {{ $label }}
                     </label>
                 @endforeach
@@ -45,31 +47,6 @@
                 @foreach ($classes as $class)
                     <option value="{{ $class->id }}" @selected((string) old('preferred_class_id') === (string) $class->id)>
                         {{ $class->name }}@if ($class->board) &middot; {{ $class->board->name }}@endif
-                    </option>
-                @endforeach
-            </select>
-        </div>
-        <div class="auth-field" data-signup-role="student">
-            <label for="signup-class-subject">Subject (optional)</label>
-            <select id="signup-class-subject" name="preferred_class_subject_id" @error('preferred_class_subject_id') aria-invalid="true" @enderror>
-                <option value="">Select a subject</option>
-                @foreach ($classSubjects as $classId => $options)
-                    @foreach ($options->sortBy('subject.name') as $option)
-                        <option value="{{ $option->id }}" data-class-id="{{ $classId }}" data-subject="{{ $option->subject->name }}"
-                                @selected((string) old('preferred_class_subject_id') === (string) $option->id)>
-                            {{ $option->academicClass->name }} &middot; {{ $option->subject->name }}
-                        </option>
-                    @endforeach
-                @endforeach
-            </select>
-        </div>
-        <div class="auth-field" data-signup-role="teacher">
-            <label for="signup-subject">Teaching subject (optional)</label>
-            <select id="signup-subject" name="teaching_subject_id" @error('teaching_subject_id') aria-invalid="true" @enderror>
-                <option value="">Select your teaching subject</option>
-                @foreach ($subjects as $subject)
-                    <option value="{{ $subject->id }}" @selected((string) old('teaching_subject_id') === (string) $subject->id)>
-                        {{ $subject->name }}
                     </option>
                 @endforeach
             </select>

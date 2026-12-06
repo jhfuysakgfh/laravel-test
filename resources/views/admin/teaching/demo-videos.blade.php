@@ -10,7 +10,7 @@
         @forelse($videos as $video)
             @include('demo-videos.card')
         @empty
-            <p class="empty">No demo videos have been uploaded yet.</p>
+            <p class="empty">No demo videos to display.</p>
         @endforelse
     </div>
     @if($videos->hasPages())

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicClass;
+use App\Models\ClassChat;
 use App\Models\DemoVideo;
 use App\Models\LiveClass;
 use App\Models\Note;
@@ -46,7 +47,10 @@ class DashboardController extends Controller
             })->get(['name']);
 
             if ($subjectTeachers->isEmpty()) {
-                $subjectTeachers = $teachers->where('teaching_subject_id', $preferredSubject->subject_id)->get(['name']);
+                $subjectTeachers = $teachers->where(function ($query) use ($preferredSubject) {
+                    $query->where('teaching_subject_id', $preferredSubject->subject_id)
+                        ->orWhereHas('teachingSubjects', fn ($subjects) => $subjects->whereKey($preferredSubject->subject_id));
+                })->get(['name']);
             }
         }
 
@@ -66,7 +70,14 @@ class DashboardController extends Controller
             ->orderBy('id')
             ->limit(3)
             ->get();
+        $liveClassUpdates = LiveClass::invitedStudent($user->id)
+            ->whereNotNull('demo_video_id')
+            ->where('updated_at', '>=', $now->copy()->subDays(7))
+            ->latest('updated_at')->latest('id')->limit(5)->get();
 
-        return view('student.dashboard', compact('classes', 'selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user', 'videos', 'sessions', 'now'));
+        $chatGroups = ClassChat::accessibleGroups($user)->orderBy('grade_number')->orderBy('class_id')
+            ->orderBy('teacher_id')->limit(5)->get();
+
+        return view('student.dashboard', compact('classes', 'selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user', 'videos', 'sessions', 'liveClassUpdates', 'now', 'chatGroups'));
     }
 }

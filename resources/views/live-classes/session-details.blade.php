@@ -7,13 +7,20 @@
     </small>
     <small>{{ $session->starts_at->lte($now) ? 'Join window open' : 'Upcoming' }}</small>
     @isset($session->students_count)
-        <small>{{ $session->students_count }} {{ Str::plural('student', $session->students_count) }} invited</small>
+        <small>
+            @if($session->demo_video_id)
+                {{ $session->audienceCount() }} {{ Str::plural('subscriber', $session->audienceCount()) }}
+            @else
+                {{ $session->audienceCount() }} {{ Str::plural('student', $session->audienceCount()) }} invited
+            @endif
+        </small>
     @endisset
 </div>
 <div class="note-actions">
     @if($user->role === 'teacher' || $session->starts_at->lte($now))
         <a href="{{ route($user->role.'.live-classes.join', $session) }}" target="_blank" rel="noopener noreferrer">{{ $user->role === 'teacher' ? 'Open meeting' : 'Join class' }} <span class="field-help">(new tab)</span></a>
     @else
-        <small>Join link opens at the scheduled time. Refresh this page to join.</small>
+        <small>Join link opens at the scheduled time.</small>
+        <a class="workspace-button live-class-refresh" href="{{ request()->fullUrl() }}">Refresh</a>
     @endif
 </div>

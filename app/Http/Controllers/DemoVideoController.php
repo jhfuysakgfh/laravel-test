@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\EncodeDemoVideoStream;
 use App\Jobs\ReviewDemoVideo;
+use App\Models\AcademicClass;
 use App\Models\ClassSubject;
 use App\Models\DemoVideo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\File;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
@@ -16,91 +19,176 @@ class DemoVideoController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $subscribedOnly = $user->role === 'student' && $request->query('filter') === 'subscribed';
+        if ($user->role === 'student') {
+            return $this->studentCatalog($request);
+        }
+
         $reviewStatus = $request->query('review_status');
-        if ($user->role !== 'teacher' || !is_string($reviewStatus) || !isset(DemoVideo::REVIEW_LABELS[$reviewStatus])) {
+        if (!is_string($reviewStatus) || $reviewStatus === DemoVideo::REJECTED || !isset(DemoVideo::REVIEW_LABELS[$reviewStatus])) {
             $reviewStatus = null;
         }
         $videos = DemoVideo::with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
-            ->when(
-                $user->role === 'teacher',
-                fn ($query) => $query->where('user_id', $user->id),
-                fn ($query) => $query->approved()->withSubscriptionStatus($user->id),
-            )
-            ->when($subscribedOnly, fn ($query) => $query->whereHas('subscriptions', fn ($subscriptions) => $subscriptions->where('student_id', $user->id)))
+            ->where('user_id', $user->id)->notRejected()
             ->when($reviewStatus, fn ($query, $status) => $query->where('review_status', $status))
             ->latest('id')
             ->paginate(12);
 
-        if ($subscribedOnly) {
-            $videos->appends(['filter' => 'subscribed']);
-        }
         if ($reviewStatus !== null) {
             $videos->appends(['review_status' => $reviewStatus]);
         }
 
-        $classes = $user->role === 'teacher' ? ClassSubject::uploadOptions() : collect();
+        $classes = ClassSubject::uploadOptions();
+        $videos->appends($request->only('reviews_page'));
+        $rejectedVideos = DemoVideo::rejectedForTeacher($user->id);
+        $reviewNotices = (clone $rejectedVideos)->latest('updated_at')->latest('id')
+            ->simplePaginate(10, ['id', 'title', 'review_message'], 'reviews_page')
+            ->appends($request->only('review_status', 'page'))
+            ->fragment('demo-review-notices');
+        $retryId = filter_var($request->query('retry'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $retryVideo = $retryId !== false ? $rejectedVideos->with('classSubject')->find($retryId) : null;
 
-        return view('demo-videos.index', compact('user', 'videos', 'classes', 'subscribedOnly', 'reviewStatus'));
+        return view('demo-videos.index', compact('user', 'videos', 'classes', 'reviewStatus', 'reviewNotices', 'retryVideo'));
+    }
+
+    private function studentCatalog(Request $request)
+    {
+        $user = $request->user();
+        $subscribedOnly = $request->query('filter') === 'subscribed';
+        $classId = filter_var($request->query('class_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
+        $search = $request->query('q');
+        $search = is_string($search) ? mb_substr(trim($search), 0, 100) : '';
+        $filters = array_filter([
+            'filter' => $subscribedOnly ? 'subscribed' : null,
+            'class_id' => $classId,
+            'q' => $search,
+        ], fn ($value) => filled($value));
+
+        $available = DemoVideo::approved()->when($subscribedOnly,
+            fn ($videos) => $videos->whereHas('subscriptions', fn ($subscriptions) => $subscriptions->where('student_id', $user->id)));
+        $catalogClasses = AcademicClass::with('board:id,name')->whereIn('id', (clone $available)
+            ->join('tbl_class_subjects', 'tbl_class_subjects.id', '=', 'demo_videos.class_subject_id')->select('tbl_class_subjects.class_id'))
+            ->orderBy('grade_number')->orderBy('id')->get();
+
+        $videos = $available->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
+            ->withSubscriptionStatus($user->id)
+            ->when($classId, fn ($videos) => $videos->whereHas('classSubject', fn ($subject) => $subject->where('class_id', $classId)));
+        if ($search !== '') {
+            $pattern = '%'.mb_strtolower(strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_'])).'%';
+            $videos->where(fn ($matches) => $matches
+                ->whereRaw("LOWER(title) LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("LOWER(topic) LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereHas('uploader', fn ($teacher) => $teacher->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern]))
+                ->orWhereHas('classSubject.subject', fn ($subject) => $subject->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern])));
+        }
+        $videos = $videos->latest('id')->paginate(12)->appends($filters);
+
+        return view('demo-videos.catalog', compact('user', 'videos', 'catalogClasses', 'classId', 'search', 'subscribedOnly', 'filters'));
     }
 
     public function store(Request $request)
     {
-        $maxUploadMiB = config('demo-videos.max_upload_mib');
+        $maxUploadBytes = config('demo-videos.max_upload_bytes');
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
             'class_id' => ['required', 'integer'],
             'class_subject_id' => ['required', 'integer'],
             'topic' => ['required', 'string', 'max:150'],
-            'video' => ['required', File::types(['mp4'])->max($maxUploadMiB * 1024)],
+            'monthly_teaching_fee' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'video' => ['required', 'extensions:mp4', File::types(['mp4'])->max($maxUploadBytes / 1024)],
         ], [
-            'video.max' => "Choose an MP4 no larger than {$maxUploadMiB} MiB.",
+            'video.max' => 'Choose an MP4 no larger than 1 GB.',
             'video.uploaded' => 'The server could not receive the video. Try a smaller MP4.',
-        ]);
+        ], ['monthly_teaching_fee' => 'monthly teaching fee']);
 
         $classSubject = ClassSubject::forUpload($data['class_id'], $data['class_subject_id']);
 
         $disk = Storage::disk('local');
-        $path = $disk->putFile('demo-videos', $data['video']);
-        abort_if($path === false, 500, 'Unable to store the demo video.');
+        $directory = 'demo-videos';
+        $filename = Str::uuid().'.mp4';
+        $path = $directory.'/'.$filename;
 
         try {
-            $video = DemoVideo::create([
+            abort_unless($disk->makeDirectory($directory), 500, 'Unable to prepare demo video storage.');
+            $data['video']->move($disk->path($directory), $filename);
+            abort_unless($disk->setVisibility($path, 'private'), 500, 'Unable to store the demo video privately.');
+
+            $video = new DemoVideo([
                 'user_id' => $request->user()->id,
                 'title' => $data['title'],
                 'class_subject_id' => $classSubject->id,
                 'topic' => $data['topic'],
+                'monthly_teaching_fee' => $data['monthly_teaching_fee'],
                 'file_path' => $path,
             ]);
+            $automaticReview = $video->qualifiesForAutomaticReview();
+            $video->review_status = $automaticReview ? DemoVideo::PENDING : DemoVideo::MANUAL_REVIEW;
+            $video->save();
         } catch (Throwable $exception) {
             $disk->delete($path);
             throw $exception;
         }
 
+        if ($automaticReview) {
+            try {
+                ReviewDemoVideo::dispatch($video->id);
+            } catch (Throwable $exception) {
+                report($exception);
+                (new ReviewDemoVideo($video->id))->failed($exception);
+            }
+        }
+
         try {
-            ReviewDemoVideo::dispatch($video->id);
+            EncodeDemoVideoStream::dispatch($video->id);
         } catch (Throwable $exception) {
             report($exception);
-            (new ReviewDemoVideo($video->id))->failed($exception);
         }
 
         $destination = $request->query('return_to') === 'dashboard' ? 'teacher.dashboard' : 'teacher.demo-videos.index';
+        $message = $automaticReview
+            ? 'Demo video uploaded. Automatic review is queued, with a target of '.config('demo-videos.automatic_review_target_minutes').' minutes.'
+            : 'Demo video uploaded. An admin will review the recording and its monthly teaching fee.';
 
-        return redirect()->route($destination)
-            ->with('success', 'Demo video uploaded. It will appear for students after it passes review.');
+        if ($request->expectsJson()) {
+            $request->session()->flash('success', $message);
+
+            return response()->json(['redirect' => route($destination)], 201);
+        }
+
+        return redirect()->route($destination)->with('success', $message);
     }
 
     public function play(Request $request, DemoVideo $demoVideo)
     {
+        $this->authorizePlayback($request, $demoVideo);
+
+        return $this->videoFile($demoVideo->file_path, 'video/mp4');
+    }
+
+    public function stream(Request $request, DemoVideo $demoVideo, string $asset)
+    {
+        $this->authorizePlayback($request, $demoVideo);
+        abort_if($demoVideo->hls_directory === null, 404);
+
+        return $this->videoFile(
+            $demoVideo->hls_directory.'/'.$asset,
+            str_ends_with($asset, '.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp2t',
+        );
+    }
+
+    private function authorizePlayback(Request $request, DemoVideo $demoVideo): void
+    {
         $user = $request->user();
         abort_if($user->role === 'teacher' && $demoVideo->user_id !== $user->id, 403);
         abort_if($user->role === 'student' && $demoVideo->review_status !== DemoVideo::APPROVED, 404);
+    }
 
+    private function videoFile(string $path, string $type): BinaryFileResponse
+    {
         $disk = Storage::disk('local');
-        abort_unless($disk->exists($demoVideo->file_path), 404);
+        abort_unless($disk->exists($path), 404);
 
-        return new BinaryFileResponse($disk->path($demoVideo->file_path), headers: [
-            'Content-Type' => 'video/mp4',
+        return new BinaryFileResponse($disk->path($path), headers: [
+            'Content-Type' => $type,
             'Content-Disposition' => 'inline',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
@@ -111,9 +199,23 @@ class DemoVideoController extends Controller
     {
         abort_unless($demoVideo->review_status === DemoVideo::APPROVED, 404);
 
-        $subscription = $demoVideo->subscriptions()->firstOrCreate(['student_id' => $request->user()->id]);
+        $price = $demoVideo->listedPriceInPaise();
+        $studentId = $request->user()->id;
+        if ($request->has('listed_price_paise')
+            && $request->input('listed_price_paise') !== ($price === null ? 'unset' : (string) $price)
+            && ! $demoVideo->subscriptions()->where('student_id', $studentId)->exists()) {
+            return redirect()->route('student.demo-videos.checkout', $demoVideo)
+                ->withErrors(['listed_price_paise' => 'The listed price changed. Review the updated price before subscribing.']);
+        }
+        $subscription = $demoVideo->subscribeStudent($studentId, $price);
 
-        return back()->with('success', $subscription->wasRecentlyCreated
+        $destination = match ($request->query('return_to')) {
+            'checkout' => redirect()->route('student.demo-videos.checkout', $demoVideo),
+            'subscriptions' => redirect()->route('student.demo-videos.index', ['filter' => 'subscribed']),
+            default => back(),
+        };
+
+        return $destination->with('success', $subscription->wasRecentlyCreated
             ? 'You subscribed for free.'
             : 'You are already subscribed.');
     }

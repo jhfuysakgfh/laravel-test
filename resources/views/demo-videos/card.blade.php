@@ -7,6 +7,11 @@
             $video->topic,
         ], fn ($value) => $value !== null)) }}</p>
     @endif
+    @if($video->monthly_teaching_fee !== null)
+        <p class="field-help">Teaching fee ₹{{ number_format((float) $video->monthly_teaching_fee, 2) }} per student per month</p>
+    @elseif($user->isAdmin())
+        <p class="field-help">Monthly teaching fee not set</p>
+    @endif
     @if($user->role === 'student')
         <p class="field-help">{{ $video->uploader?->name ?? 'Learning Portal' }}</p>
     @else
@@ -14,24 +19,36 @@
             <p class="field-help">{{ $video->uploader?->name ?? 'Former teacher' }} · {{ $video->subscriptions_count }} {{ Str::plural('subscriber', $video->subscriptions_count) }}</p>
         @endif
         <p class="demo-status" data-status="{{ $video->review_status }}">{{ \App\Models\DemoVideo::REVIEW_LABELS[$video->review_status] ?? 'Pending review' }}</p>
-        @if($video->review_message)
-            <p>{{ $video->review_message }}</p>
+        @if(filled($video->review_message))
+            <p>
+                @if($video->review_status === \App\Models\DemoVideo::REJECTED)
+                    <strong>Rejection reason</strong><br>
+                @endif
+                {{ $video->review_message }}
+            </p>
         @endif
     @endif
-    <video controls playsinline preload="metadata" aria-labelledby="video-{{ $video->id }}">
-        <source src="{{ route($user->role.'.demo-videos.play', $video) }}" type="video/mp4">
-        Your browser does not support this video player.
-    </video>
-    @if($user->role === 'student')
-        <div class="demo-video-subscribe">
-            @if($video->is_subscribed)
-                <span>Subscribed</span>
-            @else
-                <form method="POST" action="{{ route('student.demo-videos.subscribe', $video) }}">
-                    @csrf
-                    <button class="workspace-button" type="submit" aria-label="Subscribe for free to {{ $video->title }}">Subscribe for free</button>
-                </form>
-            @endif
-        </div>
+    @include('demo-videos.player')
+    @if($user->isAdmin() && $video->review_status !== \App\Models\DemoVideo::APPROVED)
+        <form class="admin-video-action" method="POST" action="{{ route('admin.demo-videos.approve', $video) }}">
+            @csrf
+            @method('PATCH')
+            <button type="submit" aria-label="Approve {{ $video->title }}">Approve</button>
+        </form>
+        @php($hasReasonError = old('review_video_id') === (string) $video->id && $errors->has('reason'))
+        <details class="admin-video-action" @if($hasReasonError) open @endif>
+            <summary>Reject video</summary>
+            <form class="admin-video-rejection" method="POST" action="{{ route('admin.demo-videos.reject', $video) }}">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="review_video_id" value="{{ $video->id }}">
+                <label for="rejection-reason-{{ $video->id }}">Rejection reason</label>
+                <textarea id="rejection-reason-{{ $video->id }}" name="reason" rows="3" maxlength="255"
+                          @if($hasReasonError) aria-invalid="true" @endif required>{{ $hasReasonError && is_string(old('reason')) ? old('reason') : '' }}</textarea>
+                <button type="submit" aria-label="Reject {{ $video->title }}">Reject</button>
+            </form>
+        </details>
+    @elseif($user->role === 'student')
+        @include('demo-videos.student-actions')
     @endif
 </article>

@@ -30,14 +30,20 @@ The student, teacher, and admin web portals use the account password with either
 
 ## Demo video reviews
 
-`composer dev` starts a worker for both `demo-video-reviews` and `default`. To run a dedicated worker, use `php artisan queue:work --queue=demo-video-reviews`. The worker and web process must share the private storage disk. Set `FFMPEG_BINARY` and `FFPROBE_BINARY` to absolute executable paths if the binaries are outside the worker's PATH. Keep the queue retry interval above the 75-second job timeout.
+`composer dev` starts a dedicated review worker. To run one separately, use `php artisan queue:work --queue=demo-video-reviews --sleep=1`. The worker and web process must share the private storage disk. Set `FFMPEG_BINARY` and `FFPROBE_BINARY` to absolute executable paths if the binaries are outside their PATH. Keep the queue retry interval above the 270-second job timeout.
 
-Demo videos can be up to 64 MiB. Set `upload_max_filesize=64M` and `post_max_size=72M` in the PHP configuration used by the web server. Check any web server or proxy request limit as well. To use the local PHP development server with explicit overrides, run these commands in place of the server started by `composer dev`, with Vite and the queue worker running separately:
+For monthly teaching fees below ₹500 per student, automatic review is queued immediately after upload with a five-minute decision target. Fees of ₹500 or more require admin approval. If the checks cannot finish, an admin can review the video manually. The worker skips videos an admin has already decided on. Meeting the target depends on worker availability, queue depth, and processing speed.
+
+`composer dev` also starts the HLS encoding worker. Run `php artisan queue:work demo-video-streaming --queue=demo-video-streams` when managing workers separately. It needs FFmpeg with libx264 and write access to the same private storage as the web process. New uploads produce adaptive 360p, 480p, 720p, and 1080p HLS renditions, capped by the source dimensions. The player uses the original MP4 until a stream is ready and for older uploads without HLS.
+
+Upload H.264 MP4 files up to 1 GB (1,000,000,000 bytes). Aim for 1 to 30 minutes, 500 MB, and 1080p. `composer dev` starts PHP with the upload settings below. On another web server, set `upload_max_filesize=1024M` and `post_max_size=1056M` in its PHP configuration and align any web server or proxy request limit. To start just the local PHP server, run the following commands:
 
 ```powershell
 Set-Location public
-php -d upload_max_filesize=64M -d post_max_size=72M -d display_errors=Off -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+php -d upload_max_filesize=1024M -d post_max_size=1056M -d upload_tmp_dir=../storage/app/private -d max_input_time=600 -d display_errors=Off -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 ```
+
+With JavaScript enabled, uploads of 16 MiB or more send up to three 8 MiB chunks at once. Retry from the same tab to keep the chunks that already reached the server. The web server needs concurrent request handling to benefit from parallel transfers. Keep the database worker on the `default` queue running so it can remove abandoned upload files.
 
 Videos remain private pending review. The automated checks cover decodability, browser-compatible codecs, resolution, audio levels, and mostly black video. To requeue an interrupted review, run `php artisan demo-videos:review <id>`.
 
@@ -49,6 +55,10 @@ Videos remain private pending review. The automated checks cover decodability, b
 2. Sign in as a teacher and open **Courses**. Submit a course and monthly fee, create a live batch, and add demos or notes. Use **Curriculum requests** if the syllabus is missing.
 3. As admin, approve the course, set its commission, and approve each resource. The default platform share is 20%.
 4. Sign in as a student and open **Courses**. Save academic preferences, play a free approved demo, and start a test subscription for a batch. Check the payment receipt, subscriber notes, and join access when a scheduled session begins.
+
+Teacher and admin dashboards include an **Earnings** page with captured marketplace test transactions and a calculator. New payments use an 80% teacher and 20% platform split before fees. The teacher share absorbs Razorpay fees, GST on those fees, and any configured additional charge. Admins can change the default estimates of 2% gateway fee, 18% GST on that fee, and ₹0 in other charges. Reported gateway fees and GST take precedence over estimates saved at checkout. Free demo subscriptions do not create payment or payout records.
+
+Students can choose **Subscribe** on an approved demo to review the listed monthly fee and continue to **Razorpay Test Checkout**. Set `RAZORPAY_DEMO_TEST_KEY_ID` to a Razorpay `rzp_test_` key ID and set `RAZORPAY_DEMO_TEST_KEY_SECRET` to its matching secret in `.env`. The sandbox order uses the listed fee with ₹0 charged in real money. Use `success@razorpay` for a successful UPI test. Free signup is available when test credentials are missing or the listed fee is below ₹1. Verified test payments activate access and record the order price for earnings estimates.
 
 With `APP_ENV=local` and `RAZORPAY_ENABLED=false`, checkout simulates capture without credentials or money. For Razorpay Test Mode, set `RAZORPAY_ENABLED=true`, supply test credentials and a webhook secret, and point the provider's `payment.captured` webhook at `/api/razorpay/webhook`. The marketplace uses INR and requires a test key. Each payment snapshots the platform and teacher shares. The earnings ledger records shares of test payments, while teacher settlements and refunds require separate integration.
 

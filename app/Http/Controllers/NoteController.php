@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ClassSubject;
+use App\Models\ClassChat;
 use App\Models\DemoVideo;
 use App\Models\DemoVideoSubscription;
 use App\Models\LiveClass;
@@ -52,26 +53,34 @@ class NoteController extends Controller
         }
 
         if ($user->role === 'teacher' && $request->routeIs('teacher.dashboard')) {
+            $data['chatGroups'] = ClassChat::accessibleGroups($user)->orderBy('grade_number')->orderBy('class_id')->limit(5)->get();
+            $data['hasApprovedTeachingDemo'] = $user->hasApprovedTeachingDemo();
             $data['now'] = now();
             $data['sessions'] = LiveClass::where('teacher_id', $user->id)
                 ->scheduled($data['now'])
                 ->with('classSubject.academicClass', 'classSubject.subject')
-                ->withCount('students')
+                ->withCount('students', 'demoSubscribers')
                 ->orderBy('starts_at')->orderBy('id')
                 ->limit(3)
                 ->get();
-            $data['subscriptions'] = DemoVideoSubscription::whereHas('demoVideo', fn ($query) => $query->where('user_id', $user->id))
-                ->with('demoVideo:id,title', 'student:id,name')
-                ->latest('id')
-                ->simplePaginate(15, ['*'], 'subscriptions_page')
-                ->appends($request->only('q', 'page'))
-                ->fragment('video-subscriptions-heading');
-            $notes->appends($request->only('subscriptions_page'));
+            if ($data['hasApprovedTeachingDemo']) {
+                $data['subscriptions'] = DemoVideoSubscription::whereHas('demoVideo', fn ($query) => $query
+                    ->approvedWithFee()->where('user_id', $user->id))
+                    ->with('demoVideo:id,title', 'student:id,name')
+                    ->latest('id')
+                    ->simplePaginate(15, ['*'], 'subscriptions_page')
+                    ->appends($request->only('q', 'page'))
+                    ->fragment('video-subscriptions-heading');
+                $notes->appends($request->only('subscriptions_page'));
+            }
             $data['recentDemoVideos'] = DemoVideo::where('user_id', $user->id)
+                ->notRejected()
                 ->with('classSubject.academicClass', 'classSubject.subject')
                 ->latest('id')
                 ->limit(3)
                 ->get();
+            $data['reviewNotices'] = DemoVideo::rejectedForTeacher($user->id)
+                ->latest('updated_at')->latest('id')->limit(3)->get(['id', 'title', 'review_message']);
         }
 
         return view($view, $data);

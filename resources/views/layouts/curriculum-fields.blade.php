@@ -4,7 +4,7 @@
     <option value="">Select a class</option>
     @foreach($classes as $classId => $classSubjects)
         @php($class = $classSubjects->first()->academicClass)
-        <option value="{{ $classId }}" @selected((string) ($isCurrentForm ? old('class_id') : null) === (string) $classId)>
+        <option value="{{ $classId }}" @selected((string) ($isCurrentForm ? old('class_id') : ($curriculumDefaults['class_id'] ?? null)) === (string) $classId)>
             {{ $class->name }}{{ $class->board ? ' · '.$class->board->name : '' }}
         </option>
     @endforeach
@@ -18,7 +18,7 @@
     <option value="">Select a subject</option>
     @foreach($classes as $classId => $classSubjects)
         @foreach($classSubjects->sortBy('subject.name') as $classSubject)
-            <option value="{{ $classSubject->id }}" data-class-id="{{ $classId }}" data-subject-id="{{ $classSubject->subject_id }}" data-subject="{{ $classSubject->subject->name }}" @selected((string) ($isCurrentForm ? old('class_subject_id') : null) === (string) $classSubject->id)>
+            <option value="{{ $classSubject->id }}" data-class-id="{{ $classId }}" data-subject-id="{{ $classSubject->subject_id }}" data-subject="{{ $classSubject->subject->name }}" @selected((string) ($isCurrentForm ? old('class_subject_id') : ($curriculumDefaults['class_subject_id'] ?? null)) === (string) $classSubject->id)>
                 {{ $classSubject->academicClass->name }} · {{ $classSubject->subject->name }}
             </option>
         @endforeach
@@ -26,7 +26,7 @@
 </select>
 
 <label for="{{ $form }}-topic">Topic</label>
-<input id="{{ $form }}-topic" name="topic" value="{{ $isCurrentForm ? old('topic') : '' }}" maxlength="150" @if($isCurrentForm && $errors->has('topic')) aria-invalid="true" @endif required>
+<input id="{{ $form }}-topic" name="topic" value="{{ $isCurrentForm ? old('topic') : ($curriculumDefaults['topic'] ?? '') }}" maxlength="150" @if($isCurrentForm && $errors->has('topic')) aria-invalid="true" @endif required>
 
 <script>
     (() => {

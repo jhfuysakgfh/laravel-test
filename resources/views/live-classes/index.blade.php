@@ -6,17 +6,38 @@
     <section class="workspace-hero" aria-labelledby="live-classes-heading">
         <div>
             <h1 id="live-classes-heading">Live classes</h1>
-            <p>{{ $user->role === 'teacher' ? 'Schedule a class and share the meeting with students.' : 'See upcoming classes and join when they start.' }}</p>
+            @if($hasApprovedTeachingDemo)
+                <p>Schedule a class and share the meeting with students.</p>
+            @elseif($user->role === 'teacher')
+                <p>You can schedule a class once your <a href="{{ route('teacher.demo-videos.index') }}">demo video</a> and monthly teaching fee are approved.</p>
+            @else
+                <p>See upcoming classes and join when they start.</p>
+            @endif
         </div>
     </section>
 
-    @if($user->role === 'teacher')
+    @if($hasApprovedTeachingDemo)
         <section class="workspace-card" aria-labelledby="schedule-class-heading">
             <h2 id="schedule-class-heading">Schedule a live class</h2>
             <form method="POST" action="{{ route('teacher.live-classes.store') }}" class="note-form live-class-form">
                 @csrf
-                <input type="hidden" name="_upload_form" value="live-class">
-                @include('layouts.curriculum-fields', ['form' => 'live-class'])
+                <label for="schedule-demo-video">Demo video</label>
+                <select id="schedule-demo-video" name="demo_video_id" aria-describedby="schedule-demo-help"
+                        @error('demo_video_id') aria-invalid="true" @enderror required>
+                    <option value="">Select a demo video</option>
+                    @foreach($demos as $demo)
+                        <option value="{{ $demo->id }}"
+                                @selected((string) old('demo_video_id') === (string) $demo->id)>
+                            {{ $demo->title }} &middot; {{ $demo->classSubject->academicClass->name }} &middot; {{ $demo->classSubject->subject->name }}
+                        </option>
+                    @endforeach
+                </select>
+                <p id="schedule-demo-help" class="field-help">{{ $demos->isEmpty()
+                    ? 'An approved demo video linked to an active class and subject is required.'
+                    : 'The live class uses the selected demo video’s class and subject.' }}</p>
+
+                <label for="live-class-topic">Topic</label>
+                <input id="live-class-topic" name="topic" value="{{ old('topic') }}" maxlength="150" @error('topic') aria-invalid="true" @enderror required>
 
                 <label for="live-class-start">Start time (IST)</label>
                 <input id="live-class-start" type="datetime-local" name="starts_at" value="{{ old('starts_at') }}" required>
@@ -28,12 +49,9 @@
                 <input id="live-class-link" type="url" name="meeting_url" value="{{ old('meeting_url') }}" maxlength="2048" aria-describedby="live-class-link-help" required>
                 <p id="live-class-link-help" class="field-help">Paste the HTTPS participant link. For Google Meet, invite the same students in Calendar, set Meeting access to Restricted, and turn off requests to join if available. If your account offers a waiting room instead, admit only students you recognize. These settings control who can enter with a forwarded meeting link.</p>
 
-                <label for="live-class-invitations">Invite students (optional)</label>
-                <textarea id="live-class-invitations" name="invite_emails" rows="4" maxlength="25000" aria-describedby="live-class-invitations-help">{{ old('invite_emails') }}</textarea>
-                <p id="live-class-invitations-help" class="field-help">Enter one student portal email per line. Invitations appear in the student portal. Leave this blank to keep the class private until you add students.</p>
-                @include('live-classes.invite-subscribers')
+                <p class="field-help">All subscribers to the selected demo will see this class and schedule changes in their portal.</p>
 
-                <button class="workspace-button" type="submit" @disabled($classes->isEmpty())>Schedule class</button>
+                <button class="workspace-button" type="submit" @disabled($demos->isEmpty())>Schedule class</button>
             </form>
         </section>
     @endif
@@ -44,21 +62,6 @@
             <article class="note">
                 @include('live-classes.session-details')
                 @if($user->role === 'teacher')
-                    @php($rosterErrors = $errors->getBag('liveClass'.$session->id))
-                    <details class="live-class-roster" @if($session->students->isEmpty() || $rosterErrors->any()) open @endif>
-                        <summary>Manage student access ({{ $session->students->count() }} invited)</summary>
-                        <form method="POST" action="{{ route('teacher.live-classes.students.update', $session) }}" class="note-form">
-                            @csrf
-                            @method('PATCH')
-                            <label for="roster-{{ $session->id }}">Student portal email addresses</label>
-                            <textarea id="roster-{{ $session->id }}" name="student_emails" rows="4" maxlength="25000" aria-describedby="roster-help-{{ $session->id }}">{{ $rosterErrors->any() ? old('student_emails') : $session->students->pluck('email')->sort()->implode("\n") }}</textarea>
-                            <p id="roster-help-{{ $session->id }}" class="field-help">Enter one email per line. Remove an address and save to revoke portal access.</p>
-                            @if($rosterErrors->has('student_emails'))
-                                <p class="teacher-field-error" role="alert">{{ $rosterErrors->first('student_emails') }}</p>
-                            @endif
-                            <button class="workspace-button" type="submit">Save student access</button>
-                        </form>
-                    </details>
                     @php($scheduleErrors = $errors->getBag('reschedule'.$session->id))
                     <details class="live-class-roster" @if($scheduleErrors->any()) open @endif>
                         <summary>Reschedule</summary>
@@ -87,7 +90,7 @@
                 @endif
             </article>
         @empty
-            <p class="empty">{{ $user->role === 'teacher' ? 'No live classes are scheduled.' : 'You have no upcoming live class invitations.' }}</p>
+            <p class="empty">{{ $user->role === 'teacher' ? 'No live classes are scheduled.' : 'You have no upcoming live classes.' }}</p>
         @endforelse
         @if($sessions->hasPages())
             {{ $sessions->links('pagination::simple-bootstrap-5') }}

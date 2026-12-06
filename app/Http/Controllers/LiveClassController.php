@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ClassSubject;
 use App\Models\DemoVideo;
 use App\Models\LiveClass;
-use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class LiveClassController extends Controller
@@ -21,78 +19,56 @@ class LiveClassController extends Controller
             ->scheduled($now)
             ->when(
                 $user->role === 'teacher',
-                fn ($query) => $query->where('teacher_id', $user->id)->with('students:id,email'),
+                fn ($query) => $query->where('teacher_id', $user->id)->withCount('students', 'demoSubscribers'),
                 fn ($query) => $query->invitedStudent($user->id),
             )
             ->orderBy('starts_at')
             ->orderBy('id')
             ->simplePaginate(15);
-        $classes = $user->role === 'teacher' ? ClassSubject::uploadOptions() : collect();
-        $demos = $user->role === 'teacher'
-            ? DemoVideo::approved()->where('user_id', $user->id)->has('subscriptions')->latest('id')->get(['id', 'title'])
+        $hasApprovedTeachingDemo = $user->role === 'teacher' && $user->hasApprovedTeachingDemo();
+        $demos = $hasApprovedTeachingDemo
+            ? $this->schedulingDemos($user->id)->with('classSubject.academicClass', 'classSubject.subject')->latest('id')->get()
             : collect();
 
-        return view('live-classes.index', compact('user', 'sessions', 'classes', 'now', 'demos'));
+        return view('live-classes.index', compact('user', 'sessions', 'now', 'demos', 'hasApprovedTeachingDemo'));
     }
 
     public function store(Request $request)
     {
+        abort_unless($request->user()->hasApprovedTeachingDemo(), 403, 'Your demo video and monthly fee must be approved before you can schedule a live class.');
+
         $data = $request->validate([
-            'class_id' => ['required', 'integer'],
-            'class_subject_id' => ['required', 'integer'],
+            'demo_video_id' => ['required', 'integer'],
             'topic' => ['required', 'string', 'max:150'],
             'starts_at' => ['required', 'date_format:Y-m-d\TH:i'],
             'duration' => ['required', 'integer', 'min:15', 'max:180'],
             'meeting_url' => ['required', 'string', 'max:2048', 'url:https'],
-            'invite_emails' => ['nullable', 'string', 'max:25000'],
-            'demo_video_id' => ['nullable', 'integer', 'required_with:subscriber_ids'],
-            'subscriber_ids' => ['nullable', 'array', 'max:250'],
-            'subscriber_ids.*' => ['required', 'integer', 'distinct'],
-        ]);
+        ], [], ['demo_video_id' => 'demo video']);
+
+        $demo = $this->schedulingDemos($request->user()->id)->find($data['demo_video_id']);
+        if (!$demo) {
+            throw ValidationException::withMessages(['demo_video_id' => 'Choose one of your approved demo videos for an active class and subject.']);
+        }
 
         $startsAt = $this->futureStart($data['starts_at']);
-
-        $classSubject = ClassSubject::forUpload($data['class_id'], $data['class_subject_id']);
-        $subscriberIds = $data['subscriber_ids'] ?? [];
-        if ($subscriberIds) {
-            $demo = DemoVideo::approved()->where('user_id', $request->user()->id)->find($data['demo_video_id']);
-            if (!$demo || $demo->subscriptions()->whereIn('student_id', $subscriberIds)
-                ->whereHas('student', fn ($query) => $query->where('role', 'student'))->count() !== count($subscriberIds)) {
-                throw ValidationException::withMessages(['subscriber_ids' => 'Choose subscribers from one of your approved demo videos.']);
-            }
-        }
-        $studentIds = array_unique(array_merge($subscriberIds, $this->studentIds($data['invite_emails'] ?? '', 'invite_emails')));
-        if (count($studentIds) > 250) {
-            throw ValidationException::withMessages(['subscriber_ids' => 'A class can have up to 250 invited students in total.']);
-        }
-
-        DB::transaction(function () use ($request, $classSubject, $data, $startsAt, $studentIds) {
-            $session = LiveClass::create([
-                'teacher_id' => $request->user()->id,
-                'class_subject_id' => $classSubject->id,
-                'topic' => $data['topic'],
-                'starts_at' => $startsAt,
-                'ends_at' => $startsAt->addMinutes((int) $data['duration']),
-                'meeting_url' => $data['meeting_url'],
-            ]);
-            $session->students()->attach($studentIds);
-        });
+        LiveClass::create([
+            'teacher_id' => $request->user()->id,
+            'class_subject_id' => $demo->class_subject_id,
+            'demo_video_id' => $demo->id,
+            'topic' => $data['topic'],
+            'starts_at' => $startsAt,
+            'ends_at' => $startsAt->addMinutes((int) $data['duration']),
+            'meeting_url' => $data['meeting_url'],
+        ]);
 
         return redirect()->route('teacher.live-classes.index')
-            ->with('success', $studentIds
-                ? 'Live class scheduled. Invited students can see it in the portal.'
-                : 'Live class scheduled. It stays private until you add students.');
+            ->with('success', 'Live class scheduled. Subscribers to this demo can see it in their portal.');
     }
 
-    public function subscribers(Request $request, DemoVideo $demoVideo)
+    private function schedulingDemos(int $teacherId): Builder
     {
-        abort_unless($demoVideo->user_id === $request->user()->id && $demoVideo->review_status === DemoVideo::APPROVED, 404);
-
-        $students = User::where('role', 'student')
-            ->whereIn('id', $demoVideo->subscriptions()->select('student_id'))
-            ->orderBy('name')->orderBy('id')->get(['id', 'name']);
-
-        return response()->json($students, 200, ['Cache-Control' => 'private, no-store']);
+        return DemoVideo::approvedWithFee()->where('user_id', $teacherId)
+            ->whereHas('classSubject', fn (Builder $classSubject) => $classSubject->available());
     }
 
     public function reschedule(Request $request, LiveClass $liveClass)
@@ -107,6 +83,7 @@ class LiveClassController extends Controller
         $updated = LiveClass::whereKey($liveClass->id)->scheduled(now())->update([
             'starts_at' => $startsAt,
             'ends_at' => $startsAt->addMinutes((int) $data['new_duration']),
+            'rescheduled_at' => now(),
         ]);
         abort_unless($updated, 404);
 
@@ -132,48 +109,6 @@ class LiveClassController extends Controller
         return $start;
     }
 
-    public function updateStudents(Request $request, LiveClass $liveClass)
-    {
-        abort_unless((int) $liveClass->teacher_id === $request->user()->id, 404);
-
-        $data = $request->validateWithBag('liveClass'.$liveClass->id, [
-            'student_emails' => ['nullable', 'string', 'max:25000'],
-        ]);
-        $studentIds = $this->studentIds($data['student_emails'] ?? '', 'student_emails', 'liveClass'.$liveClass->id);
-
-        DB::transaction(function () use ($liveClass, $studentIds) {
-            $session = LiveClass::scheduled(now())->lockForUpdate()->findOrFail($liveClass->id);
-            $session->students()->sync($studentIds);
-        });
-
-        return back()->with('success', 'Student access updated.');
-    }
-
-    private function studentIds(string $input, string $field, string $errorBag = 'default'): array
-    {
-        $emails = collect(preg_split('/[\s,;]+/', mb_strtolower($input), -1, PREG_SPLIT_NO_EMPTY))
-            ->unique()->values();
-
-        if ($emails->count() > 250) {
-            throw ValidationException::withMessages([
-                $field => 'A class can have up to 250 invited student accounts.',
-            ])->errorBag($errorBag);
-        }
-
-        $students = $emails->isEmpty() ? collect() : User::where('role', 'student')
-            ->whereIn(DB::raw('LOWER(email)'), $emails)
-            ->get(['id', 'email']);
-
-        if ($emails->count() !== $students->count()
-            || $emails->diff($students->pluck('email')->map(fn ($email) => mb_strtolower($email)))->isNotEmpty()) {
-            throw ValidationException::withMessages([
-                $field => 'Use the portal email address of each student. One or more addresses don’t match a student account.',
-            ])->errorBag($errorBag);
-        }
-
-        return $students->pluck('id')->all();
-    }
-
     public function join(Request $request, LiveClass $liveClass)
     {
         $user = $request->user();
@@ -184,7 +119,7 @@ class LiveClassController extends Controller
             abort_unless((int) $liveClass->teacher_id === $user->id, 404);
         } elseif ($user->role === 'student') {
             abort_unless(
-                $now->gte($liveClass->starts_at) && $liveClass->students()->whereKey($user->id)->exists(),
+                $now->gte($liveClass->starts_at) && LiveClass::whereKey($liveClass->id)->invitedStudent($user->id)->exists(),
                 404,
             );
         } else {

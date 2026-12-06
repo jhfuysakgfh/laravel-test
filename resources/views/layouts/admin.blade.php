@@ -6,6 +6,7 @@
     <title>@yield('title') | Learning Portal</title>
     <link rel="stylesheet" href="{{ asset('admin.css') }}">
     <link rel="stylesheet" href="{{ asset('learning-desk.css') }}">
+    @stack('styles')
 </head>
 <body class="workspace-admin">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -24,6 +25,7 @@
                     'admin.demo-videos.index' => ['Demo videos', '▶'],
                     'admin.live-classes.index' => ['Live classes', '◷'],
                     'admin.marketplace.index' => ['Marketplace', '▤'],
+                    'admin.earnings.index' => ['Earnings', '₹'],
                 ] as $route => [$label, $icon])
                     <a href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif>
                         <span class="nav-icon" aria-hidden="true">{{ $icon }}</span>
@@ -61,5 +63,6 @@
             </main>
         </div>
     </div>
+    @stack('scripts')
 </body>
 </html>

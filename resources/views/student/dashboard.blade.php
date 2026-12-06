@@ -34,6 +34,30 @@
         ['Recent notes', $notes->count(), 'Find notes', '#recent-notes-heading', '▤'],
     ]])
 
+    @include('class-chats.dashboard')
+
+    @if($liveClassUpdates->isNotEmpty())
+        <section class="workspace-card" aria-labelledby="live-class-updates">
+            <h2 id="live-class-updates">Live class updates</h2>
+            @foreach($liveClassUpdates as $update)
+                <article class="note">
+                    <div>
+                        <strong>{{ $update->topic }}</strong>
+                        <small>
+                            @if($update->cancelled_at)
+                                Cancelled
+                            @else
+                                {{ $update->rescheduled_at ? 'Rescheduled' : 'Scheduled' }}
+                                &middot;
+                                <time datetime="{{ $update->starts_at->toIso8601String() }}">{{ $update->starts_at->timezone(\App\Models\LiveClass::SCHEDULE_TIMEZONE)->format('d M Y, g:i A') }} IST</time>
+                            @endif
+                        </small>
+                    </div>
+                </article>
+            @endforeach
+        </section>
+    @endif
+
     <section class="workspace-card" aria-labelledby="dashboard-live-classes">
         <div class="section-heading">
             <h2 id="dashboard-live-classes">My live classes</h2>

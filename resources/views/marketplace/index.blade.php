@@ -125,7 +125,7 @@
                 @if($role === 'admin')
                     <form class="market-form" method="post" action="{{ route($prefix.'review-course', $course->id) }}">
                         @csrf
-                        <label>Platform commission (%) <input name="commission_percent" type="number" min="0" max="100" step=".01" value="{{ $course->commission_bps / 100 }}" required></label>
+                        <p>Teacher share 80% · Platform share 20%</p>
                         <div><button name="status" value="approved">Approve course and fee</button> <button name="status" value="rejected">Reject</button></div>
                     </form>
                 @endif
@@ -155,6 +155,9 @@
 
         <section class="market-card">
             <h2>{{ $role === 'teacher' ? 'Earnings ledger' : 'Payment history' }}</h2>
+            @if($role !== 'student')
+                <p><a href="{{ route($role.'.earnings.index') }}">View earnings and fee breakdown</a></p>
+            @endif
             @if($totals && $payments->isNotEmpty())
                 <p>Captured test payments {{ $money(round($totals->gross * 100)) }} · Platform share {{ $money($totals->platform ?? 0) }} · Teacher share {{ $money($totals->teacher ?? 0) }}</p>
             @endif

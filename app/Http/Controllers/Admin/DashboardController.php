@@ -22,7 +22,7 @@ class DashboardController extends Controller
 
         $now = now();
         $upcomingClasses = LiveClass::scheduled($now);
-        $reviewAttention = DemoVideo::whereIn('review_status', [DemoVideo::PENDING, DemoVideo::REJECTED, DemoVideo::REVIEW_FAILED])
+        $reviewAttention = DemoVideo::whereIn('review_status', [DemoVideo::PENDING, DemoVideo::MANUAL_REVIEW, DemoVideo::REJECTED, DemoVideo::REVIEW_FAILED])
             ->with('uploader:id,name')->latest('id')->limit(5)->get();
 
         return view('admin.dashboard', [

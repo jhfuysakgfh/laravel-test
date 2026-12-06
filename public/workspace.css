@@ -9,6 +9,18 @@
 .demo-video-grid article { min-width: 0; padding: .9rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--wash); }
 .demo-video-grid h3 { margin: 0 0 .35rem; overflow-wrap: anywhere; }
 .demo-video-grid video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #19233c; border-radius: .45rem; }
+.demo-checkout-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+.demo-checkout-video video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--navy); border-radius: .45rem; }
+.demo-checkout-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .65rem 1rem; }
+.demo-checkout-details dt { color: var(--muted); }
+.demo-checkout-details dd { margin: 0; overflow-wrap: anywhere; }
+.demo-subscribe-link { display: inline-block; text-decoration: none; }
+.demo-checkout-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding: .8rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--tint); }
+.demo-checkout-total strong { font-size: 1.3rem; }
+.demo-checkout-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin-top: 1rem; }
+.demo-checkout-actions .field-help { margin: 0; }
+.demo-test-checkout { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: .85rem; }
+@media (max-width: 46rem) { .demo-checkout-grid { grid-template-columns: 1fr; gap: 0; } }
 .demo-status { display: inline-block; margin: .1rem 0 .75rem; padding: .22rem .6rem; border-radius: 2rem; background: #fff1ce; color: #694500; font-size: .82rem; font-weight: 700; }
 .demo-status[data-status="approved"] { background: #dff5e8; color: #165332; }
 .demo-status[data-status="rejected"], .demo-status[data-status="review_failed"] { background: #fee7eb; color: #88162c; }
@@ -106,6 +118,7 @@ h2 { font-size: clamp(1.15rem, 2vw, 1.4rem); letter-spacing: -.025em; }
 .note strong { overflow-wrap: anywhere; }
 .note small { display: block; }
 .note-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.live-class-refresh { text-decoration: none; }
 #note-file-preview { font-size: .9rem; font-weight: 650; }
 .teacher-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.35rem; }
 .teacher-actions a { padding: .6rem .9rem; border: 1px solid transparent; border-radius: .55rem; font-size: .9rem; font-weight: 700; text-decoration: none; }
@@ -136,11 +149,6 @@ h2 { font-size: clamp(1.15rem, 2vw, 1.4rem); letter-spacing: -.025em; }
 .live-class-form { max-width: 34rem; }
 .live-class-roster { flex-basis: 100%; min-width: 0; }
 .live-class-roster summary { color: var(--accent); cursor: pointer; font-weight: 650; }
-.live-class-roster textarea, .live-class-form textarea { display: block; width: min(100%, 32rem); padding: .5rem; border: 1px solid #a3aec4; border-radius: .45rem; font: inherit; }
-.live-class-form > .live-class-roster { margin-bottom: .85rem; }
-.subscriber-choices { max-height: 13rem; overflow: auto; }
-.subscriber-choices label { display: flex; align-items: center; gap: .55rem; margin: .35rem 0; }
-.subscriber-choices input[type="checkbox"] { width: auto; margin: 0; }
 .note-form input, .note-form select { display: block; width: 100%; min-width: 0; margin-top: .3rem; padding: .55rem .65rem; border: 1px solid #a3aec4; border-radius: .55rem; background: #fafbff; color: var(--ink); font: inherit; }
 .note-form input::file-selector-button { margin-right: .6rem; padding: .25rem .55rem; border: 0; border-radius: .3rem; background: var(--tint); color: var(--accent); font: inherit; font-weight: 650; cursor: pointer; }
 .note-form [aria-invalid="true"] { border-color: #a3263d; }

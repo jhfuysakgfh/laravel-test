@@ -95,6 +95,10 @@ button { padding: .55rem .8rem; border: 1px solid transparent; border-radius: .4
 .admin-video-grid h3 { margin: 0; font-size: 1.12rem; }
 .admin-video-grid p { margin: .45rem 0; color: var(--muted); font-size: .9rem; }
 .admin-video-grid video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: .65rem; border-radius: .55rem; background: var(--navy); }
+.admin-video-action { margin-top: .75rem; }
+.admin-video-action summary { cursor: pointer; font-weight: 650; }
+.admin-video-rejection { display: grid; justify-items: start; gap: .5rem; margin-top: .5rem; }
+.admin-video-rejection textarea { box-sizing: border-box; width: 100%; font: inherit; }
 .admin-status, .admin-video-grid .demo-status { display: inline-block; padding: .2rem .6rem; border-radius: 2rem; background: #efedff; color: var(--accent); font-size: .85rem; font-weight: 650; }
 .pagination { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0; list-style: none; }
 

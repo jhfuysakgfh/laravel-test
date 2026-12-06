@@ -6,16 +6,22 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LiveClass extends Model
 {
     public const SCHEDULE_TIMEZONE = 'Asia/Kolkata';
 
-    protected $fillable = ['teacher_id', 'class_subject_id', 'topic', 'meeting_url', 'starts_at', 'ends_at'];
+    protected $fillable = ['teacher_id', 'class_subject_id', 'demo_video_id', 'topic', 'meeting_url', 'starts_at', 'ends_at'];
 
     protected function casts(): array
     {
-        return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'cancelled_at' => 'immutable_datetime'];
+        return [
+            'starts_at' => 'immutable_datetime',
+            'ends_at' => 'immutable_datetime',
+            'cancelled_at' => 'immutable_datetime',
+            'rescheduled_at' => 'immutable_datetime',
+        ];
     }
 
     public function teacher(): BelongsTo
@@ -36,7 +42,21 @@ class LiveClass extends Model
 
     public function scopeInvitedStudent(Builder $query, int $studentId): Builder
     {
-        return $query->whereHas('students', fn ($students) => $students->whereKey($studentId));
+        return $query->where(fn (Builder $audience) => $audience
+            ->whereHas('demoSubscribers', fn (Builder $subscriptions) => $subscriptions->where('student_id', $studentId))
+            ->orWhere(fn (Builder $legacy) => $legacy->whereNull('demo_video_id')
+                ->whereHas('students', fn (Builder $students) => $students->whereKey($studentId))));
+    }
+
+    public function demoSubscribers(): HasMany
+    {
+        return $this->hasMany(DemoVideoSubscription::class, 'demo_video_id', 'demo_video_id')
+            ->whereHas('student', fn (Builder $student) => $student->where('role', 'student'));
+    }
+
+    public function audienceCount(): int
+    {
+        return (int) ($this->demo_video_id ? $this->demo_subscribers_count : $this->students_count);
     }
 
     public function scopeScheduled(Builder $query, \DateTimeInterface $now): Builder

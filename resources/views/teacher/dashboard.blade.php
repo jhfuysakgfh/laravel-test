@@ -9,10 +9,12 @@
             <p>Upload and manage PDF notes and demo videos for students.</p>
             <div class="teacher-actions">
                 <a class="teacher-primary-action" href="#note-title">Upload a note</a>
-                <a class="teacher-secondary-action" href="{{ route('teacher.live-classes.index') }}">Schedule a live class</a>
                 @isset($recentDemoVideos)
                     <a class="teacher-secondary-action" href="#video-title">Upload a demo video</a>
-                    <a class="teacher-secondary-action" href="#video-subscriptions-heading">View subscribers</a>
+                    @if($hasApprovedTeachingDemo)
+                        <a class="teacher-secondary-action" href="{{ route('teacher.live-classes.index') }}#schedule-class-heading">Schedule a live class</a>
+                        <a class="teacher-secondary-action" href="#video-subscriptions-heading">View subscribers</a>
+                    @endif
                 @else
                     <a class="teacher-secondary-action" href="{{ route('teacher.demo-videos.index') }}">Manage demo videos</a>
                 @endisset
@@ -22,7 +24,7 @@
 
     @php
         $metrics = [['Notes uploaded', $uploadCount, 'View my notes', '#uploads-heading', '▤']];
-        if (isset($sessions)) {
+        if (isset($sessions) && ($hasApprovedTeachingDemo || $sessions->isNotEmpty())) {
             $metrics[] = ['Live class previews', $sessions->count(), 'View full schedule', route('teacher.live-classes.index'), '◷'];
         }
         if (isset($recentDemoVideos)) {
@@ -34,7 +36,11 @@
     @endphp
     @include('layouts.dashboard-summary')
 
-    @isset($sessions)
+    @isset($chatGroups)
+        @include('class-chats.dashboard')
+    @endisset
+
+    @if(isset($sessions) && ($hasApprovedTeachingDemo || $sessions->isNotEmpty()))
         <section class="workspace-card" aria-labelledby="teacher-live-classes-heading">
             <div class="section-heading">
                 <h2 id="teacher-live-classes-heading">My live classes</h2>
@@ -48,9 +54,13 @@
                 <p class="empty">You have no upcoming live classes.</p>
             @endforelse
         </section>
-    @endisset
+    @endif
 
     @isset($recentDemoVideos)
+        @unless($hasApprovedTeachingDemo)
+            <p class="field-help">Live-class scheduling and the subscriber list become available when your demo video and monthly teaching fee are approved.</p>
+        @endunless
+        @include('demo-videos.review-notices')
         <div class="teacher-grid">
             @include('demo-videos.upload')
             <section class="workspace-card teacher-recent-videos" aria-labelledby="recent-videos-heading">

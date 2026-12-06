@@ -2,14 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\EncodeDemoVideoStream;
+use App\Jobs\ExpireDemoVideoUpload;
 use App\Jobs\ReviewDemoVideo;
 use App\Models\AcademicClass;
 use App\Models\DemoVideo;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\DemoVideoHlsEncoder;
 use App\Services\DemoVideoQualityCheck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -20,8 +24,9 @@ class DemoVideosTest extends TestCase
 
     public function test_teacher_uploads_a_demo_video_and_student_can_play_it(): void
     {
+        $this->freezeTime();
         Storage::fake('local');
-        Queue::fake();
+        config(['queue.default' => 'database']);
         $teacher = User::factory()->create(['role' => 'teacher']);
         $otherTeacher = User::factory()->create(['role' => 'teacher']);
         $student = User::factory()->create(['role' => 'student']);
@@ -35,22 +40,27 @@ class DemoVideosTest extends TestCase
             'class_id' => $class->id,
             'class_subject_id' => $classSubject->id,
             'topic' => 'Equivalent fractions',
-            'video' => UploadedFile::fake()->createWithContent('fractions.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom")->size(52 * 1024),
+            'monthly_teaching_fee' => '499.99',
+            'video' => UploadedFile::fake()->createWithContent('fractions.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"),
         ];
+        $upload['video']->sizeToReport = 1_000_000_000;
         $this->actingAs($teacher)->from(route('teacher.demo-videos.index'))
             ->post(route('teacher.demo-videos.store'), array_replace($upload, ['class_id' => $otherClass->id]))
             ->assertSessionHasErrors('class_subject_id');
         $this->assertDatabaseCount('demo_videos', 0);
+        $this->post(route('teacher.demo-videos.store'), ['title' => 'Incomplete'], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('video');
         $this->get(route('teacher.demo-videos.index'))->assertOk();
         $this->get(route('teacher.dashboard'))->assertOk()
             ->assertSee('Upload a note')
             ->assertSee(route('teacher.demo-videos.store', ['return_to' => 'dashboard']));
-        $this->post(route('teacher.demo-videos.store', ['return_to' => 'dashboard']), $upload)
-            ->assertRedirect(route('teacher.dashboard'))->assertSessionHasNoErrors();
+        $this->post(route('teacher.demo-videos.store', ['return_to' => 'dashboard']), $upload, ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('redirect', route('teacher.dashboard'))->assertSessionHas('success');
 
         $video = DemoVideo::sole();
         $this->assertEquals($classSubject->id, $video->class_subject_id);
         $this->assertSame('Equivalent fractions', $video->topic);
+        $this->assertSame('499.99', $video->monthly_teaching_fee);
         $this->assertSame($teacher->id, $video->user_id);
         Storage::disk('local')->assertExists($video->file_path);
         $this->get(route('teacher.demo-videos.index'))->assertOk()
@@ -77,12 +87,22 @@ class DemoVideosTest extends TestCase
         $this->get(route('teacher.demo-videos.play', $video))->assertForbidden();
         $this->post(route('teacher.logout'));
         $this->get(route('student.demo-videos.play', $video))->assertRedirect(route('student.login'));
+        $checkout = route('student.demo-videos.checkout', $video);
+        $testOrder = route('student.demo-videos.test-order', $video);
+        $this->get($checkout)->assertRedirect(route('student.login'));
 
-        Queue::assertPushed(ReviewDemoVideo::class, fn ($job) => $job->videoId === $video->id);
+        $this->assertDatabaseHas('jobs', [
+            'queue' => 'demo-video-reviews',
+            'available_at' => $video->created_at->timestamp,
+        ]);
+        $this->assertDatabaseHas('jobs', ['queue' => 'demo-video-streams']);
+        $this->assertNotNull(Queue::connection('database')->pop('demo-video-reviews'));
         $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()->assertDontSee($video->title);
         $this->get(route('student.dashboard'))->assertOk()->assertDontSee($video->title);
         $this->get(route('student.demo-videos.play', $video))->assertNotFound();
         $this->post(route('student.demo-videos.subscribe', $video))->assertNotFound();
+        $this->get($checkout)->assertNotFound();
+        $this->postJson($testOrder)->assertNotFound();
 
         $qualityCheck = $this->mock(DemoVideoQualityCheck::class);
         $qualityCheck->shouldReceive('rejectionReason')->once()->andReturnNull();
@@ -93,14 +113,34 @@ class DemoVideosTest extends TestCase
         $this->get(route('student.dashboard'))->assertOk()
             ->assertSee($video->title)
             ->assertSee(route('student.demo-videos.play', $video))
-            ->assertSee('Subscribe for free');
-        $this->from(route('student.dashboard'))->post(route('student.demo-videos.subscribe', $video))
-            ->assertRedirect(route('student.dashboard'))->assertSessionHas('success', 'You subscribed for free.');
+            ->assertSee('Teaching fee')->assertSee('Subscribe')->assertSee($checkout);
+        config(['services.razorpay.demo_test_key' => null, 'services.razorpay.demo_test_secret' => null]);
+        $this->get($checkout)->assertOk()->assertSee('Razorpay Test Mode')
+            ->assertSee($video->title)->assertSee($teacher->name)->assertSee($class->name)->assertSee($subject->name)
+            ->assertSee($video->topic)->assertSee('₹499.99')->assertSee('₹0.00')->assertSee('Subscribe for free')
+            ->assertSee('Razorpay Test Checkout')->assertSee('Razorpay Test Mode keys are required')
+            ->assertSee(route('student.demo-videos.play', $video))
+            ->assertDontSee('checkout.razorpay.com');
+        $subscriptions = route('student.demo-videos.index', ['filter' => 'subscribed']);
+        $subscribe = route('student.demo-videos.subscribe', [$video, 'return_to' => 'checkout']);
+        $this->from($checkout)->post($subscribe, ['listed_price_paise' => '49900'])
+            ->assertRedirect($checkout)->assertSessionHasErrors('listed_price_paise');
+        $this->assertDatabaseCount('demo_video_subscriptions', 0);
+        $this->from($checkout)->post($subscribe, ['listed_price_paise' => '49999'])
+            ->assertRedirect($checkout)->assertSessionHas('success', 'You subscribed for free.');
         $this->post(route('student.demo-videos.subscribe', $video))
             ->assertSessionHas('success', 'You are already subscribed.');
         $this->assertDatabaseCount('demo_video_subscriptions', 1);
+        $this->assertDatabaseHas('demo_video_subscriptions', [
+            'demo_video_id' => $video->id, 'student_id' => $student->id, 'listed_price_paise' => 49999,
+            'charged_paise' => 0, 'platform_share_paise' => 10000, 'teacher_net_paise' => 38819,
+        ]);
+        $this->assertDatabaseCount('payments', 0);
+        $this->get($checkout)->assertOk()->assertSee('Your free access is active')->assertSee('Open class chat')
+            ->assertSee('View live classes')->assertSee($subscriptions)->assertDontSee('Subscribe for free')
+            ->assertDontSee('Razorpay Test Checkout');
         $this->get(route('student.demo-videos.index'))->assertOk()
-            ->assertSee('Subscribed')->assertDontSee('Subscribe for free');
+            ->assertSee('Subscribed · Free access active')->assertDontSee($checkout)->assertDontSee('Test payment');
         $unsubscribed = DemoVideo::create(['user_id' => $teacher->id, 'title' => 'Unsubscribed demo', 'file_path' => 'demo-videos/other.mp4']);
         $unsubscribed->forceFill(['review_status' => DemoVideo::APPROVED])->save();
         $this->get(route('student.demo-videos.index', ['filter' => 'subscribed']))->assertOk()
@@ -112,8 +152,124 @@ class DemoVideosTest extends TestCase
             ->assertHeader('Content-Range', 'bytes 0-7/24')
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->post(route('teacher.demo-videos.store'))->assertForbidden();
-        $this->actingAs($otherTeacher)->get(route('teacher.dashboard'))->assertOk()->assertDontSee($student->name);
+        $this->actingAs($otherTeacher)->get(route('teacher.earnings.index'))->assertOk()->assertDontSee('₹388.19');
+        $this->get(route('teacher.dashboard'))->assertOk()->assertDontSee($student->name);
         $this->actingAs($teacher)->get(route('teacher.dashboard'))->assertOk()->assertSee($student->name);
+        $this->get(route('teacher.earnings.index'))->assertOk()
+            ->assertSee('Demo subscription estimates')->assertSee('₹388.19')->assertSee('₹100.00');
+    }
+
+    public function test_hosted_razorpay_checkout_requires_test_keys_and_verifies_the_sandbox_payment(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create(['role' => 'student']);
+        $outsider = User::factory()->create(['role' => 'student']);
+        $video = DemoVideo::create([
+            'user_id' => $teacher->id, 'title' => 'Test demo', 'file_path' => 'demo-videos/test.mp4', 'monthly_teaching_fee' => '499.95',
+        ]);
+        $video->forceFill(['review_status' => DemoVideo::APPROVED])->save();
+
+        $checkout = route('student.demo-videos.checkout', $video);
+        $orderUrl = route('student.demo-videos.test-order', $video);
+        $verifyUrl = route('student.demo-videos.test-verify', $video);
+        $secret = 'sample-secret-for-framework-tests';
+        $payment = ['id' => 'pay_Demo1', 'order_id' => 'order_Demo1', 'amount' => 49995, 'currency' => 'INR'];
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.razorpay.com/v1/orders' => Http::response(['id' => 'order_Demo1', 'amount' => 49995, 'currency' => 'INR']),
+            'api.razorpay.com/v1/payments/pay_Demo1' => Http::sequence()
+                ->push(array_replace($payment, ['amount' => 200, 'status' => 'authorized']))
+                ->push($payment + ['status' => 'authorized']),
+            'api.razorpay.com/v1/payments/pay_Demo1/capture' => Http::response($payment + ['status' => 'captured']),
+        ]);
+        config(['services.razorpay.demo_test_key' => 'rzp_live_Example', 'services.razorpay.demo_test_secret' => $secret]);
+        $this->actingAs($student)->postJson($orderUrl)->assertServiceUnavailable();
+        Http::assertNothingSent();
+
+        config(['services.razorpay.demo_test_key' => 'rzp_test_Example']);
+        $video->update(['monthly_teaching_fee' => '0.50']);
+        $this->get($checkout)->assertOk()->assertSee('needs a listed price of at least ₹1.00')->assertSee('Subscribe for free');
+        $this->postJson($orderUrl)->assertUnprocessable();
+        Http::assertNothingSent();
+
+        $video->update(['monthly_teaching_fee' => '499.95']);
+        $this->get($checkout)
+            ->assertOk()->assertSee('checkout.razorpay.com/v1/checkout.js')
+            ->assertSee('success@razorpay')->assertSee('₹499.95')->assertSee('₹0.00')
+            ->assertSee('Continue to Razorpay Test Checkout')->assertDontSee('Subscribe for free')
+            ->assertDontSee('<script src="https://checkout.razorpay.com', false);
+        Http::assertNothingSent();
+        $this->postJson($orderUrl, ['amount' => 100])->assertCreated()->assertJsonPath('key', 'rzp_test_Example')
+            ->assertJsonPath('order_id', 'order_Demo1')->assertJsonPath('amount', 49995);
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.razorpay.com/v1/orders' && $request['amount'] === 49995);
+        $video->update(['monthly_teaching_fee' => '550.00']);
+        $proof = [
+            'razorpay_order_id' => 'order_Demo1',
+            'razorpay_payment_id' => 'pay_Demo1',
+            'razorpay_signature' => hash_hmac('sha256', 'order_Demo1|pay_Demo1', $secret),
+        ];
+        $this->actingAs($outsider)->postJson($verifyUrl, $proof)->assertNotFound();
+        $this->actingAs($student)->postJson($verifyUrl, array_replace($proof, ['razorpay_signature' => str_repeat('0', 64)]))
+            ->assertUnprocessable();
+        $this->postJson($verifyUrl, $proof)->assertUnprocessable();
+        $this->assertDatabaseCount('demo_video_subscriptions', 0);
+
+        $this->postJson($verifyUrl, $proof)->assertOk()->assertJsonPath('redirect', $checkout);
+        $this->postJson($verifyUrl, $proof)->assertOk();
+        $this->get($checkout)->assertOk()->assertSee('Your free access is active')
+            ->assertSee('₹499.95')->assertSee('₹0.00')
+            ->assertDontSee('Razorpay Test Checkout')->assertDontSee('checkout.razorpay.com');
+        $this->postJson($orderUrl)->assertConflict();
+        $this->assertDatabaseHas('demo_test_checkout_orders', [
+            'razorpay_order_id' => 'order_Demo1', 'razorpay_payment_id' => 'pay_Demo1', 'amount_paise' => 49995,
+        ]);
+        $this->assertDatabaseHas('demo_video_subscriptions', [
+            'demo_video_id' => $video->id, 'student_id' => $student->id,
+            'listed_price_paise' => 49995, 'charged_paise' => 0,
+        ]);
+        $this->assertDatabaseCount('demo_video_subscriptions', 1);
+        $this->assertDatabaseCount('payments', 0);
+        Http::assertSentCount(4);
+    }
+
+    public function test_student_catalog_filters_approved_demos_by_class_search_and_subscription(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher', 'name' => 'Riya Sharma']);
+        $student = User::factory()->create(['role' => 'student']);
+        $classFive = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
+        $classSix = AcademicClass::create(['name' => 'Class 6', 'grade_number' => 6, 'is_active' => true]);
+        $subject = Subject::create(['name' => 'Mathematics', 'slug' => 'math', 'is_active' => true]);
+        $fiveMath = $classFive->classSubjects()->create(['subject_id' => $subject->id]);
+        $sixMath = $classSix->classSubjects()->create(['subject_id' => $subject->id]);
+        $fractions = DemoVideo::create([
+            'user_id' => $teacher->id, 'class_subject_id' => $fiveMath->id, 'title' => 'Fractions practice',
+            'topic' => 'Equivalent fractions', 'file_path' => 'demo-videos/five.mp4', 'monthly_teaching_fee' => 500,
+        ]);
+        $fractions->forceFill(['review_status' => DemoVideo::APPROVED])->save();
+        $fractions->subscriptions()->create(['student_id' => $student->id]);
+        $geometry = DemoVideo::create([
+            'user_id' => $teacher->id, 'class_subject_id' => $sixMath->id, 'title' => 'Geometry workshop',
+            'file_path' => 'demo-videos/six.mp4',
+        ]);
+        $geometry->forceFill(['review_status' => DemoVideo::APPROVED])->save();
+        DemoVideo::create([
+            'user_id' => $teacher->id, 'class_subject_id' => $sixMath->id, 'title' => 'Pending lesson',
+            'file_path' => 'demo-videos/pending.mp4',
+        ]);
+
+        $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()
+            ->assertSee('Filter by class')->assertSee('Search demos')->assertSee('₹0 to join')
+            ->assertSee('Listed fee ₹500.00/month')->assertSee($fractions->title)->assertSee($geometry->title)
+            ->assertDontSee('Pending lesson');
+        $this->get(route('student.demo-videos.index', ['class_id' => $classSix->id, 'q' => 'riya']))
+            ->assertOk()->assertSee($geometry->title)->assertDontSee($fractions->title);
+        $this->get(route('student.demo-videos.index', ['class_id' => $classFive->id, 'q' => 'EQUIVALENT']))
+            ->assertOk()->assertSee($fractions->title)->assertDontSee($geometry->title);
+        $this->get(route('student.demo-videos.index', ['filter' => 'subscribed', 'q' => 'mathematics']))
+            ->assertOk()->assertSee($fractions->title)->assertSee('Free access active')
+            ->assertDontSee($geometry->title)->assertDontSee(route('student.demo-videos.checkout', $fractions));
+        $this->get(route('student.demo-videos.index', ['q' => '%']))
+            ->assertOk()->assertSee('No demos match your filters.');
     }
 
     public function test_rejected_video_stays_hidden_and_teacher_sees_the_reason(): void
@@ -121,7 +277,7 @@ class DemoVideosTest extends TestCase
         Storage::fake('local')->put('demo-videos/quiet.mp4', 'video fixture');
         $teacher = User::factory()->create(['role' => 'teacher']);
         $student = User::factory()->create(['role' => 'student']);
-        $video = DemoVideo::create(['user_id' => $teacher->id, 'title' => 'Quiet demo', 'file_path' => 'demo-videos/quiet.mp4']);
+        $video = DemoVideo::create(['user_id' => $teacher->id, 'title' => 'Quiet demo', 'file_path' => 'demo-videos/quiet.mp4', 'monthly_teaching_fee' => 400]);
         $reason = 'The audio is too quiet.';
 
         $qualityCheck = $this->mock(DemoVideoQualityCheck::class);
@@ -135,17 +291,216 @@ class DemoVideosTest extends TestCase
             ->assertSee($video->title)
             ->assertSee($reason);
         $adminPlayback = route('admin.demo-videos.play', $video);
+        $manualApproval = route('admin.demo-videos.approve', $video);
         $this->get(route('admin.demo-videos.index'))->assertOk()
-            ->assertSee($video->title)->assertSee($reason)->assertSee($adminPlayback);
+            ->assertDontSee($video->title)->assertDontSee($adminPlayback)->assertDontSee($manualApproval);
         $this->get($adminPlayback, ['Range' => 'bytes=0-4'])->assertStatus(206);
         $this->actingAs($teacher)->get(route('teacher.demo-videos.index'))->assertOk()->assertSee($reason);
+        $this->patch($manualApproval)->assertForbidden();
         $this->get(route('teacher.demo-videos.index', ['review_status' => DemoVideo::REJECTED]))
-            ->assertOk()->assertSee($video->title);
+            ->assertOk()->assertSee('Demo video review notices')->assertSee($reason)
+            ->assertDontSee(route('teacher.demo-videos.play', $video));
         $this->get(route('teacher.demo-videos.index', ['review_status' => DemoVideo::APPROVED]))
-            ->assertOk()->assertDontSee($video->title);
+            ->assertOk()->assertDontSee(route('teacher.demo-videos.play', $video));
         $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()->assertDontSee($video->title);
         $this->get($adminPlayback)->assertForbidden();
         $this->get(route('student.demo-videos.play', $video))->assertNotFound();
+        $this->patch($manualApproval)->assertForbidden();
+
+        $this->actingAs($admin)->from(route('admin.demo-videos.index'))->patch($manualApproval)
+            ->assertRedirect(route('admin.demo-videos.index'))->assertSessionHas('success')->assertSessionHasNoErrors();
+        $this->assertSame(DemoVideo::APPROVED, $video->refresh()->review_status);
+        $this->assertNull($video->review_message);
+        $this->get(route('admin.demo-videos.index'))->assertOk()->assertDontSee($manualApproval);
+
+        $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()->assertSee($video->title);
+        $this->get(route('student.demo-videos.play', $video), ['Range' => 'bytes=0-4'])->assertStatus(206);
+    }
+
+    public function test_ai_review_cannot_overwrite_manual_approval_made_while_it_is_running(): void
+    {
+        Storage::fake('local')->put('demo-videos/pending.mp4', 'video fixture');
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $video = DemoVideo::create([
+            'user_id' => $teacher->id,
+            'title' => 'Pending demo',
+            'monthly_teaching_fee' => 400,
+            'file_path' => 'demo-videos/pending.mp4',
+        ]);
+
+        $qualityCheck = $this->mock(DemoVideoQualityCheck::class);
+        $qualityCheck->shouldReceive('rejectionReason')->once()->andReturnUsing(function () use ($admin, $video) {
+            $this->actingAs($admin)->patch(route('admin.demo-videos.approve', $video))->assertRedirect();
+
+            return 'The audio is too quiet.';
+        });
+        (new ReviewDemoVideo($video->id))->handle($qualityCheck);
+        (new ReviewDemoVideo($video->id))->handle($qualityCheck);
+
+        $this->assertSame(DemoVideo::APPROVED, $video->refresh()->review_status);
+        $this->assertNull($video->review_message);
+    }
+
+    public function test_admin_rejection_requires_a_reason_that_the_teacher_can_see(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $otherTeacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create(['role' => 'student']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $class = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
+        $subject = Subject::create(['name' => 'Mathematics', 'slug' => 'mathematics', 'is_active' => true]);
+        $classSubject = $class->classSubjects()->create(['subject_id' => $subject->id]);
+        $video = DemoVideo::create([
+            'user_id' => $teacher->id,
+            'title' => 'Geometry recording',
+            'file_path' => 'demo-videos/geometry.mp4',
+            'class_subject_id' => $classSubject->id,
+            'topic' => 'Triangles',
+            'monthly_teaching_fee' => '400.00',
+        ]);
+        $reason = 'The narration is hard to hear. Please record again with a closer microphone.';
+        $reject = route('admin.demo-videos.reject', $video);
+        $adminVideos = route('admin.demo-videos.index');
+
+        $this->actingAs($teacher)->patch($reject, ['reason' => $reason])->assertForbidden();
+        $this->actingAs($admin)->get($adminVideos)->assertOk()->assertSee($reject)->assertSee('Rejection reason');
+        $this->from($adminVideos)->patch($reject, ['reason' => '   '])
+            ->assertRedirect($adminVideos)->assertSessionHasErrors('reason');
+        $this->assertSame(DemoVideo::PENDING, $video->refresh()->review_status);
+        $this->patch($reject, ['reason' => $reason])->assertRedirect($adminVideos)->assertSessionHas('success');
+        $this->assertSame(DemoVideo::REJECTED, $video->refresh()->review_status);
+        $this->assertSame($reason, $video->review_message);
+        $this->get($adminVideos)->assertOk()->assertDontSee($video->title);
+
+        $qualityCheck = $this->mock(DemoVideoQualityCheck::class);
+        $qualityCheck->shouldNotReceive('rejectionReason');
+        (new ReviewDemoVideo($video->id))->handle($qualityCheck);
+
+        $retryUrl = route('teacher.demo-videos.index', ['retry' => $video->id]);
+        $this->actingAs($teacher)->get(route('teacher.dashboard'))
+            ->assertOk()->assertSee($reason)->assertSee($retryUrl)
+            ->assertDontSee(route('teacher.demo-videos.play', $video));
+        $this->get($retryUrl)->assertOk()
+            ->assertSee('Upload an improved recording')->assertSee($reason)
+            ->assertSee('value="Geometry recording"', false)->assertSee('value="Triangles"', false)->assertSee('value="400.00"', false)
+            ->assertDontSee(route('teacher.demo-videos.play', $video));
+        $this->post(route('teacher.demo-videos.store'), [
+            'title' => $video->title,
+            'class_id' => $class->id,
+            'class_subject_id' => $classSubject->id,
+            'topic' => $video->topic,
+            'monthly_teaching_fee' => '400.00',
+            'video' => UploadedFile::fake()->createWithContent('improved.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"),
+        ])->assertRedirect(route('teacher.demo-videos.index'))->assertSessionHasNoErrors();
+        $replacement = DemoVideo::where('id', '!=', $video->id)->sole();
+        $this->assertSame(DemoVideo::PENDING, $replacement->review_status);
+        $this->assertSame(DemoVideo::REJECTED, $video->refresh()->review_status);
+        Queue::assertPushed(ReviewDemoVideo::class, fn ($job) => $job->videoId === $replacement->id);
+
+        $this->actingAs($otherTeacher)->get($retryUrl)->assertOk()->assertDontSee($video->title)->assertDontSee($reason);
+        $this->actingAs($student)->get(route('student.demo-videos.index'))
+            ->assertOk()->assertDontSee($video->title)->assertDontSee($reason);
+    }
+
+    public function test_fees_at_or_above_five_hundred_require_manual_approval(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create(['role' => 'student']);
+        $class = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
+        $subject = Subject::create(['name' => 'Mathematics', 'slug' => 'math', 'is_active' => true]);
+        $classSubject = $class->classSubjects()->create(['subject_id' => $subject->id]);
+        $upload = [
+            'class_id' => $class->id,
+            'class_subject_id' => $classSubject->id,
+            'topic' => 'Geometry',
+        ];
+
+        $this->actingAs($teacher)->post(route('teacher.demo-videos.store'), $upload)
+            ->assertSessionHasErrors('monthly_teaching_fee');
+
+        foreach (['500.00', '1200.00'] as $fee) {
+            $this->post(route('teacher.demo-videos.store'), $upload + [
+                'title' => 'Geometry at '.$fee,
+                'monthly_teaching_fee' => $fee,
+                'video' => UploadedFile::fake()->createWithContent('geometry.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"),
+            ])->assertRedirect(route('teacher.demo-videos.index'))->assertSessionHasNoErrors();
+        }
+
+        Queue::assertNotPushed(ReviewDemoVideo::class);
+        Queue::assertPushed(EncodeDemoVideoStream::class, 2);
+        $boundary = DemoVideo::where('title', 'Geometry at 500.00')->sole();
+        $premium = DemoVideo::where('title', 'Geometry at 1200.00')->sole();
+        $this->assertSame(DemoVideo::MANUAL_REVIEW, $boundary->review_status);
+        $this->assertSame(DemoVideo::MANUAL_REVIEW, $premium->review_status);
+
+        $qualityCheck = $this->mock(DemoVideoQualityCheck::class);
+        $qualityCheck->shouldNotReceive('rejectionReason');
+        $boundary->forceFill(['review_status' => DemoVideo::PENDING])->save();
+        (new ReviewDemoVideo($boundary->id))->handle($qualityCheck);
+        $this->assertSame(DemoVideo::MANUAL_REVIEW, $boundary->refresh()->review_status);
+
+        $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()->assertDontSee($premium->title);
+        $adminVideos = route('admin.demo-videos.index');
+        $this->actingAs($admin)->get($adminVideos)->assertOk()
+            ->assertSee('₹500.00 per student per month')->assertSee('₹1,200.00 per student per month')
+            ->assertSee('Needs admin approval');
+        $this->from($adminVideos)->patch(route('admin.demo-videos.approve', $premium))
+            ->assertRedirect($adminVideos)->assertSessionHasNoErrors();
+        $this->assertSame(DemoVideo::APPROVED, $premium->refresh()->review_status);
+
+        $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()
+            ->assertSee($premium->title)->assertSee('Listed fee ₹1,200.00/month')->assertSee('Subscribe')
+            ->assertSee(route('student.demo-videos.checkout', $premium));
+    }
+
+    public function test_hls_playlists_and_segments_use_the_demo_playback_permissions(): void
+    {
+        $disk = Storage::fake('local');
+        $disk->put('demo-videos/fractions.mp4', 'source video');
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $otherTeacher = User::factory()->create(['role' => 'teacher']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create(['role' => 'student']);
+        $video = DemoVideo::create([
+            'user_id' => $teacher->id,
+            'title' => 'Fractions stream',
+            'file_path' => 'demo-videos/fractions.mp4',
+        ]);
+        $encoder = $this->mock(DemoVideoHlsEncoder::class);
+        $encoder->shouldReceive('encode')->once()->andReturnUsing(function (string $source, string $output) {
+            $this->assertFileExists($source);
+            mkdir($output.'/v0');
+            file_put_contents($output.'/master.m3u8', "#EXTM3U\nv0/index.m3u8");
+            file_put_contents($output.'/v0/index.m3u8', "#EXTM3U\nsegment_00000.ts");
+            file_put_contents($output.'/v0/segment_00000.ts', 'segment fixture');
+        });
+        (new EncodeDemoVideoStream($video->id))->handle($encoder);
+        $this->assertNotNull($video->refresh()->hls_directory);
+        (new EncodeDemoVideoStream($video->id))->handle($encoder);
+
+        $master = 'master.m3u8';
+        $segment = 'v0/segment_00000.ts';
+        $this->actingAs($teacher)->get(route('teacher.demo-videos.index'))->assertOk()
+            ->assertSee(route('teacher.demo-videos.stream', [$video, $master]))
+            ->assertSee('demo-video-player.js');
+        $this->get(route('teacher.demo-videos.stream', [$video, $master]))
+            ->assertOk()->assertHeader('Content-Type', 'application/vnd.apple.mpegurl');
+        $this->actingAs($otherTeacher)->get(route('teacher.demo-videos.stream', [$video, $segment]))->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.demo-videos.stream', [$video, $segment]))->assertOk();
+
+        $this->actingAs($student)->get(route('student.demo-videos.stream', [$video, $master]))->assertNotFound();
+        $this->get(route('student.demo-videos.stream', [$video, $segment]))->assertNotFound();
+        $video->forceFill(['review_status' => DemoVideo::APPROVED])->save();
+        $this->get(route('student.demo-videos.stream', [$video, 'v0/index.m3u8']))->assertOk();
+        $this->get(route('student.demo-videos.stream', [$video, $segment]))
+            ->assertOk()->assertHeader('Content-Type', 'video/mp2t')->assertHeader('Cache-Control', 'no-store, private');
+        $this->get(route('student.demo-videos.stream', [$video, 'v0/other.mp4']))->assertNotFound();
     }
 
     public function test_upload_rejects_unsupported_and_oversized_files(): void
@@ -153,10 +508,9 @@ class DemoVideosTest extends TestCase
         Storage::fake('local');
         $teacher = User::factory()->create(['role' => 'teacher']);
 
-        foreach ([
-            UploadedFile::fake()->create('demo.pdf', 1, 'application/pdf'),
-            UploadedFile::fake()->create('demo.mp4', 64 * 1024 + 1, 'video/mp4'),
-        ] as $file) {
+        $oversizedVideo = UploadedFile::fake()->create('demo.mp4', 1, 'video/mp4');
+        $oversizedVideo->sizeToReport = 1_000_000_001;
+        foreach ([UploadedFile::fake()->create('demo.pdf', 1, 'application/pdf'), $oversizedVideo] as $file) {
             $this->actingAs($teacher)->from(route('teacher.demo-videos.index'))
                 ->post(route('teacher.demo-videos.store'), ['title' => 'Demo', 'video' => $file])
                 ->assertRedirect(route('teacher.demo-videos.index'))->assertSessionHasErrors('video');
@@ -168,9 +522,56 @@ class DemoVideosTest extends TestCase
 
     public function test_request_over_php_post_limit_shows_a_friendly_page(): void
     {
-        $this->call('POST', route('teacher.demo-videos.store'), server: ['CONTENT_LENGTH' => (string) (1024 ** 3)])
+        $this->call('POST', route('teacher.demo-videos.store'), server: ['CONTENT_LENGTH' => (string) (2 * 1024 ** 3)])
             ->assertStatus(413)
             ->assertSee('Video upload too large')
             ->assertSee('Return to Demo videos');
+    }
+
+    public function test_parallel_chunks_can_arrive_out_of_order_and_retry_without_creating_duplicate_videos(): void
+    {
+        $disk = Storage::fake('local');
+        Queue::fake();
+        config(['demo-videos.upload_chunk_bytes' => 8]);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $otherTeacher = User::factory()->create(['role' => 'teacher']);
+        $class = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
+        $subject = Subject::create(['name' => 'Math', 'slug' => 'math', 'is_active' => true]);
+        $offering = $class->classSubjects()->create(['subject_id' => $subject->id]);
+        $video = "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom";
+        $upload = $this->actingAs($teacher)->postJson(route('teacher.demo-video-uploads.start', ['return_to' => 'dashboard']), [
+            'size' => strlen($video),
+            'name' => 'demo.mp4',
+        ])->assertCreated()->json();
+
+        $details = [
+            'title' => 'Fractions',
+            'class_id' => $class->id,
+            'class_subject_id' => $offering->id,
+            'topic' => 'Equivalent fractions',
+            'monthly_teaching_fee' => '450.00',
+        ];
+        $this->actingAs($otherTeacher)->postJson($upload['finishUrl'], $details)->assertNotFound();
+        $this->actingAs($teacher)->postJson($upload['finishUrl'], $details)->assertConflict();
+
+        $chunkBase = substr($upload['chunkUrl'], 0, -1);
+        $this->post($chunkBase.'0', [
+            'chunk' => UploadedFile::fake()->createWithContent('chunk.bin', 'short'),
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
+
+        foreach ([2, 0, 2, 1] as $index) {
+            $this->post($chunkBase.$index, [
+                'chunk' => UploadedFile::fake()->createWithContent('chunk.bin', substr($video, $index * 8, 8)),
+            ], ['Accept' => 'application/json'])->assertNoContent();
+        }
+
+        $this->postJson($upload['finishUrl'], $details)->assertCreated()
+            ->assertJsonPath('redirect', route('teacher.dashboard'));
+        $this->postJson($upload['finishUrl'], $details)->assertCreated()
+            ->assertJsonPath('redirect', route('teacher.dashboard'));
+        $this->assertSame($video, $disk->get(DemoVideo::sole()->file_path));
+        Queue::assertPushed(EncodeDemoVideoStream::class, 1);
+        Queue::assertPushed(ReviewDemoVideo::class, 1);
+        Queue::assertPushed(ExpireDemoVideoUpload::class, 1);
     }
 }

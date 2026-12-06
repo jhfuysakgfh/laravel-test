@@ -9,7 +9,9 @@ class DemoVideoQualityCheck
 {
     private const MAX_NOISE_FLOOR_DBFS = -45;
 
-    public function rejectionReason(string $path): ?string
+    private const UNREADABLE_VIDEO = 'The MP4 could not be read. Export it again and upload a new copy.';
+
+    private function probe(string $path): ?array
     {
         $probe = Process::path(dirname($path))->timeout(10)->run([
             config('demo-videos.ffprobe'), '-v', 'error', '-protocol_whitelist', 'file',
@@ -21,10 +23,18 @@ class DemoVideoQualityCheck
                 throw new RuntimeException('The video probe could not run.');
             }
 
-            return 'The MP4 could not be read. Export it again and upload a new copy.';
+            return null;
         }
 
-        $metadata = json_decode($probe->output(), true, flags: JSON_THROW_ON_ERROR);
+        return json_decode($probe->output(), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public function rejectionReason(string $path): ?string
+    {
+        $metadata = $this->probe($path);
+        if ($metadata === null) {
+            return self::UNREADABLE_VIDEO;
+        }
         $streams = collect($metadata['streams'] ?? []);
         $video = $streams->first(fn ($stream) => $stream['codec_type'] === 'video' && empty($stream['disposition']['attached_pic']));
         $audio = $streams->firstWhere('codec_type', 'audio');
@@ -44,10 +54,6 @@ class DemoVideoQualityCheck
             return 'Export at 640 × 480 or higher, or 480 × 640 for portrait video.';
         }
 
-        if ($duration < 3 || $duration > 300) {
-            return 'Keep the recording between 3 seconds and 5 minutes.';
-        }
-
         if ((float) ($audio['duration'] ?? 0) < $duration * 0.8) {
             return 'Include audio for most of the recording and export the MP4 again.';
         }
@@ -56,11 +62,11 @@ class DemoVideoQualityCheck
             return 'Include video for most of the recording and export the MP4 again.';
         }
 
-        $check = Process::path(dirname($path))->timeout(55)->run([
+        $check = Process::path(dirname($path))->timeout(240)->run([
             config('demo-videos.ffmpeg'), '-nostdin', '-hide_banner', '-nostats', '-xerror',
             '-protocol_whitelist', 'file', '-f', 'mov', '-enable_drefs', '0', '-i', $path,
             '-map', '0:'.$video['index'], '-map', '0:'.$audio['index'],
-            '-vf', 'blackdetect=d=0.5',
+            '-vf', 'scale=320:-2:flags=fast_bilinear,blackdetect=d=0.5',
             '-af', 'silencedetect=n=-45dB:d=0.5,astats=measure_perchannel=none:measure_overall=Noise_floor,volumedetect',
             '-f', 'null', '-',
         ]);
@@ -75,11 +81,11 @@ class DemoVideoQualityCheck
 
         $output = $check->errorOutput();
         if (!preg_match('/mean_volume:\s*(-?[\d.]+) dB/', $output, $volume) || (float) $volume[1] < -35
-            || $this->detectedDuration($output, 'silence_duration') >= $duration * 0.8) {
+            || ($duration > 0 && $this->detectedDuration($output, 'silence_duration') >= $duration * 0.8)) {
             return 'The audio is too quiet or mostly silent. Check the microphone level and record again.';
         }
 
-        if ($this->detectedDuration($output, 'black_duration') >= $duration * 0.8) {
+        if ($duration > 0 && $this->detectedDuration($output, 'black_duration') >= $duration * 0.8) {
             return 'Most of the recording is black. Check the camera or screen capture and record again.';
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\MarketplaceEarnings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,21 +11,45 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class DemoVideo extends Model
 {
     public const PENDING = 'pending';
+    public const MANUAL_REVIEW = 'manual_review';
     public const APPROVED = 'approved';
     public const REJECTED = 'rejected';
     public const REVIEW_FAILED = 'review_failed';
     public const REVIEW_LABELS = [
         self::APPROVED => 'Approved',
         self::PENDING => 'Pending review',
+        self::MANUAL_REVIEW => 'Needs admin approval',
         self::REJECTED => 'Needs changes',
         self::REVIEW_FAILED => 'Review unavailable',
     ];
 
-    protected $fillable = ['user_id', 'title', 'file_path', 'class_subject_id', 'topic'];
+    protected $fillable = ['user_id', 'title', 'file_path', 'class_subject_id', 'topic', 'monthly_teaching_fee'];
+
+    public function qualifiesForAutomaticReview(): bool
+    {
+        $fee = $this->monthly_teaching_fee;
+
+        return $fee !== null && $fee < config('demo-videos.automatic_review_fee_threshold');
+    }
 
     public function scopeApproved(Builder $query): Builder
     {
         return $query->where('review_status', self::APPROVED);
+    }
+
+    public function scopeApprovedWithFee(Builder $query): Builder
+    {
+        return $query->approved()->whereNotNull('monthly_teaching_fee');
+    }
+
+    public function scopeNotRejected(Builder $query): Builder
+    {
+        return $query->where('review_status', '!=', self::REJECTED);
+    }
+
+    public function scopeRejectedForTeacher(Builder $query, int $teacherId): Builder
+    {
+        return $query->where('user_id', $teacherId)->where('review_status', self::REJECTED);
     }
 
     public function scopeWithSubscriptionStatus(Builder $query, int $studentId): Builder
@@ -37,6 +62,27 @@ class DemoVideo extends Model
         return $this->hasMany(DemoVideoSubscription::class);
     }
 
+    public function listedPriceInPaise(): ?int
+    {
+        return $this->monthly_teaching_fee === null
+            ? null
+            : (int) str_replace('.', '', $this->monthly_teaching_fee);
+    }
+
+    public function subscribeStudent(int $studentId, ?int $listedPrice): DemoVideoSubscription
+    {
+        $platformShare = MarketplaceEarnings::commission($listedPrice ?? 0);
+        $fees = MarketplaceEarnings::estimateFees($listedPrice ?? 0, MarketplaceEarnings::settings());
+
+        return $this->subscriptions()->firstOrCreate(['student_id' => $studentId], [
+            'listed_price_paise' => $listedPrice,
+            'charged_paise' => 0,
+            'platform_share_paise' => $platformShare,
+            'teacher_net_paise' => ($listedPrice ?? 0) - $platformShare
+                - $fees['gateway_fee_paise'] - $fees['gateway_gst_paise'] - $fees['other_fee_paise'],
+        ]);
+    }
+
     public function classSubject(): BelongsTo
     {
         return $this->belongsTo(ClassSubject::class);
@@ -44,7 +90,7 @@ class DemoVideo extends Model
 
     protected function casts(): array
     {
-        return ['user_id' => 'integer'];
+        return ['user_id' => 'integer', 'monthly_teaching_fee' => 'decimal:2'];
     }
 
     public function uploader(): BelongsTo

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DemoVideoSubscription extends Model
 {
-    protected $fillable = ['student_id'];
+    protected $fillable = ['student_id', 'listed_price_paise', 'charged_paise', 'platform_share_paise', 'teacher_net_paise'];
 
     public function demoVideo(): BelongsTo
     {

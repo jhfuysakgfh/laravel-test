@@ -14,3 +14,7 @@
 .market-table { overflow-x: auto; }
 .market-table table { width: 100%; border-collapse: collapse; }
 .market-table th, .market-table td { padding: .5rem; text-align: left; border-bottom: 1px solid var(--line); }
+.earnings-amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .7rem; margin-bottom: 0; }
+.earnings-amounts div { padding: .7rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--field); }
+.earnings-amounts dt, .market-table small { color: var(--muted); }
+.earnings-amounts dd { margin: .2rem 0 0; font-weight: 700; }

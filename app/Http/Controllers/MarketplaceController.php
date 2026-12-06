@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use App\Services\BatchPayments;
+use App\Services\MarketplaceEarnings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -49,9 +50,7 @@ class MarketplaceController extends Controller
             ->whereIn('batch_id', $batchIds)->get()->keyBy('batch_id');
         $resources = DB::table('course_resources')->whereIn('course_id', $ids)
             ->when($user->role === 'student', fn ($q) => $q->where('status', 'approved'))->get()->groupBy('course_id');
-        $paymentQuery = Payment::query()->join('course_batches', 'course_batches.id', '=', 'payments.batch_id')
-            ->join('marketplace_courses', 'marketplace_courses.id', '=', 'course_batches.course_id')
-            ->select('payments.*', 'marketplace_courses.title as course_title', 'course_batches.name as batch_name')
+        $paymentQuery = Payment::forMarketplace()
             ->when($user->role === 'student', fn ($q) => $q->where('payments.user_id', $user->id))
             ->when($user->role === 'teacher', fn ($q) => $q->where('teacher_id', $user->id)->where('payments.status', 'paid'));
         $totals = $user->role === 'student' ? null : (clone $paymentQuery)->where('payments.status', 'paid')
@@ -136,9 +135,9 @@ class MarketplaceController extends Controller
     public function reviewCourse(Request $request, int $course)
     {
         $this->findCourse($course);
-        $data = $request->validate(['status' => 'required|in:approved,rejected', 'commission_percent' => 'required|numeric|decimal:0,2|between:0,100']);
+        $data = $request->validate(['status' => 'required|in:approved,rejected']);
         DB::table('marketplace_courses')->where('id', $course)->update([
-            'status' => $data['status'], 'commission_bps' => (int) round($data['commission_percent'] * 100),
+            'status' => $data['status'], 'commission_bps' => MarketplaceEarnings::PLATFORM_COMMISSION_BPS,
         ]);
 
         return back()->with('success', 'Course review saved.');
@@ -338,7 +337,8 @@ class MarketplaceController extends Controller
 
         $simulate = app()->environment('local', 'testing') && !config('services.razorpay.enabled');
         $amount = (int) $course->monthly_paise;
-        $commission = intdiv($amount * $course->commission_bps + 5000, 10000);
+        $commission = MarketplaceEarnings::commission($amount);
+        $fees = MarketplaceEarnings::estimateFees($amount, MarketplaceEarnings::settings());
         $receipt = (string) Str::uuid();
         $orderId = 'simulated_'.$receipt;
         if (!$simulate) {
@@ -352,9 +352,9 @@ class MarketplaceController extends Controller
         $payment = new Payment;
         $payment->forceFill([
             'user_id' => $request->user()->id, 'batch_id' => $batch, 'amount' => $amount / 100,
-            'status' => 'created', 'razorpay_order_id' => $orderId, 'commission_bps' => $course->commission_bps,
+            'status' => 'created', 'razorpay_order_id' => $orderId, 'commission_bps' => MarketplaceEarnings::PLATFORM_COMMISSION_BPS,
             'commission_paise' => $commission, 'teacher_paise' => $amount - $commission,
-        ])->save();
+        ] + $fees)->save();
 
         if ($simulate) {
             BatchPayments::capture($payment, ['id' => 'simulated_'.$receipt, 'method' => 'simulation']);

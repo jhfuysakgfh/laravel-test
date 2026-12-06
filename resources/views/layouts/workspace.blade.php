@@ -6,6 +6,7 @@
     <title>@yield('title') | Learning Portal</title>
     <link rel="stylesheet" href="{{ asset('workspace.css') }}">
     <link rel="stylesheet" href="{{ asset('learning-desk.css') }}">
+    @stack('styles')
 </head>
 <body class="workspace-{{ $user->role }}">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -34,12 +35,19 @@
                @endif><span class="nav-icon" aria-hidden="true">&#9638;</span>{{ $user->role === 'teacher' ? 'Dashboard' : 'Classes' }}</a>
             <a href="{{ route($user->role.'.marketplace.index') }}"
                @if(request()->routeIs($user->role.'.marketplace.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9707;</span>Courses</a>
+            @if($user->role === 'teacher')
+                <a href="{{ route('teacher.earnings.index') }}" @if(request()->routeIs('teacher.earnings.index')) aria-current="page" @endif>
+                    <span class="nav-icon" aria-hidden="true">₹</span>Earnings
+                </a>
+            @endif
             <a href="{{ route($user->role.'.notes.index') }}{{ $user->role === 'teacher' ? '#uploads-heading' : '' }}"
                @if(request()->routeIs($user->role.'.notes.index')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9636;</span>Notes</a>
             <a href="{{ route($user->role.'.demo-videos.index') }}"
                @if(request()->routeIs($user->role.'.demo-videos.index')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9655;</span>Demo videos</a>
-            <a href="{{ route($user->role.'.live-classes.index') }}"
-               @if(request()->routeIs($user->role.'.live-classes.index')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9687;</span>Live classes</a>
+            @if(!request()->routeIs('teacher.dashboard') || $hasApprovedTeachingDemo || $sessions->isNotEmpty())
+                <a href="{{ route($user->role.'.live-classes.index') }}"
+                   @if(request()->routeIs($user->role.'.live-classes.index')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9687;</span>Live classes</a>
+            @endif
             @if ($user->role === 'student')
                 <a href="{{ route('student.curriculum-requests.index') }}"
                    @if(request()->routeIs('student.curriculum-requests.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9636;</span>Curriculum requests</a>
@@ -60,5 +68,6 @@
         @endif
         @yield('content')
     </main>
+    @stack('scripts')
 </body>
 </html>

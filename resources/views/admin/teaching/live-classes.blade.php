@@ -24,7 +24,7 @@
                     <small>
                         <time datetime="{{ $session->starts_at->toIso8601String() }}">{{ $session->starts_at->timezone(\App\Models\LiveClass::SCHEDULE_TIMEZONE)->format('d M Y, g:i A') }} IST</time>
                         · {{ (int) $session->starts_at->diffInMinutes($session->ends_at) }} minutes
-                        · {{ $session->students_count }} invited
+                        · {{ $session->audienceCount() }} {{ $session->demo_video_id ? Str::plural('subscriber', $session->audienceCount()) : 'invited' }}
                     </small>
                 </div>
                 <div class="note-actions">
