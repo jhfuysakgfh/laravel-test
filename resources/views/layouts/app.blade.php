@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{{ asset('learning-desk.css') }}">
     @yield('styles')
 </head>
-<body class="desk-public">
+<body class="desk-public @yield('body-class')">
     <a class="skip-link" href="#main">Skip to content</a>
     @include('layouts.public-header')
     <main class="shell" id="main">

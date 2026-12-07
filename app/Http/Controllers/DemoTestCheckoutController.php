@@ -34,7 +34,7 @@ class DemoTestCheckoutController extends Controller
         abort_if($demoVideo->subscriptions()->where('student_id', $request->user()->id)->exists(),
             409, 'Your free access is already active.');
         $amount = $demoVideo->listedPriceInPaise() ?? 0;
-        abort_if($amount < self::MINIMUM_ORDER_PAISE, 422, 'Razorpay Test Checkout needs a listed price of at least ₹1.00.');
+        abort_if($amount < self::MINIMUM_ORDER_PAISE, 422, 'Razorpay Checkout needs a listed price of at least ₹1.00.');
 
         $order = $this->send('POST', 'orders', [
             'amount' => $amount,
@@ -67,7 +67,7 @@ class DemoTestCheckoutController extends Controller
     public function verify(Request $request, DemoVideo $demoVideo)
     {
         abort_unless($demoVideo->review_status === DemoVideo::APPROVED, 404);
-        abort_unless($this->hasTestCredentials(), 503, 'Add Razorpay Test Mode credentials to enable checkout.');
+        abort_unless($this->hasTestCredentials(), 503, 'Razorpay Checkout is currently unavailable.');
         $data = $request->validate([
             'razorpay_order_id' => ['required', 'string', 'max:80', 'regex:/\Aorder_[a-zA-Z0-9]+\z/'],
             'razorpay_payment_id' => ['required', 'string', 'max:80', 'regex:/\Apay_[a-zA-Z0-9]+\z/'],
@@ -84,10 +84,10 @@ class DemoTestCheckoutController extends Controller
         abort_unless(hash_equals($signature, $data['razorpay_signature']), 422, 'Razorpay payment verification failed.');
 
         if ($order->razorpay_payment_id !== null) {
-            abort_unless($order->razorpay_payment_id === $paymentId, 409, 'This test order was already completed.');
+            abort_unless($order->razorpay_payment_id === $paymentId, 409, 'This order was already completed.');
         } else {
             $payment = $this->send('GET', 'payments/'.$paymentId);
-            abort_unless($this->matchesPayment($payment, $paymentId, $order), 422, 'The test payment does not match this order.');
+            abort_unless($this->matchesPayment($payment, $paymentId, $order), 422, 'The payment does not match this order.');
             if (($payment['status'] ?? null) === 'authorized') {
                 $payment = $this->send('POST', 'payments/'.$paymentId.'/capture', [
                     'amount' => (int) $order->amount_paise,
@@ -95,7 +95,7 @@ class DemoTestCheckoutController extends Controller
                 ]);
             }
             abort_unless($this->matchesPayment($payment, $paymentId, $order) && ($payment['status'] ?? null) === 'captured',
-                409, 'The test payment is still awaiting confirmation.');
+                409, 'The payment is still awaiting confirmation.');
 
             DB::transaction(function () use ($demoVideo, $studentId, $order, $paymentId) {
                 $orders = DB::table('demo_test_checkout_orders')->where('id', $order->id);
@@ -108,7 +108,7 @@ class DemoTestCheckoutController extends Controller
             });
         }
 
-        $request->session()->flash('success', 'Razorpay test payment successful. You have free test access. ₹0.00 charged.');
+        $request->session()->flash('success', 'Your subscription is active. ₹0.00 charged.');
 
         return response()->json(['redirect' => route('student.demo-videos.checkout', $demoVideo)]);
     }
@@ -131,18 +131,18 @@ class DemoTestCheckoutController extends Controller
 
     private function send(string $method, string $path, array $data = []): array
     {
-        abort_unless($this->hasTestCredentials(), 503, 'Add Razorpay Test Mode credentials to enable checkout.');
+        abort_unless($this->hasTestCredentials(), 503, 'Razorpay Checkout is currently unavailable.');
 
         try {
             $response = Http::withBasicAuth(config('services.razorpay.demo_test_key'), config('services.razorpay.demo_test_secret'))
                 ->acceptJson()->connectTimeout(5)->timeout(15)
                 ->send($method, 'https://api.razorpay.com/v1/'.$path, $data ? ['json' => $data] : []);
         } catch (ConnectionException) {
-            abort(502, 'Razorpay Test Mode is temporarily unreachable. Try again.');
+            abort(502, 'Razorpay is temporarily unreachable. Try again.');
         }
 
         $result = $response->json();
-        abort_unless($response->successful() && is_array($result), 502, 'Razorpay was unable to complete the test request. Try again.');
+        abort_unless($response->successful() && is_array($result), 502, 'Razorpay was unable to complete the request. Try again.');
 
         return $result;
     }

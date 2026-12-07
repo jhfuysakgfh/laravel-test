@@ -115,10 +115,10 @@ class DemoVideosTest extends TestCase
             ->assertSee(route('student.demo-videos.play', $video))
             ->assertSee('Teaching fee')->assertSee('Subscribe')->assertSee($checkout);
         config(['services.razorpay.demo_test_key' => null, 'services.razorpay.demo_test_secret' => null]);
-        $this->get($checkout)->assertOk()->assertSee('Razorpay Test Mode')
+        $this->get($checkout)->assertOk()->assertDontSee('Razorpay Test Mode')
             ->assertSee($video->title)->assertSee($teacher->name)->assertSee($class->name)->assertSee($subject->name)
             ->assertSee($video->topic)->assertSee('₹499.99')->assertSee('₹0.00')->assertSee('Subscribe for free')
-            ->assertSee('Razorpay Test Checkout')->assertSee('Razorpay Test Mode keys are required')
+            ->assertSee('Razorpay Checkout')->assertSee('Razorpay Checkout is currently unavailable')
             ->assertSee(route('student.demo-videos.play', $video))
             ->assertDontSee('checkout.razorpay.com');
         $subscriptions = route('student.demo-videos.index', ['filter' => 'subscribed']);
@@ -138,7 +138,7 @@ class DemoVideosTest extends TestCase
         $this->assertDatabaseCount('payments', 0);
         $this->get($checkout)->assertOk()->assertSee('Your free access is active')->assertSee('Open class chat')
             ->assertSee('View live classes')->assertSee($subscriptions)->assertDontSee('Subscribe for free')
-            ->assertDontSee('Razorpay Test Checkout');
+            ->assertDontSee('Razorpay Checkout');
         $this->get(route('student.demo-videos.index'))->assertOk()
             ->assertSee('Subscribed · Free access active')->assertDontSee($checkout)->assertDontSee('Test payment');
         $unsubscribed = DemoVideo::create(['user_id' => $teacher->id, 'title' => 'Unsubscribed demo', 'file_path' => 'demo-videos/other.mp4']);
@@ -195,8 +195,8 @@ class DemoVideosTest extends TestCase
         $video->update(['monthly_teaching_fee' => '499.95']);
         $this->get($checkout)
             ->assertOk()->assertSee('checkout.razorpay.com/v1/checkout.js')
-            ->assertSee('success@razorpay')->assertSee('₹499.95')->assertSee('₹0.00')
-            ->assertSee('Continue to Razorpay Test Checkout')->assertDontSee('Subscribe for free')
+            ->assertDontSee('success@razorpay')->assertSee('₹499.95')->assertSee('₹0.00')
+            ->assertSee('Continue to Razorpay Checkout')->assertDontSee('Subscribe for free')
             ->assertDontSee('<script src="https://checkout.razorpay.com', false);
         Http::assertNothingSent();
         $this->postJson($orderUrl, ['amount' => 100])->assertCreated()->assertJsonPath('key', 'rzp_test_Example')
@@ -218,7 +218,7 @@ class DemoVideosTest extends TestCase
         $this->postJson($verifyUrl, $proof)->assertOk();
         $this->get($checkout)->assertOk()->assertSee('Your free access is active')
             ->assertSee('₹499.95')->assertSee('₹0.00')
-            ->assertDontSee('Razorpay Test Checkout')->assertDontSee('checkout.razorpay.com');
+            ->assertDontSee('Razorpay Checkout')->assertDontSee('checkout.razorpay.com');
         $this->postJson($orderUrl)->assertConflict();
         $this->assertDatabaseHas('demo_test_checkout_orders', [
             'razorpay_order_id' => 'order_Demo1', 'razorpay_payment_id' => 'pay_Demo1', 'amount_paise' => 49995,

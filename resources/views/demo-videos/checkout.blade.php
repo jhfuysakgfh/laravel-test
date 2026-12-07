@@ -29,7 +29,7 @@
                 <dd><strong>{{ $listedPrice !== null ? '₹'.number_format($listedPrice / 100, 2) : ($isSubscribed ? 'Unavailable' : 'Not set') }}</strong></dd>
             </dl>
             <div class="demo-checkout-total">
-                <span>{{ $isSubscribed ? 'Amount paid' : 'Real charge today' }}</span>
+                <span>{{ $isSubscribed ? 'Amount paid' : 'Amount charged today' }}</span>
                 <strong>₹{{ number_format(($subscription?->charged_paise ?? 0) / 100, 2) }}</strong>
             </div>
             <div class="demo-checkout-actions">
@@ -44,14 +44,13 @@
 
             @unless($isSubscribed)
                 <section class="demo-test-checkout" id="razorpay-test" aria-labelledby="razorpay-test-heading">
-                    <h3 id="razorpay-test-heading">Razorpay Test Checkout</h3>
+                    <h3 id="razorpay-test-heading">Razorpay Checkout</h3>
                     @if($checkoutAvailable)
-                        <p class="field-help">The sandbox uses the listed price with ₹0 charged in real money. To test UPI, use <code>success@razorpay</code>.</p>
                         <form id="demo-razorpay-test-form" method="POST" action="{{ route('student.demo-videos.test-order', $video) }}"
                               data-verify-url="{{ route('student.demo-videos.test-verify', $video) }}"
                               data-script-url="https://checkout.razorpay.com/v1/checkout.js">
                             @csrf
-                            <button type="submit" class="workspace-button">Continue to Razorpay Test Checkout</button>
+                            <button type="submit" class="workspace-button">Continue to Razorpay Checkout</button>
                             <p id="demo-razorpay-status" class="field-help" role="status" hidden></p>
                         </form>
                         <noscript><p>Enable JavaScript to open Razorpay Checkout.</p></noscript>
@@ -60,8 +59,8 @@
                         @endpush
                     @else
                         <p class="field-help">{{ $hasPayablePrice
-                            ? 'Razorpay Test Mode keys are required to open hosted checkout.'
-                            : 'Razorpay Test Checkout needs a listed price of at least ₹1.00.' }}</p>
+                            ? 'Razorpay Checkout is currently unavailable.'
+                            : 'Razorpay Checkout needs a listed price of at least ₹1.00.' }}</p>
                         <form method="POST" action="{{ route('student.demo-videos.subscribe', [$video, 'return_to' => 'checkout']) }}">
                             @csrf
                             <input type="hidden" name="listed_price_paise" value="{{ $listedPrice ?? 'unset' }}">

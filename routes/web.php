@@ -1,7 +1,6 @@
 <?php
 
 
-use App\Models\Payment;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\StudentCurriculumRequestController as AdminStudentCurriculumRequestController;
@@ -63,16 +62,6 @@ foreach (['student', 'teacher'] as $role) {
             ->defaults('accountRole', $role)->middleware('throttle:5,1')->name('register.submit');
     });
 }
-
-if (app()->environment('local')) {
-    Route::view('/test', 'welcometest');
-    Route::get('/payment-test/{id}', function ($id) {
-        $payment = Payment::findOrFail($id);
-
-        return view('payment-test', compact('payment'));
-    });
-}
-
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('admin')->group(function () {

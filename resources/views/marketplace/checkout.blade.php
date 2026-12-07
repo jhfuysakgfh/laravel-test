@@ -4,8 +4,8 @@
 @section('content')
     <section class="workspace-card">
         <h1>{{ $course->title }}</h1>
-        <p>Razorpay Test Mode · ₹{{ number_format($amount / 100, 2) }} simulated monthly fee</p>
-        <button type="button" id="pay" class="desk-button">Start test payment</button>
+        <p>Monthly fee ₹{{ number_format($amount / 100, 2) }} · ₹0.00 charged today</p>
+        <button type="button" id="pay" class="desk-button">Continue to Razorpay</button>
         <p>Once Razorpay confirms payment, your subscription will appear under Courses.</p>
         <a href="{{ route('student.marketplace.index') }}">Return to courses</a>
     </section>

@@ -33,12 +33,12 @@ if (checkoutForm) {
             body: JSON.stringify(data),
         });
         const payload = await response.json().catch(() => null);
-        if (!response.ok || !payload) throw new Error(payload?.message || 'Razorpay Test Checkout is unavailable. Try again.');
+        if (!response.ok || !payload) throw new Error(payload?.message || 'Razorpay Checkout is unavailable. Try again.');
         return payload;
     }
 
     async function verify() {
-        showStatus('Verifying your test payment…');
+        showStatus('Verifying your payment…');
         try {
             const result = await post(checkoutForm.dataset.verifyUrl, proof);
             window.location.assign(result.redirect);
@@ -58,7 +58,7 @@ if (checkoutForm) {
             return;
         }
         try {
-            showStatus('Opening Razorpay Test Checkout…');
+            showStatus('Opening Razorpay Checkout…');
             await loadRazorpay();
             const order = await post(checkoutForm.action);
             const checkout = new window.Razorpay({

@@ -58,7 +58,7 @@ Videos remain private pending review. The automated checks cover decodability, b
 
 Teacher and admin dashboards include an **Earnings** page with captured marketplace test transactions and a calculator. New payments use an 80% teacher and 20% platform split before fees. The teacher share absorbs Razorpay fees, GST on those fees, and any configured additional charge. Admins can change the default estimates of 2% gateway fee, 18% GST on that fee, and ₹0 in other charges. Reported gateway fees and GST take precedence over estimates saved at checkout. Free demo subscriptions do not create payment or payout records.
 
-Students can choose **Subscribe** on an approved demo to review the listed monthly fee and continue to **Razorpay Test Checkout**. Set `RAZORPAY_DEMO_TEST_KEY_ID` to a Razorpay `rzp_test_` key ID and set `RAZORPAY_DEMO_TEST_KEY_SECRET` to its matching secret in `.env`. The sandbox order uses the listed fee with ₹0 charged in real money. Use `success@razorpay` for a successful UPI test. Free signup is available when test credentials are missing or the listed fee is below ₹1. Verified test payments activate access and record the order price for earnings estimates.
+Students can choose **Subscribe** on an approved demo to review the listed monthly fee and continue to **Razorpay Checkout**. Set `RAZORPAY_DEMO_TEST_KEY_ID` to a Razorpay `rzp_test_` key ID and set `RAZORPAY_DEMO_TEST_KEY_SECRET` to its matching secret in `.env`. The sandbox order uses the listed fee with ₹0 charged in real money. Use `success@razorpay` for a successful UPI test. Free signup is available when test credentials are missing or the listed fee is below ₹1. Verified test payments activate access and record the order price for earnings estimates.
 
 With `APP_ENV=local` and `RAZORPAY_ENABLED=false`, checkout simulates capture without credentials or money. For Razorpay Test Mode, set `RAZORPAY_ENABLED=true`, supply test credentials and a webhook secret, and point the provider's `payment.captured` webhook at `/api/razorpay/webhook`. The marketplace uses INR and requires a test key. Each payment snapshots the platform and teacher shares. The earnings ledger records shares of test payments, while teacher settlements and refunds require separate integration.
 
@@ -66,7 +66,7 @@ With `APP_ENV=local` and `RAZORPAY_ENABLED=false`, checkout simulates capture wi
 
 Run `php vendor/bin/phpunit` using the configured in-memory SQLite database. Run `npm run build` to verify the frontend build.
 
-Use a separate staging database, storage disk, and queue. Set `APP_ENV=staging` and `APP_DEBUG=false`, and generate route and config caches in that environment. The development routes are registered only when `APP_ENV=local`. Keep `RAZORPAY_ENABLED=false` for the teaching pilot. The Razorpay API routes and webhook require an explicit opt-in for payment testing. Before accepting real payments, resolve prices on the server and test payment verification.
+Use a separate staging database, storage disk, and queue. Set `APP_ENV=staging` and `APP_DEBUG=false`, and generate route and config caches in that environment. Keep `RAZORPAY_ENABLED=false` for the teaching pilot. The Razorpay API routes and webhook require an explicit opt-in for payment testing. Before accepting real payments, resolve prices on the server and test payment verification.
 
 1. Create a teacher and two students through the admin portal.
 2. Sign in as the teacher, upload a PDF note and a real H.264/AAC MP4, and check that the worker approves the video.

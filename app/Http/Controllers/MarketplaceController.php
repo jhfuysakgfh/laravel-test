@@ -230,7 +230,7 @@ class MarketplaceController extends Controller
             'Amount: INR '.number_format($record->amount, 2),
             'Payment reference: '.$record->razorpay_payment_id,
             'Captured: '.$record->captured_at,
-            $record->method === 'simulation' ? 'Test payment. No money charged.' : 'Status: Paid',
+            $record->method === 'simulation' ? 'No money charged.' : 'Status: Paid',
         ]);
 
         return response($receipt, 200, [
@@ -344,7 +344,7 @@ class MarketplaceController extends Controller
         if (!$simulate) {
             abort_unless(config('services.razorpay.enabled') && config('services.razorpay.key')
                 && config('services.razorpay.secret') && config('services.razorpay.webhook_secret'), 503, 'Payments are unavailable.');
-            abort_unless(str_starts_with(config('services.razorpay.key'), 'rzp_test_'), 503, 'Marketplace checkout requires a Razorpay test key.');
+            abort_unless(str_starts_with(config('services.razorpay.key'), 'rzp_test_'), 503, 'Marketplace checkout is currently unavailable.');
             $api = new Api(config('services.razorpay.key'), config('services.razorpay.secret'));
             $orderId = $api->order->create(['amount' => $amount, 'currency' => 'INR', 'receipt' => $receipt])['id'];
         }
@@ -359,7 +359,7 @@ class MarketplaceController extends Controller
         if ($simulate) {
             BatchPayments::capture($payment, ['id' => 'simulated_'.$receipt, 'method' => 'simulation']);
 
-            return back()->with('success', 'Test payment completed. No money was charged.');
+            return back()->with('success', 'Your subscription is active. No money was charged.');
         }
 
         return view('marketplace.checkout', ['user' => $request->user(), 'course' => $course, 'orderId' => $orderId, 'amount' => $amount]);

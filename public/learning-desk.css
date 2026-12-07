@@ -245,6 +245,67 @@
 }
 .desk-button:hover { background: var(--accent); }
 .desk-button[aria-pressed="false"] { border-color: var(--line); background: var(--raised); color: var(--accent); }
+
+.portal-home {
+    --home-width: 64rem;
+    --home-gutter: clamp(1rem, 4vw, 2.5rem);
+}
+
+.portal-home .desk-public-bar,
+.portal-home .shell {
+    width: min(var(--home-width), calc(100% - 2 * var(--home-gutter)));
+    margin-inline: auto;
+}
+
+.portal-home .desk-public-bar { padding-inline: clamp(.75rem, 2vw, 1.25rem); }
+.portal-home .shell { padding: clamp(2rem, 8vh, 5rem) 0 3rem; text-align: center; }
+
+.portal-home-intro { margin-bottom: clamp(1.5rem, 5vw, 2.75rem); }
+.portal-home-intro h1 { margin: 0; font-size: clamp(2.6rem, 6vw, 4.5rem); line-height: 1.05; }
+.portal-home-intro p { margin: .85rem auto 0; max-width: 36ch; color: var(--muted); }
+
+.portal-home-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.portal-home-option {
+    grid-template: auto / minmax(0, 1fr) minmax(0, 39%);
+    align-items: center;
+    gap: clamp(.75rem, 2vw, 1.5rem);
+    padding: clamp(1rem, 2vw, 1.5rem);
+    text-align: left;
+}
+
+.portal-home-option h2 { margin: 0; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.1; }
+.portal-home-option p { margin: .55rem 0 1rem; color: var(--muted); }
+.portal-home-option .desk-metric-action { font-size: .9rem; }
+.portal-home-option img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: .55rem;
+    filter: sepia(.65) saturate(.75);
+}
+
+.portal-home-signup {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: .65rem 1rem;
+    margin-top: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+.portal-home-signup p { margin: 0; color: var(--muted); }
+
+@media (max-width: 44rem) {
+    .portal-home-options { grid-template-columns: minmax(0, 30rem); justify-content: center; }
+    .portal-home-option { grid-template-columns: minmax(0, 1fr) minmax(0, 33%); }
+}
+
 .desk-back { display: inline-block; margin-bottom: 1rem; font-weight: 650; }
 .lesson-languages:not([hidden]) { display: flex; flex-wrap: wrap; gap: .45rem; }
 .lesson-copy {
