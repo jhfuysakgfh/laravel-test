@@ -20,7 +20,6 @@
 .demo-checkout-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin-top: 1rem; }
 .demo-checkout-actions .field-help { margin: 0; }
 .demo-test-checkout { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: .85rem; }
-@media (max-width: 46rem) { .demo-checkout-grid { grid-template-columns: 1fr; gap: 0; } }
 .demo-status { display: inline-block; margin: .1rem 0 .75rem; padding: .22rem .6rem; border-radius: 2rem; background: #fff1ce; color: #694500; font-size: .82rem; font-weight: 700; }
 .demo-status[data-status="approved"] { background: #dff5e8; color: #165332; }
 .demo-status[data-status="rejected"], .demo-status[data-status="review_failed"] { background: #fee7eb; color: #88162c; }
@@ -202,11 +201,5 @@ h2 { font-size: clamp(1.15rem, 2vw, 1.4rem); letter-spacing: -.025em; }
     .workspace-name, .workspace-avatar { display: none; }
     .workspace-teacher, .workspace-student { display: flex; flex-direction: column; }
     .workspace-sidebar { position: static; height: auto; padding: .7rem 1rem; }
-    .workspace-sidebar .workspace-brand { display: none; }
-    .workspace-sidebar nav { display: flex; flex-wrap: wrap; margin-top: 0; }
     .workspace-sidebar nav a { padding: .45rem .65rem; }
-}
-
-@media (max-width: 58rem) {
-    .teacher-grid { grid-template-columns: 1fr; gap: 0; }
 }

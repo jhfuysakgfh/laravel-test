@@ -164,7 +164,7 @@
             @if($payments->isEmpty())
                 <p>No payments yet.</p>
             @else
-                <div class="market-table"><table>
+                <div class="market-table" role="region" aria-label="Marketplace payments" tabindex="0"><table>
                     <thead><tr><th>Payment</th><th>Batch</th><th>Amount</th><th>Status</th>@if($role !== 'student')<th>Platform share</th><th>Teacher share</th>@endif</tr></thead>
                     <tbody>
                         @foreach($payments as $payment)

@@ -17,7 +17,8 @@
                 <span>Learning Portal</span>
             </a>
 
-            <nav class="sidebar-nav" aria-label="Admin navigation">
+            <button class="portal-nav-toggle" type="button" aria-expanded="false" aria-controls="portal-navigation" hidden>Menu</button>
+            <nav id="portal-navigation" class="sidebar-nav" aria-label="Admin navigation">
                 @foreach([
                     'admin.dashboard' => ['Overview', '▦'],
                     'admin.student-curriculum-requests.index' => ['Student requests', '▤'],
@@ -63,6 +64,7 @@
             </main>
         </div>
     </div>
+    <script src="{{ asset('portal-navigation.js') }}" defer></script>
     @stack('scripts')
 </body>
 </html>

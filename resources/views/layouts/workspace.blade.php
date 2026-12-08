@@ -28,7 +28,8 @@
         <a class="workspace-brand" href="{{ route($user->role.'.dashboard') }}">
             <span aria-hidden="true">LP</span> Learning Portal
         </a>
-        <nav aria-label="{{ ucfirst($user->role) }} navigation">
+        <button class="portal-nav-toggle" type="button" aria-expanded="false" aria-controls="portal-navigation" hidden>Menu</button>
+        <nav id="portal-navigation" aria-label="{{ ucfirst($user->role) }} navigation">
             <a href="{{ route($user->role.'.dashboard') }}"
                @if(request()->routeIs($user->role.'.dashboard')) aria-current="page"
                @elseif(request()->routeIs('student.subjects.*', 'student.chapters.*', 'student.lessons.*')) aria-current="true"
@@ -68,6 +69,7 @@
         @endif
         @yield('content')
     </main>
+    <script src="{{ asset('portal-navigation.js') }}" defer></script>
     @stack('scripts')
 </body>
 </html>

@@ -82,7 +82,7 @@
         @if($payments->isEmpty())
             <p>No captured marketplace test payments yet.</p>
         @else
-            <div class="market-table">
+            <div class="market-table" role="region" aria-label="Test earnings ledger" tabindex="0">
                 <table>
                     <thead>
                         <tr>

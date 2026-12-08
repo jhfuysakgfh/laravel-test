@@ -22,6 +22,7 @@
     --display-font: Georgia, "Times New Roman", serif;
     --frame-gap: clamp(.85rem, 2vw, 1.6rem);
     min-height: 100vh;
+    min-height: 100dvh;
     background: repeating-linear-gradient(90deg, #5c442503 0 1px, transparent 1px 4px),
         radial-gradient(ellipse at 70% 0%, #251710, #0a0807 76%);
 }
@@ -34,6 +35,7 @@
 .workspace-sidebar, .workspace-admin .sidebar {
     top: var(--frame-gap);
     min-height: 0;
+    height: calc(100vh - 2 * var(--frame-gap));
     height: calc(100dvh - 2 * var(--frame-gap));
     overflow: auto;
     padding: 1.15rem .85rem;
@@ -95,6 +97,8 @@
 .workspace-signout, .workspace-admin .sign-out { background: var(--raised); box-shadow: var(--shadow); }
 .workspace-main, .workspace-admin .shell {
     width: min(100%, 88rem);
+    min-width: 0;
+    container-type: inline-size;
     padding: clamp(1.15rem, 2.8vw, 2rem) 0 2rem;
 }
 .workspace-main h1, .workspace-main h2, .workspace-admin .shell h1, .workspace-admin .shell h2,
@@ -317,12 +321,64 @@
     overflow-wrap: anywhere;
 }
 
+.portal-nav-toggle { display: none; }
+
+:is(.workspace-main, .workspace-admin .shell, .desk-public main) {
+    overflow-wrap: anywhere;
+}
+
+:is(.workspace-main, .workspace-admin .shell, .desk-public main) :is(img, video, input, select, textarea) {
+    max-width: 100%;
+}
+
+@container (max-width: 42rem) {
+    .teacher-grid, .demo-checkout-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+@container (max-width: 24rem) {
+    .demo-checkout-details { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 47rem) {
     .workspace-student, .workspace-teacher, .admin-layout { gap: .7rem; }
-    .workspace-sidebar, .workspace-admin .sidebar { height: auto; padding: .7rem; }
-    .workspace-sidebar .workspace-brand { display: flex; }
-    .workspace-sidebar nav, .workspace-admin .sidebar-nav { margin-top: .55rem; }
-    .workspace-sidebar nav a, .workspace-admin .sidebar-nav a { padding: .4rem .55rem; }
+    .workspace-sidebar, .workspace-admin .sidebar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: .45rem;
+        height: auto;
+        padding: .7rem;
+    }
+    .workspace-sidebar .workspace-brand, .workspace-admin .sidebar .brand {
+        min-height: 2.75rem;
+        padding: 0;
+        border-bottom: 0;
+        overflow-wrap: anywhere;
+    }
+    .workspace-sidebar .workspace-brand span, .workspace-admin .sidebar .brand-mark { font-size: .85rem; }
+    .portal-nav-toggle:not([hidden]) {
+        display: block;
+        min-height: 2.75rem;
+        padding: .45rem .7rem;
+        border: 1px solid var(--line);
+        border-radius: .5rem;
+        background: var(--raised);
+        color: var(--ink);
+        cursor: pointer;
+    }
+    .portal-nav-toggle:not([hidden])[aria-expanded="false"] + nav { display: none; }
+    .workspace-sidebar nav, .workspace-admin .sidebar-nav {
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+        margin-top: 0;
+    }
+    .workspace-sidebar nav a, .workspace-admin .sidebar-nav a {
+        min-height: 2.75rem;
+        padding: .4rem .55rem;
+    }
+    .workspace-signout, .workspace-admin .sign-out { min-height: 2.75rem; }
+    .workspace-admin .topbar { flex-wrap: wrap; gap: .5rem; }
+    .workspace-admin .account { margin-inline-start: auto; }
     .workspace-main, .workspace-admin .shell { padding-top: .75rem; }
 }
 
@@ -362,7 +418,7 @@
 #additional-chapters { display: contents; }
 .curriculum-request-field { margin-bottom: 1rem; }
 .curriculum-request-chapter button { margin-top: .4rem; }
-@media (min-width: 48rem) {
+@container (min-width: 36rem) {
     .curriculum-request-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 #append-chapter { margin-top: .75rem; }

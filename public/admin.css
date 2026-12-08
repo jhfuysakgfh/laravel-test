@@ -102,8 +102,12 @@ button { padding: .55rem .8rem; border: 1px solid transparent; border-radius: .4
 .admin-status, .admin-video-grid .demo-status { display: inline-block; padding: .2rem .6rem; border-radius: 2rem; background: #efedff; color: var(--accent); font-size: .85rem; font-weight: 650; }
 .pagination { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0; list-style: none; }
 
-@media (max-width: 60rem) {
+@container (max-width: 44rem) {
     .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (max-width: 19rem) {
+    .summary { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 47rem) {

@@ -11,9 +11,9 @@
 .market-batch { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .market-resource { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .65rem; }
 .market-syllabus { white-space: pre-wrap; }
-.market-table { overflow-x: auto; }
-.market-table table { width: 100%; border-collapse: collapse; }
-.market-table th, .market-table td { padding: .5rem; text-align: left; border-bottom: 1px solid var(--line); }
+.market-table { max-width: 100%; overflow-x: auto; }
+.market-table table { width: 100%; min-width: max-content; border-collapse: collapse; }
+.market-table th, .market-table td { padding: .5rem; text-align: left; min-width: 7rem; max-width: 17rem; border-bottom: 1px solid var(--line); }
 .earnings-amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .7rem; margin-bottom: 0; }
 .earnings-amounts div { padding: .7rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--field); }
 .earnings-amounts dt, .market-table small { color: var(--muted); }
