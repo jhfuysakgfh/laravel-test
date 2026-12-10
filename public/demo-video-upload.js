@@ -145,20 +145,17 @@ function showUploadErrors(error) {
 
 const classPicker = document.getElementById('video-classes');
 if (classPicker) {
-    const summary = classPicker.querySelector('summary');
     const subject = document.getElementById('video-subject');
     const [placeholder, ...options] = subject.options;
 
     function updateSubjects() {
-        const selectedClasses = Array.from(classPicker.querySelectorAll('input:checked'));
+        const subjectIds = classPicker.selectedOptions[0]?.dataset.subjects?.split(',') ?? [];
         const selectedSubject = subject.value;
-        const commonSubjects = options.filter(option => selectedClasses.length > 0 &&
-            selectedClasses.every(input => input.dataset.subjects.split(',').includes(option.value)));
+        const commonSubjects = options.filter(option => subjectIds.includes(option.value));
 
-        summary.textContent = selectedClasses.length ? `${selectedClasses.length} selected` : 'Select one or more class ranges';
         placeholder.textContent = 'Select a subject';
-        if (!selectedClasses.length) placeholder.textContent = 'Select classes first';
-        else if (!commonSubjects.length) placeholder.textContent = 'No subject is offered in every selected class';
+        if (!classPicker.value) placeholder.textContent = 'Select a class range first';
+        else if (!commonSubjects.length) placeholder.textContent = 'No subject is offered across this class range';
         subject.replaceChildren(placeholder, ...commonSubjects);
         subject.value = commonSubjects.some(option => option.value === selectedSubject) ? selectedSubject : '';
     }

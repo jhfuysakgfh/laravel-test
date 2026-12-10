@@ -98,13 +98,12 @@ class DemoVideoController extends Controller
         $maxUploadBytes = config('demo-videos.max_upload_bytes');
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
-            'class_id' => ['required_without_all:class_ids,class_ranges', 'prohibits:class_ids,class_ranges', 'integer'],
-            'class_subject_id' => ['required_without_all:class_ids,class_ranges', 'prohibits:class_ids,class_ranges', 'integer'],
-            'class_ids' => ['sometimes', 'required', 'prohibits:class_ranges', 'array', 'list'],
-            'class_ids.*' => ['required', 'integer', 'distinct'],
-            'class_ranges' => ['sometimes', 'required', 'array', 'list'],
-            'class_ranges.*' => ['required', 'string', 'distinct', Rule::in(array_keys(DemoVideo::CLASS_RANGES))],
-            'subject_id' => ['required_with:class_ids,class_ranges', 'integer'],
+            'class_id' => ['required_without:class_range', 'prohibits:class_range', 'integer'],
+            'class_subject_id' => ['required_without:class_range', 'prohibits:class_range', 'integer'],
+            'class_range' => ['required_without:class_id', 'string', Rule::in(array_keys(DemoVideo::CLASS_RANGES))],
+            'class_ranges' => ['prohibited'],
+            'class_ids' => ['prohibited'],
+            'subject_id' => ['required_with:class_range', 'integer'],
             'topic' => ['required', 'string', 'max:150'],
             'monthly_teaching_fee' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'video' => ['required', 'extensions:mp4', File::types(['mp4'])->max($maxUploadBytes / 1024)],
@@ -113,22 +112,19 @@ class DemoVideoController extends Controller
             'video.uploaded' => 'The server could not receive the video. Try a smaller MP4.',
         ], ['monthly_teaching_fee' => 'monthly teaching fee']);
 
-        if (isset($data['class_ranges'])) {
-            $ranges = DemoVideo::uploadClassRanges(ClassSubject::uploadOptions())->only($data['class_ranges']);
-            if ($ranges->count() !== count($data['class_ranges'])) {
-                throw ValidationException::withMessages(['class_ranges' => 'Choose a class range available for uploads.']);
+        if (isset($data['class_range'])) {
+            $classes = DemoVideo::uploadClassRanges(ClassSubject::uploadOptions())->get($data['class_range']);
+            if ($classes === null) {
+                throw ValidationException::withMessages(['class_range' => 'Choose a class range available for uploads.']);
             }
 
-            $data['class_ids'] = $ranges->flatMap(fn ($classes) => $classes->keys()->all())->all();
-        }
-
-        if (isset($data['class_ids'])) {
+            $classIds = $classes->keys();
             $offerings = ClassSubject::available()->where('subject_id', $data['subject_id'])
-                ->whereIn('class_id', $data['class_ids'])->get()->keyBy('class_id');
-            if ($offerings->count() !== count($data['class_ids'])) {
+                ->whereIn('class_id', $classIds)->get()->keyBy('class_id');
+            if ($offerings->count() !== $classIds->count()) {
                 throw ValidationException::withMessages(['subject_id' => 'Choose a subject offered for every selected class.']);
             }
-            $classSubject = $offerings->get($data['class_ids'][0]);
+            $classSubject = $offerings->get($classIds->first());
             $additionalOfferings = $offerings->where('class_id', '!=', $classSubject->class_id)->pluck('id');
         } else {
             $classSubject = ClassSubject::forUpload($data['class_id'], $data['class_subject_id']);

@@ -4,35 +4,26 @@
         : [];
     $selectedSubject = old('subject_id', $retryVideo->classSubject->subject_id ?? null);
     $retryRanges = $classRanges->filter(fn ($classes) => $classes->keys()->diff($retryClasses)->isEmpty())->keys()->all();
-    $selectedRanges = (array) old('class_ranges', $retryRanges);
+    $selectedRange = old('class_range', count($retryRanges) === 1 ? $retryRanges[0] : null);
 @endphp
-<fieldset>
-    <legend>Classes</legend>
-    @if($classRanges->isEmpty())
-        <p class="field-help">No active classes with subjects are available for uploads.</p>
-    @else
-        <details id="video-classes">
-            <summary>Select one or more class ranges</summary>
-            @foreach($classRanges as $range => $rangeClasses)
-                @php
-                    $subjectIds = $rangeClasses->first()->pluck('subject_id')->filter(fn ($id) =>
-                        $rangeClasses->every(fn ($offerings) => $offerings->contains('subject_id', $id)));
-                @endphp
-                <label>
-                    <input type="checkbox" name="class_ranges[]" value="{{ $range }}"
-                           data-subjects="{{ $subjectIds->implode(',') }}" @checked(in_array($range, $selectedRanges, true))>
-                    {{ \App\Models\DemoVideo::CLASS_RANGES[$range] }}
-                </label>
-            @endforeach
-        </details>
-    @endif
-    @error('class_ranges')<p class="teacher-field-error">{{ $message }}</p>@enderror
-    @error('class_id')<p class="teacher-field-error">{{ $message }}</p>@enderror
-</fieldset>
+<label for="video-classes">Class range</label>
+<select id="video-classes" name="class_range" required @disabled($classRanges->isEmpty()) @error('class_range') aria-invalid="true" @enderror>
+    <option value="">{{ $classRanges->isEmpty() ? 'No class ranges available' : 'Select a class range' }}</option>
+    @foreach($classRanges as $range => $rangeClasses)
+        @php
+            $subjectIds = $rangeClasses->first()->pluck('subject_id')->filter(fn ($id) =>
+                $rangeClasses->every(fn ($offerings) => $offerings->contains('subject_id', $id)));
+        @endphp
+        <option value="{{ $range }}" data-subjects="{{ $subjectIds->implode(',') }}" @selected($range === $selectedRange)>
+            {{ \App\Models\DemoVideo::CLASS_RANGES[$range] }}
+        </option>
+    @endforeach
+</select>
+@error('class_range')<p class="teacher-field-error">{{ $message }}</p>@enderror
 
 <label for="video-subject">Subject</label>
 <select id="video-subject" name="subject_id" required @disabled($classRanges->isEmpty()) @error('subject_id') aria-invalid="true" @enderror>
-    <option value="">Select classes first</option>
+    <option value="">Select a class range first</option>
     @foreach($classes->collapse()->pluck('subject')->unique('id')->sortBy('name') as $subject)
         <option value="{{ $subject->id }}" @selected((string) $selectedSubject === (string) $subject->id)>{{ $subject->name }}</option>
     @endforeach

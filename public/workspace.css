@@ -145,9 +145,6 @@ h2 { font-size: clamp(1.15rem, 2vw, 1.4rem); letter-spacing: -.025em; }
 .teacher-library .pagination { margin-bottom: 0; }
 .teacher-library .page-item.disabled { color: var(--muted); }
 .note-form label { display: block; margin-top: .95rem; font-weight: 650; }
-#video-classes summary { cursor: pointer; padding: .55rem .65rem; }
-#video-classes label { display: flex; align-items: center; gap: .5rem; margin: .25rem 0; }
-.note-form #video-classes input[type="checkbox"] { width: auto; min-height: 0; margin: 0; }
 .live-class-form { max-width: 34rem; }
 .live-class-roster { flex-basis: 100%; min-width: 0; }
 .live-class-roster summary { color: var(--accent); cursor: pointer; font-weight: 650; }

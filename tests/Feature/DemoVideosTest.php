@@ -22,28 +22,31 @@ class DemoVideosTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_one_demo_can_be_uploaded_for_multiple_classes_with_a_custom_fee(): void
+    public function test_a_demo_accepts_one_class_range_with_a_custom_fee(): void
     {
         $this->seed(\Database\Seeders\AcademicClassSeeder::class);
         Storage::fake('local');
         Queue::fake();
         $teacher = User::factory()->create(['role' => 'teacher']);
-        $classIds = AcademicClass::whereBetween('grade_number', [9, 12])->orderBy('grade_number')->pluck('id')->all();
+        $classIds = AcademicClass::whereBetween('grade_number', [9, 10])->orderBy('grade_number')->pluck('id')->all();
         $subjectId = Subject::where('slug', 'mathematics')->value('id');
 
         $this->actingAs($teacher)->get(route('teacher.demo-videos.index'))->assertOk()
-            ->assertSee('name="class_ranges[]"', false)->assertDontSee('name="class_ids[]"', false)
+            ->assertSee('<select id="video-classes" name="class_range" required', false)
+            ->assertDontSee('name="class_ranges[]"', false)
             ->assertSeeInOrder(['Classes 1–5', 'Classes 6–8', 'Classes 9 & 10', 'Classes 11 & 12'])
             ->assertSee('₹1,000 for Classes 9–10')->assertSee('₹1,200 for Classes 11–12')->assertSee('Mathematics');
 
         $upload = [
             'title' => 'Fractions across grades',
-            'class_ranges' => ['9-10', '11-12'],
+            'class_range' => '9-10',
             'subject_id' => $subjectId,
             'topic' => 'Fractions',
             'monthly_teaching_fee' => '625.50',
             'video' => UploadedFile::fake()->createWithContent('fractions.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"),
         ];
+        $this->post(route('teacher.demo-videos.store'), array_replace($upload, ['class_range' => ['9-10', '11-12']]))
+            ->assertSessionHasErrors('class_range');
         $this->post(route('teacher.demo-videos.store'), array_replace($upload, ['subject_id' => 0]))
             ->assertSessionHasErrors('subject_id');
         $this->post(route('teacher.demo-videos.store'), $upload)->assertRedirect(route('teacher.demo-videos.index'));
