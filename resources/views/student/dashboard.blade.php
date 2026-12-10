@@ -77,7 +77,7 @@
         <div class="class-picker">
             @forelse($classes as $class)
                 <a href="{{ route('student.dashboard', ['class_id' => $class->id]) }}"
-                   @if($selectedClass?->id === $class->id) aria-current="true" @endif>{{ $class->name }}</a>
+                   @if($selectedClass?->id === $class->id) aria-current="true" @endif>{{ $class->name }}@if($class->board) &middot; {{ $class->board->name }}@endif</a>
             @empty
                 <p class="empty">No active classes are available yet.</p>
             @endforelse

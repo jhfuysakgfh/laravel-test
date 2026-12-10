@@ -1,7 +1,7 @@
 @php($isCurrentForm = old('_upload_form') === $form)
 <label for="{{ $form }}-class">Class</label>
-<select id="{{ $form }}-class" name="class_id" required @if($isCurrentForm && $errors->has('class_id')) aria-invalid="true" @endif>
-    <option value="">Select a class</option>
+<select id="{{ $form }}-class" name="class_id" required @disabled($classes->isEmpty()) @if($isCurrentForm && $errors->has('class_id')) aria-invalid="true" @endif>
+    <option value="">{{ $classes->isEmpty() ? 'No classes available' : 'Select a class' }}</option>
     @foreach($classes as $classId => $classSubjects)
         @php($class = $classSubjects->first()->academicClass)
         <option value="{{ $classId }}" @selected((string) ($isCurrentForm ? old('class_id') : ($curriculumDefaults['class_id'] ?? null)) === (string) $classId)>

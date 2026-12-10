@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\AcademicClass;
+use App\Models\ClassSubject;
+use App\Models\Subject;
 use Illuminate\Database\Seeder;
 
 class AcademicClassSeeder extends Seeder
@@ -18,6 +20,25 @@ class AcademicClassSeeder extends Seeder
                     'is_active' => true,
                 ]
             );
+        }
+
+        $classes = AcademicClass::all();
+        $subjects = [
+            'english' => 'English',
+            'hindi' => 'Hindi',
+            'mathematics' => 'Mathematics',
+            'evs' => 'Environmental Studies',
+        ];
+
+        foreach ($subjects as $slug => $name) {
+            $subject = Subject::firstOrCreate(
+                ['slug' => $slug],
+                ['name' => $name, 'language' => 'both', 'description' => $name.' subject', 'is_active' => true],
+            );
+
+            foreach ($classes as $class) {
+                ClassSubject::firstOrCreate(['class_id' => $class->id, 'subject_id' => $subject->id]);
+            }
         }
     }
 }

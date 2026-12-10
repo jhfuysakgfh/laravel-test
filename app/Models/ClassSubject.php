@@ -26,7 +26,7 @@ class ClassSubject extends Model
     public static function uploadOptions()
     {
         return static::available()->with('academicClass.board', 'subject')->get()
-            ->sortBy('academicClass.grade_number')->groupBy('class_id');
+            ->sortBy([['academicClass.grade_number', 'asc'], ['class_id', 'asc']])->groupBy('class_id');
     }
 
     public static function forUpload(int $classId, int $classSubjectId): self

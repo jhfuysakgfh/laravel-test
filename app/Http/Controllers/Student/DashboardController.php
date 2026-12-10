@@ -19,12 +19,14 @@ class DashboardController extends Controller
 
         $classes = AcademicClass::where('is_active', true)
             ->with([
+                'board:id,name',
                 'classSubjects' => fn ($query) => $query
                     ->whereHas('subject', fn ($subject) => $subject->where('is_active', true))
                     ->with('subject')
                     ->withCount(['chapters' => fn ($chapter) => $chapter->where('is_published', true)]),
             ])
             ->orderBy('grade_number')
+            ->orderBy('id')
             ->get();
 
         $selectedClass = $classes->firstWhere(

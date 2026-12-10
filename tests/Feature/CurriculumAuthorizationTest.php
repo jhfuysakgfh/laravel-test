@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ClassSubject;
 use App\Models\User;
+use Database\Seeders\AcademicClassSeeder;
 use Database\Seeders\AcademicSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -12,6 +13,26 @@ use Tests\TestCase;
 class CurriculumAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_deployment_seeder_populates_class_pickers(): void
+    {
+        $this->seed(AcademicClassSeeder::class);
+        $this->seed(AcademicClassSeeder::class);
+
+        $classes = array_map(fn ($grade) => 'Class '.$grade, range(1, 12));
+        $this->assertDatabaseCount('tbl_classes', 12);
+        $this->assertDatabaseCount('tbl_class_subjects', 48);
+        $this->get(route('register', ['role' => 'student']))->assertOk()->assertSeeInOrder($classes);
+
+        $this->actingAs(User::factory()->create(['role' => 'student']))
+            ->get(route('student.dashboard'))->assertOk()->assertSeeInOrder($classes);
+
+        $this->actingAs(User::factory()->create(['role' => 'teacher']));
+        foreach (['teacher.dashboard', 'teacher.notes.index', 'teacher.demo-videos.index'] as $route) {
+            $this->get(route($route))->assertOk()->assertSeeInOrder($classes)
+                ->assertSee('Class 12 · Mathematics');
+        }
+    }
 
     public static function nonAdminRoles(): array
     {

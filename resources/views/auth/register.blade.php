@@ -42,7 +42,7 @@
         </div>
         <div class="auth-field" data-signup-role="student">
             <label for="signup-class">Class</label>
-            <select id="signup-class" name="preferred_class_id" @error('preferred_class_id') aria-invalid="true" @enderror>
+            <select id="signup-class" name="preferred_class_id" @disabled($classes->isEmpty()) @error('preferred_class_id') aria-invalid="true" @enderror>
                 <option value="">{{ $classes->isEmpty() ? 'No classes available' : 'Select your class' }}</option>
                 @foreach ($classes as $class)
                     <option value="{{ $class->id }}" @selected((string) old('preferred_class_id') === (string) $class->id)>
