@@ -4,6 +4,7 @@
         <p>Use the review feedback to improve your recording. The new upload will go through review again.</p>
     @endisset
     @php($uploadDestination = request()->routeIs('teacher.dashboard') ? ['return_to' => 'dashboard'] : [])
+    @php($classRanges = \App\Models\DemoVideo::uploadClassRanges($classes))
     <form id="demo-upload-form" method="POST" action="{{ route('teacher.demo-videos.store', $uploadDestination) }}"
           data-chunk-start="{{ route('teacher.demo-video-uploads.start', $uploadDestination) }}"
           data-chunk-threshold="{{ 2 * config('demo-videos.upload_chunk_bytes') }}"
@@ -25,7 +26,7 @@
         <input id="video-file" type="file" name="video" accept=".mp4,video/mp4" data-max-bytes="{{ config('demo-videos.max_upload_bytes') }}" aria-describedby="video-file-help" @if($errors->has('video')) aria-invalid="true" @endif required>
         <p id="video-file-help" class="field-help">Upload an H.264 MP4 up to 1 GB. For best results, aim for 500 MB at 1080p and 1 to 30 minutes with clear audio.</p>
         <p class="field-help">For fees below ₹{{ config('demo-videos.automatic_review_fee_threshold') }}, automatic video and audio review starts after upload and aims to approve or reject the recording within {{ config('demo-videos.automatic_review_target_minutes') }} minutes. Fees at or above ₹{{ config('demo-videos.automatic_review_fee_threshold') }} require admin approval.</p>
-        <button class="workspace-button" type="submit" @disabled($classes->isEmpty())>Upload video</button>
+        <button class="workspace-button" type="submit" @disabled($classRanges->isEmpty())>Upload video</button>
         <div id="demo-upload-progress" hidden>
             <progress id="demo-upload-meter" max="100" aria-label="Video upload progress"></progress>
             <span id="demo-upload-percent" aria-hidden="true"></span>

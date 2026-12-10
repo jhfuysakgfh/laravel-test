@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\File;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
@@ -97,11 +98,13 @@ class DemoVideoController extends Controller
         $maxUploadBytes = config('demo-videos.max_upload_bytes');
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
-            'class_id' => ['required_without:class_ids', 'prohibits:class_ids', 'integer'],
-            'class_subject_id' => ['required_without:class_ids', 'prohibits:class_ids', 'integer'],
-            'class_ids' => ['sometimes', 'required', 'array', 'list'],
+            'class_id' => ['required_without_all:class_ids,class_ranges', 'prohibits:class_ids,class_ranges', 'integer'],
+            'class_subject_id' => ['required_without_all:class_ids,class_ranges', 'prohibits:class_ids,class_ranges', 'integer'],
+            'class_ids' => ['sometimes', 'required', 'prohibits:class_ranges', 'array', 'list'],
             'class_ids.*' => ['required', 'integer', 'distinct'],
-            'subject_id' => ['required_with:class_ids', 'integer'],
+            'class_ranges' => ['sometimes', 'required', 'array', 'list'],
+            'class_ranges.*' => ['required', 'string', 'distinct', Rule::in(array_keys(DemoVideo::CLASS_RANGES))],
+            'subject_id' => ['required_with:class_ids,class_ranges', 'integer'],
             'topic' => ['required', 'string', 'max:150'],
             'monthly_teaching_fee' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'video' => ['required', 'extensions:mp4', File::types(['mp4'])->max($maxUploadBytes / 1024)],
@@ -109,6 +112,15 @@ class DemoVideoController extends Controller
             'video.max' => 'Choose an MP4 no larger than 1 GB.',
             'video.uploaded' => 'The server could not receive the video. Try a smaller MP4.',
         ], ['monthly_teaching_fee' => 'monthly teaching fee']);
+
+        if (isset($data['class_ranges'])) {
+            $ranges = DemoVideo::uploadClassRanges(ClassSubject::uploadOptions())->only($data['class_ranges']);
+            if ($ranges->count() !== count($data['class_ranges'])) {
+                throw ValidationException::withMessages(['class_ranges' => 'Choose a class range available for uploads.']);
+            }
+
+            $data['class_ids'] = $ranges->flatMap(fn ($classes) => $classes->keys()->all())->all();
+        }
 
         if (isset($data['class_ids'])) {
             $offerings = ClassSubject::available()->where('subject_id', $data['subject_id'])

@@ -28,17 +28,17 @@ class DemoVideosTest extends TestCase
         Storage::fake('local');
         Queue::fake();
         $teacher = User::factory()->create(['role' => 'teacher']);
-        $classIds = AcademicClass::whereIn('grade_number', [5, 6])->orderBy('grade_number')->pluck('id')->all();
+        $classIds = AcademicClass::whereBetween('grade_number', [9, 12])->orderBy('grade_number')->pluck('id')->all();
         $subjectId = Subject::where('slug', 'mathematics')->value('id');
 
         $this->actingAs($teacher)->get(route('teacher.demo-videos.index'))->assertOk()
-            ->assertSee('name="class_ids[]"', false)
-            ->assertSeeInOrder(['<legend>Classes 1–5</legend>', '<legend>Classes 6–8</legend>', '<legend>Classes 9–10</legend>', '<legend>Classes 11–12</legend>'], false)
+            ->assertSee('name="class_ranges[]"', false)->assertDontSee('name="class_ids[]"', false)
+            ->assertSeeInOrder(['Classes 1–5', 'Classes 6–8', 'Classes 9 & 10', 'Classes 11 & 12'])
             ->assertSee('₹1,000 for Classes 9–10')->assertSee('₹1,200 for Classes 11–12')->assertSee('Mathematics');
 
         $upload = [
             'title' => 'Fractions across grades',
-            'class_ids' => $classIds,
+            'class_ranges' => ['9-10', '11-12'],
             'subject_id' => $subjectId,
             'topic' => 'Fractions',
             'monthly_teaching_fee' => '625.50',
@@ -51,7 +51,7 @@ class DemoVideosTest extends TestCase
         $video = DemoVideo::sole();
         $this->assertSame('625.50', $video->monthly_teaching_fee);
         $this->assertEquals($classIds[0], $video->classSubject->class_id);
-        $this->assertEquals($classIds[1], $video->additionalClassSubjects()->sole()->class_id);
+        $this->assertEquals(array_slice($classIds, 1), $video->additionalClassSubjects()->orderBy('class_id')->pluck('class_id')->all());
         $video->forceFill(['review_status' => DemoVideo::APPROVED])->save();
 
         $this->actingAs(User::factory()->create(['role' => 'student']));

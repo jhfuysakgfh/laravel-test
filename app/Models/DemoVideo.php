@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class DemoVideo extends Model
 {
@@ -16,6 +17,12 @@ class DemoVideo extends Model
     public const APPROVED = 'approved';
     public const REJECTED = 'rejected';
     public const REVIEW_FAILED = 'review_failed';
+    public const CLASS_RANGES = [
+        '1-5' => 'Classes 1–5',
+        '6-8' => 'Classes 6–8',
+        '9-10' => 'Classes 9 & 10',
+        '11-12' => 'Classes 11 & 12',
+    ];
     public const REVIEW_LABELS = [
         self::APPROVED => 'Approved',
         self::PENDING => 'Pending review',
@@ -25,6 +32,19 @@ class DemoVideo extends Model
     ];
 
     protected $fillable = ['user_id', 'title', 'file_path', 'class_subject_id', 'topic', 'monthly_teaching_fee'];
+
+    public static function uploadClassRanges(Collection $classes): Collection
+    {
+        return collect(self::CLASS_RANGES)->map(function (string $label, string $range) use ($classes) {
+            [$first, $last] = explode('-', $range);
+
+            return $classes->filter(function ($offerings) use ($first, $last) {
+                $grade = $offerings->first()->academicClass->grade_number;
+
+                return $grade >= (int) $first && $grade <= (int) $last;
+            });
+        })->filter(fn (Collection $classes) => $classes->isNotEmpty());
+    }
 
     public function qualifiesForAutomaticReview(): bool
     {

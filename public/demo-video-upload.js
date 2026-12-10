@@ -155,7 +155,7 @@ if (classPicker) {
         const commonSubjects = options.filter(option => selectedClasses.length > 0 &&
             selectedClasses.every(input => input.dataset.subjects.split(',').includes(option.value)));
 
-        summary.textContent = selectedClasses.length ? `${selectedClasses.length} selected` : 'Select one or more classes';
+        summary.textContent = selectedClasses.length ? `${selectedClasses.length} selected` : 'Select one or more class ranges';
         placeholder.textContent = 'Select a subject';
         if (!selectedClasses.length) placeholder.textContent = 'Select classes first';
         else if (!commonSubjects.length) placeholder.textContent = 'No subject is offered in every selected class';
