@@ -22,6 +22,22 @@ class DemoVideosTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_recent_demo_videos_hide_missing_files_without_displacing_available_videos(): void
+    {
+        $disk = Storage::fake('local');
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $disk->put('demo-videos/available.mp4', 'video fixture');
+        DemoVideo::create(['user_id' => $teacher->id, 'title' => 'Available demo', 'file_path' => 'demo-videos/available.mp4']);
+
+        foreach (range(1, 3) as $index) {
+            DemoVideo::create(['user_id' => $teacher->id, 'title' => 'Missing demo '.$index, 'file_path' => 'demo-videos/missing-'.$index.'.mp4']);
+        }
+
+        $this->actingAs($teacher)->get(route('teacher.dashboard'))->assertOk()
+            ->assertSee('Available demo')->assertDontSee('Missing demo');
+        $this->assertDatabaseCount('demo_videos', 4);
+    }
+
     public function test_a_demo_accepts_one_class_range_with_a_custom_fee(): void
     {
         $this->seed(\Database\Seeders\AcademicClassSeeder::class);
