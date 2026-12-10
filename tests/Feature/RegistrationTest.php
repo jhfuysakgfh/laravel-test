@@ -35,6 +35,7 @@ class RegistrationTest extends TestCase
             ->assertOk()->assertSee(route('register.submit'))
             ->assertSee('novalidate', false)
             ->assertSee('name="preferred_class_id"', false)
+            ->assertSee('Class 5')
             ->assertDontSee('name="preferred_class_subject_id"', false)
             ->assertDontSee('name="teaching_subject_ids[]"', false)
             ->assertSee('value="'.$role.'" checked', false);
@@ -47,8 +48,8 @@ class RegistrationTest extends TestCase
         $this->post(route('register.submit', ['accountRole' => 'admin']), [
             'name' => 'New User',
             'email' => 'new@example.test',
-            'password' => 'test-password',
-            'password_confirmation' => 'test-password',
+            'password' => 'Test@123',
+            'password_confirmation' => 'Test@123',
             'role' => $role,
             'preferred_class_id' => $class->id,
             'preferred_class_subject_id' => $classSubject->id,
@@ -62,7 +63,7 @@ class RegistrationTest extends TestCase
         $this->assertNull($user->preferred_class_subject_id);
         $this->assertNull($user->teaching_subject_id);
         $this->assertFalse($user->teachingSubjects()->exists());
-        $this->assertTrue(Hash::check('test-password', $user->password));
+        $this->assertTrue(Hash::check('Test@123', $user->password));
         $this->assertAuthenticatedAs($user);
         $dashboard = $this->get(route($role.'.dashboard'))->assertOk();
         if ($role === 'student') {
@@ -72,7 +73,7 @@ class RegistrationTest extends TestCase
         $this->post(route($role.'.logout'))->assertRedirect(route($role.'.login'));
         $this->post(route($role.'.login.submit'), [
             'identifier' => $user->email,
-            'password' => 'test-password',
+            'password' => 'Test@123',
         ])->assertRedirect(route($role.'.dashboard'));
         $this->assertAuthenticatedAs($user);
     }
@@ -106,7 +107,7 @@ class RegistrationTest extends TestCase
         $this->from(route('register'))->post(route('register.submit'), [
             'name' => 'New Student',
             'email' => $existing->email,
-            'password' => 'test-password',
+            'password' => 'Test@123',
             'password_confirmation' => 'wrong-password',
             'role' => 'admin',
         ])->assertRedirect(route('register'))->assertSessionHasErrors(['email', 'password', 'role']);

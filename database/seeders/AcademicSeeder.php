@@ -11,17 +11,7 @@ class AcademicSeeder extends Seeder
 {
     public function run(): void
     {
-        // Create Class 1 to Class 5
-        for ($grade = 1; $grade <= 5; $grade++) {
-            AcademicClass::firstOrCreate(
-                ['grade_number' => $grade],
-                [
-                    'name' => 'Class ' . $grade,
-                    'description' => 'Learning curriculum for Class ' . $grade,
-                    'is_active' => true,
-                ]
-            );
-        }
+        $this->call(AcademicClassSeeder::class);
 
         // Create subjects
         $subjects = [

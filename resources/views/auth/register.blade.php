@@ -43,7 +43,7 @@
         <div class="auth-field" data-signup-role="student">
             <label for="signup-class">Class</label>
             <select id="signup-class" name="preferred_class_id" @error('preferred_class_id') aria-invalid="true" @enderror>
-                <option value="">Select your class</option>
+                <option value="">{{ $classes->isEmpty() ? 'No classes available' : 'Select your class' }}</option>
                 @foreach ($classes as $class)
                     <option value="{{ $class->id }}" @selected((string) old('preferred_class_id') === (string) $class->id)>
                         {{ $class->name }}@if ($class->board) &middot; {{ $class->board->name }}@endif
@@ -58,7 +58,7 @@
                        aria-describedby="signup-password-hint" @error('password') aria-invalid="true" @enderror>
                 <button type="button" data-password-toggle aria-controls="signup-password" aria-pressed="false" hidden>Show</button>
             </div>
-            <small id="signup-password-hint">Use at least 12 characters.</small>
+            <small id="signup-password-hint">Use at least 8 characters with an uppercase letter, a lowercase letter, a number, and a symbol, like Test@123.</small>
         </div>
         <div class="auth-field">
             <label for="signup-confirmation">Confirm password</label>

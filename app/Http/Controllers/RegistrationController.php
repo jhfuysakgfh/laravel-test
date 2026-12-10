@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class RegistrationController extends Controller
@@ -34,7 +35,7 @@ class RegistrationController extends Controller
             'role' => $accountRole === null ? ['required', 'in:student,teacher'] : ['exclude'],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:12', 'max:72', 'confirmed'],
+            'password' => ['required', 'string', 'max:72', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
             'preferred_class_id' => [Rule::excludeIf($role !== 'student'), 'required', 'integer',
                 Rule::exists(AcademicClass::class, 'id')->where('is_active', true)],
         ], [], [
