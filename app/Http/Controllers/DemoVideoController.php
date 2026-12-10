@@ -8,9 +8,11 @@ use App\Models\AcademicClass;
 use App\Models\ClassSubject;
 use App\Models\DemoVideo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\File;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
@@ -45,7 +47,7 @@ class DemoVideoController extends Controller
             ->appends($request->only('review_status', 'page'))
             ->fragment('demo-review-notices');
         $retryId = filter_var($request->query('retry'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $retryVideo = $retryId !== false ? $rejectedVideos->with('classSubject')->find($retryId) : null;
+        $retryVideo = $retryId !== false ? $rejectedVideos->with('classSubject', 'additionalClassSubjects')->find($retryId) : null;
 
         return view('demo-videos.index', compact('user', 'videos', 'classes', 'reviewStatus', 'reviewNotices', 'retryVideo'));
     }
@@ -65,13 +67,18 @@ class DemoVideoController extends Controller
 
         $available = DemoVideo::approved()->when($subscribedOnly,
             fn ($videos) => $videos->whereHas('subscriptions', fn ($subscriptions) => $subscriptions->where('student_id', $user->id)));
-        $catalogClasses = AcademicClass::with('board:id,name')->whereIn('id', (clone $available)
-            ->join('tbl_class_subjects', 'tbl_class_subjects.id', '=', 'demo_videos.class_subject_id')->select('tbl_class_subjects.class_id'))
+        $catalogClassIds = ClassSubject::query()->whereIn('id', (clone $available)->select('class_subject_id'))
+            ->orWhereIn('id', DB::table('demo_video_class_subject')->select('class_subject_id')
+                ->whereIn('demo_video_id', (clone $available)->select('demo_videos.id')))
+            ->select('class_id');
+        $catalogClasses = AcademicClass::with('board:id,name')->whereIn('id', $catalogClassIds)
             ->orderBy('grade_number')->orderBy('id')->get();
 
-        $videos = $available->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
+        $videos = $available->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject', 'additionalClassSubjects.academicClass')
             ->withSubscriptionStatus($user->id)
-            ->when($classId, fn ($videos) => $videos->whereHas('classSubject', fn ($subject) => $subject->where('class_id', $classId)));
+            ->when($classId, fn ($videos) => $videos->where(fn ($matches) => $matches
+                ->whereHas('classSubject', fn ($subject) => $subject->where('class_id', $classId))
+                ->orWhereHas('additionalClassSubjects', fn ($subject) => $subject->where('class_id', $classId))));
         if ($search !== '') {
             $pattern = '%'.mb_strtolower(strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_'])).'%';
             $videos->where(fn ($matches) => $matches
@@ -90,8 +97,11 @@ class DemoVideoController extends Controller
         $maxUploadBytes = config('demo-videos.max_upload_bytes');
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
-            'class_id' => ['required', 'integer'],
-            'class_subject_id' => ['required', 'integer'],
+            'class_id' => ['required_without:class_ids', 'prohibits:class_ids', 'integer'],
+            'class_subject_id' => ['required_without:class_ids', 'prohibits:class_ids', 'integer'],
+            'class_ids' => ['sometimes', 'required', 'array', 'list'],
+            'class_ids.*' => ['required', 'integer', 'distinct'],
+            'subject_id' => ['required_with:class_ids', 'integer'],
             'topic' => ['required', 'string', 'max:150'],
             'monthly_teaching_fee' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'video' => ['required', 'extensions:mp4', File::types(['mp4'])->max($maxUploadBytes / 1024)],
@@ -100,7 +110,18 @@ class DemoVideoController extends Controller
             'video.uploaded' => 'The server could not receive the video. Try a smaller MP4.',
         ], ['monthly_teaching_fee' => 'monthly teaching fee']);
 
-        $classSubject = ClassSubject::forUpload($data['class_id'], $data['class_subject_id']);
+        if (isset($data['class_ids'])) {
+            $offerings = ClassSubject::available()->where('subject_id', $data['subject_id'])
+                ->whereIn('class_id', $data['class_ids'])->get()->keyBy('class_id');
+            if ($offerings->count() !== count($data['class_ids'])) {
+                throw ValidationException::withMessages(['subject_id' => 'Choose a subject offered for every selected class.']);
+            }
+            $classSubject = $offerings->get($data['class_ids'][0]);
+            $additionalOfferings = $offerings->where('class_id', '!=', $classSubject->class_id)->pluck('id');
+        } else {
+            $classSubject = ClassSubject::forUpload($data['class_id'], $data['class_subject_id']);
+            $additionalOfferings = collect();
+        }
 
         $disk = Storage::disk('local');
         $directory = 'demo-videos';
@@ -122,7 +143,10 @@ class DemoVideoController extends Controller
             ]);
             $automaticReview = $video->qualifiesForAutomaticReview();
             $video->review_status = $automaticReview ? DemoVideo::PENDING : DemoVideo::MANUAL_REVIEW;
-            $video->save();
+            DB::transaction(function () use ($video, $additionalOfferings) {
+                $video->save();
+                $video->additionalClassSubjects()->attach($additionalOfferings);
+            });
         } catch (Throwable $exception) {
             $disk->delete($path);
             throw $exception;

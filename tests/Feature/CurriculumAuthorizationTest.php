@@ -30,7 +30,7 @@ class CurriculumAuthorizationTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'teacher']));
         foreach (['teacher.dashboard', 'teacher.notes.index', 'teacher.demo-videos.index'] as $route) {
             $this->get(route($route))->assertOk()->assertSeeInOrder($classes)
-                ->assertSee('Class 12 · Mathematics');
+                ->assertSee('Mathematics');
         }
     }
 

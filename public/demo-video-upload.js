@@ -143,6 +143,30 @@ function showUploadErrors(error) {
     progressPanel.hidden = true;
 }
 
+const classPicker = document.getElementById('video-classes');
+if (classPicker) {
+    const summary = classPicker.querySelector('summary');
+    const subject = document.getElementById('video-subject');
+    const [placeholder, ...options] = subject.options;
+
+    function updateSubjects() {
+        const selectedClasses = Array.from(classPicker.querySelectorAll('input:checked'));
+        const selectedSubject = subject.value;
+        const commonSubjects = options.filter(option => selectedClasses.length > 0 &&
+            selectedClasses.every(input => input.dataset.subjects.split(',').includes(option.value)));
+
+        summary.textContent = selectedClasses.length ? `${selectedClasses.length} selected` : 'Select one or more classes';
+        placeholder.textContent = 'Select a subject';
+        if (!selectedClasses.length) placeholder.textContent = 'Select classes first';
+        else if (!commonSubjects.length) placeholder.textContent = 'No subject is offered in every selected class';
+        subject.replaceChildren(placeholder, ...commonSubjects);
+        subject.value = commonSubjects.some(option => option.value === selectedSubject) ? selectedSubject : '';
+    }
+
+    classPicker.addEventListener('change', updateSubjects);
+    updateSubjects();
+}
+
 uploadForm.addEventListener('submit', async event => {
     event.preventDefault();
     if (uploadButton.disabled) return;

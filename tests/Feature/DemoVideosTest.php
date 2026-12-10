@@ -22,6 +22,45 @@ class DemoVideosTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_one_demo_can_be_uploaded_for_multiple_classes_with_a_custom_fee(): void
+    {
+        $this->seed(\Database\Seeders\AcademicClassSeeder::class);
+        Storage::fake('local');
+        Queue::fake();
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $classIds = AcademicClass::whereIn('grade_number', [5, 6])->orderBy('grade_number')->pluck('id')->all();
+        $subjectId = Subject::where('slug', 'mathematics')->value('id');
+
+        $this->actingAs($teacher)->get(route('teacher.demo-videos.index'))->assertOk()
+            ->assertSee('name="class_ids[]"', false)
+            ->assertSeeInOrder(['<legend>Classes 1–5</legend>', '<legend>Classes 6–8</legend>', '<legend>Classes 9–10</legend>', '<legend>Classes 11–12</legend>'], false)
+            ->assertSee('₹1,000 for Classes 9–10')->assertSee('₹1,200 for Classes 11–12')->assertSee('Mathematics');
+
+        $upload = [
+            'title' => 'Fractions across grades',
+            'class_ids' => $classIds,
+            'subject_id' => $subjectId,
+            'topic' => 'Fractions',
+            'monthly_teaching_fee' => '625.50',
+            'video' => UploadedFile::fake()->createWithContent('fractions.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"),
+        ];
+        $this->post(route('teacher.demo-videos.store'), array_replace($upload, ['subject_id' => 0]))
+            ->assertSessionHasErrors('subject_id');
+        $this->post(route('teacher.demo-videos.store'), $upload)->assertRedirect(route('teacher.demo-videos.index'));
+
+        $video = DemoVideo::sole();
+        $this->assertSame('625.50', $video->monthly_teaching_fee);
+        $this->assertEquals($classIds[0], $video->classSubject->class_id);
+        $this->assertEquals($classIds[1], $video->additionalClassSubjects()->sole()->class_id);
+        $video->forceFill(['review_status' => DemoVideo::APPROVED])->save();
+
+        $this->actingAs(User::factory()->create(['role' => 'student']));
+        foreach ($classIds as $classId) {
+            $this->get(route('student.demo-videos.index', ['class_id' => $classId]))->assertOk()
+                ->assertSee('Fractions across grades');
+        }
+    }
+
     public function test_teacher_uploads_a_demo_video_and_student_can_play_it(): void
     {
         $this->freezeTime();

@@ -6,6 +6,9 @@
         @if($video->classSubject)
             <div class="demo-catalog-card-curriculum">
                 <span>{{ $video->classSubject->academicClass->name }}</span>
+                @foreach($video->additionalClassSubjects as $offering)
+                    <span>{{ $offering->academicClass->name }}</span>
+                @endforeach
                 <span>{{ $video->classSubject->subject->name }}</span>
             </div>
         @endif

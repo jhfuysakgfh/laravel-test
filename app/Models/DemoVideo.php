@@ -6,6 +6,7 @@ use App\Services\MarketplaceEarnings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DemoVideo extends Model
@@ -60,6 +61,11 @@ class DemoVideo extends Model
     public function subscriptions(): HasMany
     {
         return $this->hasMany(DemoVideoSubscription::class);
+    }
+
+    public function additionalClassSubjects(): BelongsToMany
+    {
+        return $this->belongsToMany(ClassSubject::class, 'demo_video_class_subject');
     }
 
     public function listedPriceInPaise(): ?int
