@@ -34,7 +34,36 @@
                 </select>
                 <p id="schedule-demo-help" class="field-help">{{ $demos->isEmpty()
                     ? 'An approved demo video linked to an active class and subject is required.'
-                    : 'The live class uses the selected demo video’s class and subject.' }}</p>
+                    : 'Choose a class offered by the selected demo video.' }}</p>
+                <label for="schedule-class-subject">Class and subject</label>
+                <select id="schedule-class-subject" name="class_subject_id" required @error('class_subject_id') aria-invalid="true" @enderror>
+                    <option value="">Select a demo video first</option>
+                    @foreach($demos as $demo)
+                        @foreach($demo->additionalClassSubjects->prepend($demo->classSubject) as $offering)
+                            @continue(!$offering?->academicClass?->is_active || !$offering->subject?->is_active)
+                            <option value="{{ $offering->id }}" data-demo="{{ $demo->id }}" @selected((string) old('demo_video_id') === (string) $demo->id && (string) old('class_subject_id') === (string) $offering->id)>
+                                {{ $offering->academicClass->name }} &middot; {{ $offering->subject->name }}
+                            </option>
+                        @endforeach
+                    @endforeach
+                </select>
+                @error('class_subject_id')<p class="teacher-field-error">{{ $message }}</p>@enderror
+                <script>
+                    (() => {
+                        const demos = document.getElementById('schedule-demo-video');
+                        const classes = document.getElementById('schedule-class-subject');
+                        const [placeholder, ...options] = classes.options;
+                        function updateClasses() {
+                            const selected = classes.selectedOptions[0];
+                            const available = options.filter(option => option.dataset.demo === demos.value);
+                            placeholder.textContent = demos.value ? 'Select a class' : 'Select a demo video first';
+                            classes.replaceChildren(placeholder, ...available);
+                            classes.value = available.includes(selected) ? selected.value : (available.length === 1 ? available[0].value : '');
+                        }
+                        demos.addEventListener('change', updateClasses);
+                        updateClasses();
+                    })();
+                </script>
 
                 <label for="live-class-topic">Topic</label>
                 <input id="live-class-topic" name="topic" value="{{ old('topic') }}" maxlength="150" @error('topic') aria-invalid="true" @enderror required>

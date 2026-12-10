@@ -4,6 +4,10 @@
 
 @section('content')
     <h1>Demo videos</h1>
+    <nav class="class-picker" aria-label="Review queue">
+        <a href="{{ route('admin.demo-videos.index') }}" @if(!$overdue) aria-current="page" @endif>All videos</a>
+        <a href="{{ route('admin.demo-videos.index', ['overdue' => 1]) }}" @if($overdue) aria-current="page" @endif>Overdue reviews ({{ $overdueCount }})</a>
+    </nav>
     <p class="intro">{{ number_format($videos->total()) }} {{ Str::plural('upload', $videos->total()) }} across all teachers.</p>
 
     <div class="demo-video-grid admin-video-grid">

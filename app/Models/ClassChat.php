@@ -18,11 +18,15 @@ class ClassChat extends Model
 
     public static function accessibleGroups(User $user): Builder
     {
+        $demoOfferings = DB::table('demo_videos')->select('id as demo_video_id', 'class_subject_id')
+            ->unionAll(DB::table('demo_video_class_subject')->select('demo_video_id', 'class_subject_id'));
+
         return DB::table('demo_video_subscriptions as subscriptions')
             ->join('users as students', 'students.id', '=', 'subscriptions.student_id')
             ->join('demo_videos as videos', 'videos.id', '=', 'subscriptions.demo_video_id')
             ->join('users as teachers', 'teachers.id', '=', 'videos.user_id')
-            ->join('tbl_class_subjects as offerings', 'offerings.id', '=', 'videos.class_subject_id')
+            ->joinSub($demoOfferings, 'demo_offerings', 'demo_offerings.demo_video_id', '=', 'videos.id')
+            ->join('tbl_class_subjects as offerings', 'offerings.id', '=', 'demo_offerings.class_subject_id')
             ->join('tbl_classes as classes', 'classes.id', '=', 'offerings.class_id')
             ->leftJoin('boards', 'boards.id', '=', 'classes.board_id')
             ->where('videos.review_status', DemoVideo::APPROVED)

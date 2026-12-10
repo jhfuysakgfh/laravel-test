@@ -41,7 +41,7 @@ class EncodeDemoVideoStream implements ShouldQueue
         $published = false;
         try {
             $encoder->encode($disk->path($video->file_path), $disk->path($directory));
-            $published = DemoVideo::notRejected()->whereKey($video->id)->whereNull('hls_directory')
+            $published = DemoVideo::notRejected()->whereKey($video->id)->where('file_path', $video->file_path)->whereNull('hls_directory')
                 ->update(['hls_directory' => $directory]) === 1;
         } finally {
             if (!$published) {

@@ -28,7 +28,20 @@
             </p>
         @endif
     @endif
-    @include('demo-videos.player')
+    @if($video->hasMedia())
+        @include('demo-videos.player')
+    @else
+        <p class="field-help">The video file is unavailable.</p>
+        @if($user->role === 'teacher')
+            <form method="POST" action="{{ route('teacher.demo-videos.replace', $video) }}" enctype="multipart/form-data" class="note-form">
+                @csrf
+                @method('PATCH')
+                <label for="replace-demo-{{ $video->id }}">Replacement MP4</label>
+                <input id="replace-demo-{{ $video->id }}" type="file" name="replacement_video" accept=".mp4,video/mp4" required>
+                <button type="submit" class="workspace-button">Upload replacement for review</button>
+            </form>
+        @endif
+    @endif
     @if($user->isAdmin() && $video->review_status !== \App\Models\DemoVideo::APPROVED)
         <form class="admin-video-action" method="POST" action="{{ route('admin.demo-videos.approve', $video) }}">
             @csrf

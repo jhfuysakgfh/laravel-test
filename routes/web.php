@@ -131,6 +131,7 @@ Route::prefix('teacher')->name('teacher.')->group(function () {
         Route::patch('/live-classes/{liveClass}/cancel', [LiveClassController::class, 'cancel'])->name('live-classes.cancel');
         Route::get('/demo-videos', [DemoVideoController::class, 'index'])->name('demo-videos.index');
         Route::post('/demo-videos', [DemoVideoController::class, 'store'])->name('demo-videos.store');
+        Route::patch('/demo-videos/{demoVideo}/media', [DemoVideoController::class, 'replace'])->name('demo-videos.replace');
         Route::post('/demo-video-uploads', [DemoVideoUploadController::class, 'start'])
             ->middleware('throttle:12,1')->name('demo-video-uploads.start');
         Route::post('/demo-video-uploads/{uploadId}/chunks/{index}', [DemoVideoUploadController::class, 'chunk'])

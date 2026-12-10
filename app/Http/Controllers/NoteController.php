@@ -73,13 +73,12 @@ class NoteController extends Controller
                     ->fragment('video-subscriptions-heading');
                 $notes->appends($request->only('subscriptions_page'));
             }
-            $videoDisk = Storage::disk('local');
             $data['recentDemoVideos'] = DemoVideo::where('user_id', $user->id)
                 ->notRejected()
                 ->with('classSubject.academicClass', 'classSubject.subject')
                 ->latest('id')
                 ->lazy(25)
-                ->filter(fn (DemoVideo $video) => $videoDisk->exists($video->file_path))
+                ->filter(fn (DemoVideo $video) => $video->hasMedia())
                 ->take(3)
                 ->collect();
             $data['reviewNotices'] = DemoVideo::rejectedForTeacher($user->id)

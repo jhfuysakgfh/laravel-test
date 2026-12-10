@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DemoVideo;
+use App\Models\ClassSubject;
 use App\Models\LiveClass;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +28,10 @@ class LiveClassController extends Controller
             ->simplePaginate(15);
         $hasApprovedTeachingDemo = $user->role === 'teacher' && $user->hasApprovedTeachingDemo();
         $demos = $hasApprovedTeachingDemo
-            ? $this->schedulingDemos($user->id)->with('classSubject.academicClass', 'classSubject.subject')->latest('id')->get()
+            ? $this->schedulingDemos($user->id)->with([
+                'classSubject.academicClass', 'classSubject.subject',
+                'additionalClassSubjects' => fn ($subjects) => $subjects->available()->with('academicClass', 'subject'),
+            ])->latest('id')->get()->filter(fn (DemoVideo $demo) => $demo->hasMedia())
             : collect();
 
         return view('live-classes.index', compact('user', 'sessions', 'now', 'demos', 'hasApprovedTeachingDemo'));
@@ -39,6 +43,7 @@ class LiveClassController extends Controller
 
         $data = $request->validate([
             'demo_video_id' => ['required', 'integer'],
+            'class_subject_id' => ['nullable', 'integer'],
             'topic' => ['required', 'string', 'max:150'],
             'starts_at' => ['required', 'date_format:Y-m-d\TH:i'],
             'duration' => ['required', 'integer', 'min:15', 'max:180'],
@@ -46,14 +51,22 @@ class LiveClassController extends Controller
         ], [], ['demo_video_id' => 'demo video']);
 
         $demo = $this->schedulingDemos($request->user()->id)->find($data['demo_video_id']);
-        if (!$demo) {
+        if (!$demo || !$demo->hasMedia()) {
             throw ValidationException::withMessages(['demo_video_id' => 'Choose one of your approved demo videos for an active class and subject.']);
+        }
+
+        $classSubjectId = $data['class_subject_id'] ?? $demo->class_subject_id;
+        $offeringAvailable = (int) $classSubjectId === (int) $demo->class_subject_id
+            ? ClassSubject::available()->whereKey($classSubjectId)->exists()
+            : $demo->additionalClassSubjects()->available()->whereKey($classSubjectId)->exists();
+        if (!$offeringAvailable) {
+            throw ValidationException::withMessages(['class_subject_id' => 'Choose an active class offered by this demo.']);
         }
 
         $startsAt = $this->futureStart($data['starts_at']);
         LiveClass::create([
             'teacher_id' => $request->user()->id,
-            'class_subject_id' => $demo->class_subject_id,
+            'class_subject_id' => $classSubjectId,
             'demo_video_id' => $demo->id,
             'topic' => $data['topic'],
             'starts_at' => $startsAt,
@@ -68,7 +81,9 @@ class LiveClassController extends Controller
     private function schedulingDemos(int $teacherId): Builder
     {
         return DemoVideo::approvedWithFee()->where('user_id', $teacherId)
-            ->whereHas('classSubject', fn (Builder $classSubject) => $classSubject->available());
+            ->where(fn (Builder $videos) => $videos
+                ->whereHas('classSubject', fn (Builder $subject) => $subject->available())
+                ->orWhereHas('additionalClassSubjects', fn (Builder $subject) => $subject->available()));
     }
 
     public function reschedule(Request $request, LiveClass $liveClass)

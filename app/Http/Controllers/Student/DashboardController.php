@@ -61,8 +61,10 @@ class DashboardController extends Controller
             ->withSubscriptionStatus($user->id)
             ->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
             ->latest('id')
-            ->limit(3)
-            ->get();
+            ->lazy(25)
+            ->filter(fn (DemoVideo $video) => $video->hasMedia())
+            ->take(3)
+            ->collect();
 
         $now = now();
         $sessions = LiveClass::invitedStudent($user->id)

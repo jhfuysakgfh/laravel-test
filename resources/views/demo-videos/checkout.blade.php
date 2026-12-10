@@ -34,8 +34,8 @@
             </div>
             <div class="demo-checkout-actions">
                 @if($isSubscribed)
+                    @include('demo-videos.class-chat-links', ['checkout' => true])
                     @if($video->classSubject)
-                        <a class="workspace-button demo-subscribe-link" href="{{ route('student.class-chats.show', [$video->user_id, $video->classSubject->class_id]) }}">Open class chat</a>
                         <a href="{{ route('student.live-classes.index') }}">View live classes</a>
                     @endif
                     <a href="{{ route('student.demo-videos.index', ['filter' => 'subscribed']) }}">My subscriptions</a>

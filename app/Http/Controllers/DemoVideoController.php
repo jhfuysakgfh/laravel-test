@@ -67,7 +67,8 @@ class DemoVideoController extends Controller
         ], fn ($value) => filled($value));
 
         $available = DemoVideo::approved()->when($subscribedOnly,
-            fn ($videos) => $videos->whereHas('subscriptions', fn ($subscriptions) => $subscriptions->where('student_id', $user->id)));
+            fn ($videos) => $videos->whereHas('subscriptions', fn ($subscriptions) => $subscriptions->where('student_id', $user->id)))
+            ->withAvailableMedia();
         $catalogClassIds = ClassSubject::query()->whereIn('id', (clone $available)->select('class_subject_id'))
             ->orWhereIn('id', DB::table('demo_video_class_subject')->select('class_subject_id')
                 ->whereIn('demo_video_id', (clone $available)->select('demo_videos.id')))
@@ -160,20 +161,7 @@ class DemoVideoController extends Controller
             throw $exception;
         }
 
-        if ($automaticReview) {
-            try {
-                ReviewDemoVideo::dispatch($video->id);
-            } catch (Throwable $exception) {
-                report($exception);
-                (new ReviewDemoVideo($video->id))->failed($exception);
-            }
-        }
-
-        try {
-            EncodeDemoVideoStream::dispatch($video->id);
-        } catch (Throwable $exception) {
-            report($exception);
-        }
+        $this->queueProcessing($video, $automaticReview);
 
         $destination = $request->query('return_to') === 'dashboard' ? 'teacher.dashboard' : 'teacher.demo-videos.index';
         $message = $automaticReview
@@ -187,6 +175,56 @@ class DemoVideoController extends Controller
         }
 
         return redirect()->route($destination)->with('success', $message);
+    }
+
+    public function replace(Request $request, DemoVideo $demoVideo)
+    {
+        abort_unless((int) $demoVideo->user_id === (int) $request->user()->id, 404);
+        abort_if($demoVideo->hasMedia(), 409, 'This demo already has a video file.');
+
+        $data = $request->validate([
+            'replacement_video' => ['required', 'extensions:mp4', File::types(['mp4'])->max(config('demo-videos.max_upload_bytes') / 1024)],
+        ]);
+        $disk = Storage::disk('local');
+        $path = $disk->putFileAs('demo-videos', $data['replacement_video'], Str::uuid().'.mp4', 'private');
+        abort_if($path === false, 500, 'Unable to store the replacement video.');
+
+        $automaticReview = $demoVideo->qualifiesForAutomaticReview();
+        try {
+            $updated = DemoVideo::whereKey($demoVideo->id)->where('file_path', $demoVideo->file_path)->update([
+                'file_path' => $path,
+                'hls_directory' => null,
+                'review_status' => $automaticReview ? DemoVideo::PENDING : DemoVideo::MANUAL_REVIEW,
+                'review_message' => null,
+            ]);
+            abort_unless($updated === 1, 409, 'This demo was already updated.');
+        } catch (Throwable $exception) {
+            $disk->delete($path);
+            throw $exception;
+        }
+
+        $demoVideo->file_path = $path;
+        $this->queueProcessing($demoVideo, $automaticReview);
+
+        return redirect()->route('teacher.demo-videos.index')->with('success', 'Replacement uploaded for review. Existing subscriptions are saved.');
+    }
+
+    private function queueProcessing(DemoVideo $video, bool $automaticReview): void
+    {
+        if ($automaticReview) {
+            try {
+                ReviewDemoVideo::dispatch($video->id, $video->file_path);
+            } catch (Throwable $exception) {
+                report($exception);
+                (new ReviewDemoVideo($video->id, $video->file_path))->failed($exception);
+            }
+        }
+
+        try {
+            EncodeDemoVideoStream::dispatch($video->id);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     public function play(Request $request, DemoVideo $demoVideo)
@@ -229,7 +267,7 @@ class DemoVideoController extends Controller
 
     public function subscribe(Request $request, DemoVideo $demoVideo)
     {
-        abort_unless($demoVideo->review_status === DemoVideo::APPROVED, 404);
+        abort_unless($demoVideo->review_status === DemoVideo::APPROVED && $demoVideo->hasMedia(), 404);
 
         $price = $demoVideo->listedPriceInPaise();
         $studentId = $request->user()->id;

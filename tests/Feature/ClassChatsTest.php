@@ -20,6 +20,7 @@ class ClassChatsTest extends TestCase
 
     public function test_class_chats_open_after_subscription_and_keep_classes_and_teachers_separate(): void
     {
+        $disk = Storage::fake('local');
         $teacher = User::factory()->create(['role' => 'teacher']);
         $otherTeacher = User::factory()->create(['role' => 'teacher']);
         $student = User::factory()->create(['role' => 'student']);
@@ -32,6 +33,8 @@ class ClassChatsTest extends TestCase
         $sixMath = $gradeSix->classSubjects()->create(['subject_id' => $subject->id]);
         $demo = $this->approvedDemo($teacher, $fiveMath);
         $secondDemoSameClass = $this->approvedDemo($teacher, $fiveMath);
+        $disk->put($demo->file_path, 'video fixture');
+        $disk->put($secondDemoSameClass->file_path, 'video fixture');
         $otherClassDemo = $this->approvedDemo($teacher, $sixMath);
         $otherTeacherDemo = $this->approvedDemo($otherTeacher, $fiveMath);
         $classFive = [$teacher->id, $gradeFive->id];

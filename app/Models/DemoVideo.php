@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 
 class DemoVideo extends Model
 {
@@ -58,6 +59,19 @@ class DemoVideo extends Model
         return $query->where('review_status', self::APPROVED);
     }
 
+    public function hasMedia(): bool
+    {
+        return Storage::disk('local')->fileExists($this->file_path);
+    }
+
+    public function scopeWithAvailableMedia(Builder $query): Builder
+    {
+        $missing = (clone $query)->select('id', 'file_path')->lazyById(100)
+            ->reject(fn (DemoVideo $video) => $video->hasMedia())->pluck('id')->all();
+
+        return $query->whereIntegerNotInRaw('demo_videos.id', $missing);
+    }
+
     public function scopeApprovedWithFee(Builder $query): Builder
     {
         return $query->approved()->whereNotNull('monthly_teaching_fee');
@@ -86,6 +100,12 @@ class DemoVideo extends Model
     public function additionalClassSubjects(): BelongsToMany
     {
         return $this->belongsToMany(ClassSubject::class, 'demo_video_class_subject');
+    }
+
+    public function chatClasses(): Collection
+    {
+        return collect([$this->classSubject])->concat($this->additionalClassSubjects)->filter()
+            ->pluck('academicClass')->filter()->unique('id')->sortBy('grade_number');
     }
 
     public function listedPriceInPaise(): ?int

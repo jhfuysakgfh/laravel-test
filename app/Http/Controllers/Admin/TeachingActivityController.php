@@ -13,13 +13,17 @@ class TeachingActivityController extends Controller
     public function demoVideos(Request $request)
     {
         $user = $request->user();
-        $videos = DemoVideo::with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
+        $overdue = $request->boolean('overdue');
+        $overdueReviews = DemoVideo::whereIn('review_status', [DemoVideo::PENDING, DemoVideo::MANUAL_REVIEW, DemoVideo::REVIEW_FAILED])
+            ->where('updated_at', '<=', now()->subMinutes(30));
+        $overdueCount = $overdueReviews->count();
+        $videos = ($overdue ? $overdueReviews : DemoVideo::query())->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
             ->notRejected()
             ->withCount('subscriptions')
             ->latest('id')
-            ->paginate(12);
+            ->paginate(12)->withQueryString();
 
-        return view('admin.teaching.demo-videos', compact('user', 'videos'));
+        return view('admin.teaching.demo-videos', compact('user', 'videos', 'overdue', 'overdueCount'));
     }
 
     public function approveDemoVideo(DemoVideo $demoVideo)

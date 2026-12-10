@@ -49,6 +49,12 @@ Videos remain private pending review. The automated checks cover decodability, b
 
 ## Tests and pilot walkthrough
 
+### Railway media smoke test
+
+Attach a persistent volume to the **Laravel service** at `/app/storage/app/private` so uploads, streaming segments, PDFs, and chat files survive deploys. For a different mount path, set `PRIVATE_STORAGE_PATH` to the mount path for the web process and its queue workers. Do not mount media storage on the MySQL service. Size it for both the original uploads and their generated streaming files.
+
+In a staging environment with a separate database and volume, upload a real H.264/AAC MP4, approve it, and play and seek within it as a student. Upload and open a note and a chat attachment. Redeploy the same build and repeat playback, seeking, and downloads without re-uploading the fixtures. Then test a missing source by restoring it through the teacher's **Demo videos** library and verify that the existing subscription still works after review. Use staging accounts and keep real payments disabled.
+
 ### Course marketplace
 
 1. Sign in as admin and open **Marketplace**. Publish a curriculum using the board's source, academic session, class, subject, and syllabus.

@@ -15,10 +15,10 @@ class DemoTestCheckoutController extends Controller
 
     public function show(Request $request, DemoVideo $demoVideo)
     {
-        abort_unless($demoVideo->review_status === DemoVideo::APPROVED, 404);
+        abort_unless($demoVideo->review_status === DemoVideo::APPROVED && $demoVideo->hasMedia(), 404);
 
         $user = $request->user();
-        $video = $demoVideo->load('uploader:id,name', 'classSubject.academicClass.board', 'classSubject.subject');
+        $video = $demoVideo->load('uploader:id,name', 'classSubject.academicClass.board', 'classSubject.subject', 'additionalClassSubjects.academicClass');
         $subscription = $video->subscriptions()->where('student_id', $user->id)->first();
         $isSubscribed = $subscription !== null;
         $listedPrice = $isSubscribed ? $subscription->listed_price_paise : $video->listedPriceInPaise();
@@ -30,7 +30,7 @@ class DemoTestCheckoutController extends Controller
 
     public function order(Request $request, DemoVideo $demoVideo)
     {
-        abort_unless($demoVideo->review_status === DemoVideo::APPROVED, 404);
+        abort_unless($demoVideo->review_status === DemoVideo::APPROVED && $demoVideo->hasMedia(), 404);
         abort_if($demoVideo->subscriptions()->where('student_id', $request->user()->id)->exists(),
             409, 'Your free access is already active.');
         $amount = $demoVideo->listedPriceInPaise() ?? 0;

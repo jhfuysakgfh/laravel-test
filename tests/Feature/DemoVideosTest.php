@@ -22,6 +22,54 @@ class DemoVideosTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_missing_approved_demo_can_be_restored_without_replacing_its_subscription(): void
+    {
+        $disk = Storage::fake('local');
+        Queue::fake();
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create(['role' => 'student']);
+        $demo = DemoVideo::create([
+            'user_id' => $teacher->id, 'title' => 'Demo to restore',
+            'file_path' => 'demo-videos/missing.mp4', 'monthly_teaching_fee' => '650.00',
+        ]);
+        $demo->forceFill(['review_status' => DemoVideo::APPROVED, 'hls_directory' => 'old-stream'])->save();
+        $subscription = $demo->subscriptions()->create(['student_id' => $student->id]);
+        $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()->assertDontSee($demo->title);
+        $this->get(route('student.demo-videos.checkout', $demo))->assertNotFound();
+        $this->post(route('student.demo-videos.test-order', $demo))->assertNotFound();
+
+        $route = route('teacher.demo-videos.replace', $demo);
+        $this->actingAs(User::factory()->create(['role' => 'teacher']))->patch($route)->assertNotFound();
+        $this->actingAs($teacher)->get(route('teacher.demo-videos.index'))->assertOk()->assertSee('Replacement MP4');
+        $this->patch($route, ['replacement_video' => UploadedFile::fake()->createWithContent(
+            'replacement.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom",
+        )])->assertRedirect(route('teacher.demo-videos.index'))->assertSessionHasNoErrors();
+
+        $demo->refresh();
+        $this->assertSame(DemoVideo::MANUAL_REVIEW, $demo->review_status);
+        $this->assertNull($demo->hls_directory);
+        $disk->assertExists($demo->file_path);
+        $this->assertTrue($demo->subscriptions()->sole()->is($subscription));
+        $this->patch($route)->assertConflict();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->patch(route('admin.demo-videos.approve', $demo))->assertSessionHasNoErrors();
+        $this->actingAs($student)->get(route('student.demo-videos.play', $demo))->assertOk();
+    }
+
+    public function test_admin_can_filter_reviews_waiting_at_least_thirty_minutes(): void
+    {
+        $this->freezeTime();
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        foreach ([30 => 'Overdue demo', 29 => 'Recent demo'] as $minutes => $title) {
+            $demo = DemoVideo::create(['user_id' => $teacher->id, 'title' => $title, 'file_path' => 'demo-videos/pending-'.$minutes.'.mp4']);
+            $demo->forceFill(['review_status' => DemoVideo::MANUAL_REVIEW, 'updated_at' => now()->subMinutes($minutes)])->save();
+        }
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->get(route('admin.demo-videos.index', ['overdue' => 1]))->assertOk()
+            ->assertSee('Overdue reviews (1)')->assertSee('Overdue demo')->assertDontSee('Recent demo');
+    }
+
     public function test_recent_demo_videos_hide_missing_files_without_displacing_available_videos(): void
     {
         $disk = Storage::fake('local');
@@ -227,6 +275,7 @@ class DemoVideosTest extends TestCase
         ]);
         $video->forceFill(['review_status' => DemoVideo::APPROVED])->save();
 
+        Storage::fake('local')->put($video->file_path, 'video fixture');
         $checkout = route('student.demo-videos.checkout', $video);
         $orderUrl = route('student.demo-videos.test-order', $video);
         $verifyUrl = route('student.demo-videos.test-verify', $video);
@@ -310,6 +359,9 @@ class DemoVideosTest extends TestCase
             'file_path' => 'demo-videos/six.mp4',
         ]);
         $geometry->forceFill(['review_status' => DemoVideo::APPROVED])->save();
+        $disk = Storage::fake('local');
+        $disk->put($fractions->file_path, 'video fixture');
+        $disk->put($geometry->file_path, 'video fixture');
         DemoVideo::create([
             'user_id' => $teacher->id, 'class_subject_id' => $sixMath->id, 'title' => 'Pending lesson',
             'file_path' => 'demo-videos/pending.mp4',

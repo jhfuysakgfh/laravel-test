@@ -20,17 +20,21 @@ class ReviewDemoVideo implements ShouldQueue
 
     public bool $failOnTimeout = true;
 
-    public function __construct(public int $videoId)
+    public ?string $filePath = null;
+
+    public function __construct(public int $videoId, ?string $filePath = null)
     {
+        $this->filePath = $filePath;
         $this->onQueue('demo-video-reviews');
     }
 
     public function handle(DemoVideoQualityCheck $qualityCheck): void
     {
         $video = DemoVideo::find($this->videoId);
-        if ($video?->review_status !== DemoVideo::PENDING) {
+        if ($video?->review_status !== DemoVideo::PENDING || ($this->filePath !== null && $video->file_path !== $this->filePath)) {
             return;
         }
+        $this->filePath = $video->file_path;
         if (!$video->qualifiesForAutomaticReview()) {
             $this->finish(DemoVideo::MANUAL_REVIEW, null);
 
@@ -54,9 +58,11 @@ class ReviewDemoVideo implements ShouldQueue
 
     private function finish(string $status, ?string $message): void
     {
-        DemoVideo::whereKey($this->videoId)->where('review_status', DemoVideo::PENDING)->update([
-            'review_status' => $status,
-            'review_message' => $message,
-        ]);
+        DemoVideo::whereKey($this->videoId)->where('review_status', DemoVideo::PENDING)
+            ->when($this->filePath !== null, fn ($query) => $query->where('file_path', $this->filePath))
+            ->update([
+                'review_status' => $status,
+                'review_message' => $message,
+            ]);
     }
 }
