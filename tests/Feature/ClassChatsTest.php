@@ -36,6 +36,7 @@ class ClassChatsTest extends TestCase
         $disk->put($demo->file_path, 'video fixture');
         $disk->put($secondDemoSameClass->file_path, 'video fixture');
         $otherClassDemo = $this->approvedDemo($teacher, $sixMath);
+        $disk->put($otherClassDemo->file_path, 'video fixture');
         $otherTeacherDemo = $this->approvedDemo($otherTeacher, $fiveMath);
         $classFive = [$teacher->id, $gradeFive->id];
         $classSix = [$teacher->id, $gradeSix->id];

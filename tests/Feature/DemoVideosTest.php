@@ -7,6 +7,7 @@ use App\Jobs\ExpireDemoVideoUpload;
 use App\Jobs\ReviewDemoVideo;
 use App\Models\AcademicClass;
 use App\Models\DemoVideo;
+use App\Models\LiveClass;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\DemoVideoHlsEncoder;
@@ -101,6 +102,42 @@ class DemoVideosTest extends TestCase
         $this->actingAs($teacher)->get(route('teacher.dashboard'))->assertOk()
             ->assertSee('Available demo')->assertDontSee('Missing demo');
         $this->assertDatabaseCount('demo_videos', 4);
+    }
+
+    public function test_teacher_and_student_dashboards_hide_subscription_activity_until_a_missing_demo_is_restored(): void
+    {
+        $disk = Storage::fake('local');
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create(['role' => 'student']);
+        $class = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
+        $subject = Subject::create(['name' => 'Math', 'slug' => 'math', 'is_active' => true]);
+        $offering = $class->classSubjects()->create(['subject_id' => $subject->id]);
+        $demo = DemoVideo::create([
+            'user_id' => $teacher->id, 'class_subject_id' => $offering->id, 'title' => 'Subscriber demo',
+            'file_path' => 'demo-videos/subscriber.mp4', 'monthly_teaching_fee' => '100.00',
+        ]);
+        $demo->forceFill(['review_status' => DemoVideo::APPROVED])->save();
+        $demo->subscriptions()->create(['student_id' => $student->id])->forceFill(['expires_at' => now()->addDays(3)])->save();
+        LiveClass::create([
+            'teacher_id' => $teacher->id, 'class_subject_id' => $offering->id, 'demo_video_id' => $demo->id,
+            'topic' => 'Subscriber session', 'starts_at' => now()->addHour(), 'ends_at' => now()->addHours(2),
+            'meeting_url' => 'https://meet.example.test/class',
+        ]);
+        $group = [$teacher->id, $class->id];
+        $this->actingAs($teacher)->get(route('teacher.dashboard'))->assertOk()
+            ->assertDontSee($student->email)->assertDontSee('Subscriber session')
+            ->assertDontSee(route('teacher.class-chats.show', $group));
+        $this->actingAs($student)->get(route('student.dashboard'))->assertOk()
+            ->assertDontSee('Subscriber demo')->assertDontSee('Subscriber session')->assertDontSee('Subscription reminders')
+            ->assertDontSee(route('student.class-chats.show', $group));
+
+        $disk->put($demo->file_path, 'video fixture');
+        $this->actingAs($teacher)->get(route('teacher.dashboard'))->assertOk()
+            ->assertSee($student->email)->assertSee('Subscriber session')->assertSee(route('teacher.class-chats.show', $group));
+        $this->actingAs($student)->get(route('student.dashboard'))->assertOk()
+            ->assertSee('Subscriber demo')->assertSee('Subscriber session')->assertSee('Subscription reminders')
+            ->assertSee(route('student.class-chats.show', $group));
+        $this->assertDatabaseCount('demo_video_subscriptions', 1);
     }
 
     public function test_a_demo_accepts_one_class_range_with_a_custom_fee(): void

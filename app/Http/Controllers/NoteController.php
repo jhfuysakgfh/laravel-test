@@ -53,10 +53,14 @@ class NoteController extends Controller
         }
 
         if ($user->role === 'teacher' && $request->routeIs('teacher.dashboard')) {
-            $data['chatGroups'] = ClassChat::accessibleGroups($user)->orderBy('grade_number')->orderBy('class_id')->limit(5)->get();
-            $data['hasApprovedTeachingDemo'] = $user->hasApprovedTeachingDemo();
+            $availableDemos = DemoVideo::where('user_id', $user->id)->withAvailableMedia();
+            $approvedDemoIds = (clone $availableDemos)->approved()->select('demo_videos.id');
+            $data['chatGroups'] = ClassChat::accessibleGroups($user)->whereIn('videos.id', $approvedDemoIds->toBase())
+                ->orderBy('grade_number')->orderBy('class_id')->limit(5)->get();
+            $data['hasApprovedTeachingDemo'] = (clone $availableDemos)->approvedWithFee()->exists();
             $data['now'] = now();
             $data['sessions'] = LiveClass::where('teacher_id', $user->id)
+                ->forPublishedDemosOrLegacy($availableDemos)
                 ->scheduled($data['now'])
                 ->with('classSubject.academicClass', 'classSubject.subject')
                 ->withCount('students', 'demoSubscribers')
@@ -64,8 +68,8 @@ class NoteController extends Controller
                 ->limit(3)
                 ->get();
             if ($data['hasApprovedTeachingDemo']) {
-                $data['subscriptions'] = DemoVideoSubscription::active()->whereHas('demoVideo', fn ($query) => $query
-                    ->approvedWithFee()->where('user_id', $user->id))
+                $data['subscriptions'] = DemoVideoSubscription::active()
+                    ->whereIn('demo_video_id', (clone $approvedDemoIds)->whereNotNull('monthly_teaching_fee'))
                     ->with('demoVideo:id,title', 'student:id,name,email')
                     ->latest('id')
                     ->simplePaginate(15, ['*'], 'subscriptions_page')
@@ -73,15 +77,12 @@ class NoteController extends Controller
                     ->fragment('video-subscriptions-heading');
                 $notes->appends($request->only('subscriptions_page'));
             }
-            $data['recentDemoVideos'] = DemoVideo::where('user_id', $user->id)
+            $data['recentDemoVideos'] = (clone $availableDemos)
                 ->notRejected()
                 ->with('classSubject.academicClass', 'classSubject.subject')
                 ->latest('id')
-                ->lazy(25)
-                ->filter(fn (DemoVideo $video) => $video->hasMedia())
-                ->take(3)
-                ->collect();
-            $data['reviewNotices'] = DemoVideo::rejectedForTeacher($user->id)
+                ->limit(3)->get();
+            $data['reviewNotices'] = $availableDemos->where('review_status', DemoVideo::REJECTED)
                 ->latest('updated_at')->latest('id')->limit(3)->get(['id', 'title', 'review_message']);
         }
 

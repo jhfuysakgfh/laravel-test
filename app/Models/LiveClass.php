@@ -64,4 +64,10 @@ class LiveClass extends Model
     {
         return $query->whereNull('cancelled_at')->where('ends_at', '>', $now);
     }
+
+    public function scopeForPublishedDemosOrLegacy(Builder $query, Builder $availableDemos): Builder
+    {
+        return $query->where(fn (Builder $sessions) => $sessions->whereNull('demo_video_id')
+            ->orWhereIn('demo_video_id', (clone $availableDemos)->approved()->select('demo_videos.id')));
+    }
 }
