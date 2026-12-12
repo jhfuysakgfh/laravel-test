@@ -16,6 +16,10 @@
         </div>
     </section>
 
+    @if($user->role === 'teacher')
+        @include('live-classes.contact-alerts', ['role' => 'teacher'])
+    @endif
+
     @if($hasApprovedTeachingDemo)
         <section class="workspace-card" aria-labelledby="schedule-class-heading">
             <h2 id="schedule-class-heading">Schedule a live class</h2>

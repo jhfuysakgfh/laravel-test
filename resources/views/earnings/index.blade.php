@@ -13,6 +13,7 @@
     @endphp
 
     <h1>Earnings</h1>
+    <p><a href="{{ route($user->isAdmin() ? 'admin.payouts.index' : 'teacher.payouts.index') }}">{{ $user->isAdmin() ? 'Monthly payouts' : 'Payout details and statements' }}</a></p>
     <section class="market-card" aria-labelledby="demo-earnings-heading">
         <h2 id="demo-earnings-heading">Demo subscription estimates</h2>
         <p>Estimates use the monthly price and fee settings recorded when each student subscribed. These figures are projections for a paid month. Older subscriptions without a recorded price are excluded.</p>
@@ -59,7 +60,7 @@
 
     <details class="market-card" @if(request()->has('amount')) open @endif>
         <summary>Estimate a teaching payment</summary>
-        <p>The teacher’s 80% share absorbs the gateway fee, GST on that fee, and other configured charges. The platform share is 20%.</p>
+        <p>Teachub adds 10% to the student’s price and deducts 10% from the teacher’s earnings. Gateway fees, GST on those fees, and other configured charges also come out of teacher earnings.</p>
         <p>The GST estimate covers the gateway fee only.</p>
         <form class="market-form" method="GET" action="{{ route($user->role.'.earnings.index') }}">
             <label>Monthly teaching amount per student (₹)
@@ -68,8 +69,11 @@
             <button type="submit">Calculate estimate</button>
         </form>
         <dl class="earnings-amounts">
-            <div><dt>Teacher share (80%)</dt><dd>{{ $money($preview['teacher']) }}</dd></div>
-            <div><dt>Platform share (20%)</dt><dd>{{ $money($preview['platform']) }}</dd></div>
+            <div><dt>Teacher’s platform fee (10%)</dt><dd>{{ $money($preview['platform']) }}</dd></div>
+            <div><dt>Student’s platform fee (10%)</dt><dd>{{ $money($preview['platform']) }}</dd></div>
+            <div><dt>Total Teachub fee</dt><dd>{{ $money(2 * $preview['platform']) }}</dd></div>
+            <div><dt>Teacher share before gateway charges</dt><dd>{{ $money($preview['teacher']) }}</dd></div>
+            <div><dt>Student pays</dt><dd>{{ $money($preview['gross']) }}</dd></div>
             <div><dt>Gateway fee estimate ({{ $settings->gateway_fee_bps / 100 }}%)</dt><dd>{{ $money($preview['gateway_fee_paise']) }}</dd></div>
             <div><dt>GST on gateway fee ({{ $settings->gateway_gst_bps / 100 }}%)</dt><dd>{{ $money($preview['gateway_gst_paise']) }}</dd></div>
             <div><dt>Other configured charges</dt><dd>{{ $money($preview['other_fee_paise']) }}</dd></div>

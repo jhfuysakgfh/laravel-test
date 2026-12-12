@@ -45,7 +45,8 @@
                         @include('marketplace.curriculum-select', ['selected' => old('curriculum_id'), 'required' => true])
                         <label>Course name <input name="title" value="{{ old('title') }}" required maxlength="150"></label>
                         <label>Teaching language <input name="language" value="{{ old('language') }}" required maxlength="80"></label>
-                        <label>Monthly fee in INR <input name="monthly_fee" value="{{ old('monthly_fee') }}" type="number" min="1" max="100000" step=".01" required></label>
+                        <label>Monthly teaching fee in INR <input name="monthly_fee" value="{{ old('monthly_fee') }}" type="number" min="1" max="100000" step=".01" required></label>
+                        <p>Teachub deducts a 10% platform fee from teacher earnings and adds 10% to the student’s price.</p>
                         <label>Description <textarea name="description" required>{{ old('description') }}</textarea></label>
                         <label>Syllabus coverage <textarea name="coverage" required placeholder="Full syllabus, selected chapters or revision">{{ old('coverage') }}</textarea></label>
                         <button>Submit for approval</button>
@@ -108,13 +109,17 @@
                 $curriculum = $syllabuses[$course->curriculum_id];
                 $courseBatches = $batches->get($course->id, collect());
                 $courseActive = $courseBatches->pluck('id')->intersect($activeBatches)->isNotEmpty();
+                $studentPrice = \App\Services\MarketplaceEarnings::studentTotal((int) $course->monthly_paise);
             @endphp
             <article class="market-card">
                 <h2>{{ $course->title }}</h2>
                 <p>{{ $curriculum->board }} · Class {{ $curriculum->grade }} · {{ $curriculum->subject }} {{ $curriculum->variant }} · {{ $curriculum->academic_session }}</p>
-                <p>{{ $course->teacher }} · {{ $course->language }} · <strong>{{ $money($course->monthly_paise) }} / month</strong>
+                <p>{{ $course->teacher }} · {{ $course->language }} · <strong>{{ $money($role === 'student' ? $studentPrice : $course->monthly_paise) }} / month</strong>
                     @if($role !== 'student') · {{ ucfirst($course->status) }} @endif
                 </p>
+                @if($role !== 'student')
+                    <p>Teacher platform fee (10%) {{ $money($studentPrice - $course->monthly_paise) }} · Teacher share before gateway charges {{ $money(2 * $course->monthly_paise - $studentPrice) }} · Student pays {{ $money($studentPrice) }} / month</p>
+                @endif
                 <p>{{ $course->description }}</p>
                 <p><strong>Coverage</strong> {{ $course->coverage }}</p>
                 <details>
@@ -125,7 +130,6 @@
                 @if($role === 'admin')
                     <form class="market-form" method="post" action="{{ route($prefix.'review-course', $course->id) }}">
                         @csrf
-                        <p>Teacher share 80% · Platform share 20%</p>
                         <div><button name="status" value="approved">Approve course and fee</button> <button name="status" value="rejected">Reject</button></div>
                     </form>
                 @endif

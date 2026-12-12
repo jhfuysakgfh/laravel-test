@@ -4,6 +4,7 @@
 
 @section('content')
     <h1>Live classes</h1>
+    @include('live-classes.contact-alerts', ['role' => 'admin'])
     <p class="intro">{{ number_format($sessions->total()) }} {{ Str::plural('session', $sessions->total()) }} across all teachers.</p>
 
     <section class="card" aria-labelledby="admin-live-schedule">

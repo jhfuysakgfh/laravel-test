@@ -6,6 +6,7 @@
     <a class="desk-back" href="{{ route('student.dashboard') }}">&larr; Back to classes</a>
     <header class="desk-heading">
         <h1>Curriculum requests</h1>
+        <a href="{{ route('student.syllabi.index') }}">Upload a required syllabus for teachers</a>
     </header>
 
     <section class="workspace-card" aria-labelledby="new-request">

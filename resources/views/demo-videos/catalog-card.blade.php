@@ -19,9 +19,11 @@
         @endif
         <footer class="demo-catalog-card-footer">
             <div>
-                <strong>₹0 to join</strong>
-                @if($video->monthly_teaching_fee !== null && (float) $video->monthly_teaching_fee > 0)
-                    <small>Listed fee ₹{{ number_format((float) $video->monthly_teaching_fee, 2) }}/month</small>
+                @if($video->studentPriceInPaise() >= 100)
+                    <strong>₹{{ number_format($video->studentPriceInPaise() / 100, 2) }}/month</strong>
+                    <small>Includes the platform fee</small>
+                @else
+                    <strong>Demo preview</strong>
                 @endif
             </div>
             @include('demo-videos.student-actions')

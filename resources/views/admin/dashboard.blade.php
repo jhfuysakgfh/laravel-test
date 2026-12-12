@@ -15,14 +15,14 @@
             Teacher notes
             <strong>{{ $totalNotes }}</strong>
         </a>
-        <div class="metric">
+        <a class="metric" href="{{ route('admin.students.index') }}">
             Students
             <strong>{{ $totalStudents }}</strong>
-        </div>
-        <div class="metric">
+        </a>
+        <a class="metric" href="{{ route('admin.teachers.index') }}">
             Teachers
             <strong>{{ $totalTeachers }}</strong>
-        </div>
+        </a>
         <div class="metric">
             Classes
             <strong>{{ $totalClasses }}</strong>

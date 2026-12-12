@@ -1,4 +1,4 @@
-const checkoutForm = document.getElementById('demo-razorpay-test-form');
+const checkoutForm = document.getElementById('demo-razorpay-checkout-form');
 if (checkoutForm) {
     const button = checkoutForm.querySelector('button');
     const status = document.getElementById('demo-razorpay-status');

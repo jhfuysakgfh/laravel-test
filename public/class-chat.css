@@ -29,68 +29,7 @@
 .class-chat-message-own { justify-self: end; background: #513322; border-color: #916043; border-radius: .85rem .85rem .2rem .85rem; }
 .class-chat-message p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .class-chat-message p { margin: .3rem 0; }
-.class-chat-image { display: block; margin: .4rem 0; }
-.class-chat-image img { display: block; max-width: min(100%, 22rem); max-height: 16rem; object-fit: contain; border-radius: .5rem; }
 .class-chat-compose-row { display: flex; gap: .65rem; align-items: end; margin-top: .35rem; }
-.class-chat-document {
-    display: flex;
-    gap: .65rem;
-    align-items: center;
-    padding: .55rem .75rem;
-    margin: .4rem 0;
-    border: 1px solid var(--line);
-    border-radius: .55rem;
-    background: var(--field);
-    color: var(--ink);
-    text-decoration: none;
-}
-.class-chat-document:hover { border-color: var(--accent); }
-.class-chat-document small { display: block; color: var(--muted); }
-.class-chat-document > span:first-child { color: var(--accent); font-size: 1.25rem; }
-.class-chat-attachments { position: relative; flex: 0 0 auto; }
-.class-chat-attachments summary {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    background: var(--field);
-    color: var(--accent);
-    list-style: none;
-}
-.class-chat-attachments summary::-webkit-details-marker { display: none; }
-.class-chat-attachments[open] summary, .class-chat-attachments summary:hover { background: var(--tint); }
-.class-chat-attachment-options {
-    position: absolute;
-    z-index: 2;
-    bottom: calc(100% + .4rem);
-    left: 0;
-    display: grid;
-    width: min(15rem, 68vw);
-    padding: .3rem;
-    border: 1px solid var(--line);
-    border-radius: .75rem;
-    background: var(--raised);
-    box-shadow: var(--shadow);
-}
-.class-chat-attachment-option { position: relative; display: grid; gap: .15rem; padding: .55rem .75rem; border-radius: .5rem; }
-.class-chat-attachment-option:hover, .class-chat-attachment-option:focus-within { background: var(--tint); }
-.class-chat-attachment-option small { color: var(--muted); }
-.class-chat-attachment-option input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.class-chat-file-preview:not([hidden]) {
-    display: flex;
-    gap: .5rem;
-    align-items: center;
-    justify-content: space-between;
-    border: 1px solid var(--line);
-    border-radius: .55rem;
-    padding: .4rem .65rem;
-    margin-top: .35rem;
-    background: var(--field);
-}
-.class-chat-file-preview span { overflow-wrap: anywhere; }
-.class-chat-file-preview button { border: 0; background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
 .class-chat-room textarea { box-sizing: border-box; width: 100%; min-width: 0; font: inherit; padding: .5rem; border-radius: .45rem; }
 
 @container (max-width: 40rem) {

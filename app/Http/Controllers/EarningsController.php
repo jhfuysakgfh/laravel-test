@@ -14,12 +14,14 @@ class EarningsController extends Controller
         $user = $request->user();
         $input = $request->validate(['amount' => 'nullable|numeric|decimal:0,2|between:0,100000']);
         $previewAmount = $input['amount'] ?? '500.00';
-        $gross = (int) round($previewAmount * 100);
+        $teacherFee = (int) round($previewAmount * 100);
+        $platformFee = MarketplaceEarnings::platformFeePerSide($teacherFee);
+        $gross = $teacherFee + $platformFee;
         $settings = MarketplaceEarnings::settings();
         $preview = MarketplaceEarnings::estimateFees($gross, $settings);
         $preview['gross'] = $gross;
-        $preview['platform'] = MarketplaceEarnings::commission($gross);
-        $preview['teacher'] = $gross - $preview['platform'];
+        $preview['platform'] = $platformFee;
+        $preview['teacher'] = $teacherFee - $platformFee;
         $preview['net'] = $preview['teacher'] - $preview['gateway_fee_paise'] - $preview['gateway_gst_paise'] - $preview['other_fee_paise'];
 
         $demoTotals = DB::table('demo_video_subscriptions as subscriptions')

@@ -1,0 +1,274 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 5 /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 2980 >>
+stream
+0.990 0.990 0.975 rg 0 0 595 842 re f
+0.040 0.390 0.340 rg 0 831 595 11 re f
+BT /F2 22 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 794 Tm (Teachub) Tj ET
+BT /F2 10 Tf 0.280 0.350 0.390 rg 1 0 0 1 424 796 Tm (PLATFORM MANUAL) Tj ET
+BT /F2 31 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 730 Tm (How Teachub works) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 699 Tm (A practical guide for students, teachers, administrators and the person running the) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 682 Tm (portal.) Tj ET
+0.790 0.830 0.810 rg 50 65 495 1 re f
+BT /F1 9 Tf 0.280 0.350 0.390 rg 1 0 0 1 50 42 Tm (Teachub  /  Project guide  /  12 December 2026) Tj ET
+BT /F2 9 Tf 0.040 0.390 0.340 rg 1 0 0 1 499 42 Tm (1 / 5) Tj ET
+BT /F2 17 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 633 Tm (Demo-to-class workflow) Tj ET
+0.920 0.960 0.940 rg 50 581 495 37 re f
+BT /F2 12 Tf 0.040 0.390 0.340 rg 1 0 0 1 65 594 Tm (Teacher) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 173 594 Tm (Uploads demo + optional PDF) Tj ET
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 294 570 Tm (v) Tj ET
+0.920 0.960 0.940 rg 50 529 495 37 re f
+BT /F2 12 Tf 0.040 0.390 0.340 rg 1 0 0 1 65 542 Tm (Review) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 173 542 Tm (Quality check or admin decision) Tj ET
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 294 518 Tm (v) Tj ET
+0.920 0.960 0.940 rg 50 477 495 37 re f
+BT /F2 12 Tf 0.040 0.390 0.340 rg 1 0 0 1 65 490 Tm (Student) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 173 490 Tm (Watches demo and subscribes) Tj ET
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 294 466 Tm (v) Tj ET
+0.920 0.960 0.940 rg 50 425 495 37 re f
+BT /F2 12 Tf 0.040 0.390 0.340 rg 1 0 0 1 65 438 Tm (Class) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 173 438 Tm (Teacher schedules; student joins) Tj ET
+BT /F2 15 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 378 Tm (Choose the right portal) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 355 Tm (Students and teachers can create an account at /register. Sign in at /student/login) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 338 Tm (or /teacher/login. Admin accounts use /admin/login and are provisioned by the portal) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 321 Tm (operator.) Tj ET
+BT /F2 15 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 287 Tm (Where to look) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 264 Tm (Student guide on page 2. Teacher guide on page 3. Admin and marketplace workflows on) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 247 Tm (page 4. Setup and troubleshooting on page 5.) Tj ET
+BT /F2 15 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 213 Tm (Payments in this build) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 190 Tm (Razorpay checkout uses Test Mode. It can activate access for practice without) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 173 Tm (charging real money. The demo subscription and course batch are separate access) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 156 Tm (paths.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 3987 >>
+stream
+0.990 0.990 0.975 rg 0 0 595 842 re f
+0.040 0.390 0.340 rg 0 831 595 11 re f
+BT /F2 22 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 794 Tm (Teachub) Tj ET
+BT /F2 10 Tf 0.280 0.350 0.390 rg 1 0 0 1 424 796 Tm (PLATFORM MANUAL) Tj ET
+BT /F2 31 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 730 Tm (Student guide) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 699 Tm (Use the dashboard to find materials, manage subscriptions and join upcoming classes.) Tj ET
+0.790 0.830 0.810 rg 50 65 495 1 re f
+BT /F1 9 Tf 0.280 0.350 0.390 rg 1 0 0 1 50 42 Tm (Teachub  /  Project guide  /  12 December 2026) Tj ET
+BT /F2 9 Tf 0.040 0.390 0.340 rg 1 0 0 1 499 42 Tm (2 / 5) Tj ET
+0.920 0.960 0.940 rg 50 633 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 640 Tm (1) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 640 Tm (Create your student account) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 618 Tm (Select Student, choose your class and optionally select a subject. Sign in with) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 601 Tm (your email and password, or use a mobile number already linked to your account.) Tj ET
+0.920 0.960 0.940 rg 50 563 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 570 Tm (2) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 570 Tm (Explore lessons, notes and demos) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 548 Tm (Choose a class and subject to open published chapters and lessons. Use Notes for) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 531 Tm (PDFs. Open Recent demo videos on your dashboard and select Download syllabus when) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 514 Tm (a teacher has attached one.) Tj ET
+0.920 0.960 0.940 rg 50 476 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 483 Tm (3) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 483 Tm (Subscribe to a teaching demo) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 461 Tm (Select Subscribe, review the monthly fee and continue to Razorpay Checkout.) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 444 Tm (Access activates after verification. During testing, the checkout preview tells) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 427 Tm (you that no money will be charged.) Tj ET
+0.920 0.960 0.940 rg 50 389 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 396 Tm (4) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 396 Tm (Join live classes and use class chat) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 374 Tm (Open My live classes and select Join class during its scheduled window. Your) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 357 Tm (meeting service opens separately. Use Class chats for questions. Chat blocks) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 340 Tm (detected contact details and external links, and uses text only.) Tj ET
+0.920 0.960 0.940 rg 50 302 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 309 Tm (5) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 309 Tm (Renew or reactivate) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 287 Tm (Subscription reminders appear in the final seven days. Choose Renew subscription) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 270 Tm (before expiry or Reactivate subscription afterwards when the offering is) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 253 Tm (eligible. Early demo renewals extend from the existing expiry.) Tj ET
+0.920 0.960 0.940 rg 50 215 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 222 Tm (6) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 222 Tm (Request your syllabus or learning material) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 200 Tm (Choose Upload a required syllabus to share a PDF up to 10 MB with all teachers.) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 183 Tm (Remove personal details first. Use Request learning material for a chapter) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 166 Tm (request reviewed by an admin.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 3981 >>
+stream
+0.990 0.990 0.975 rg 0 0 595 842 re f
+0.040 0.390 0.340 rg 0 831 595 11 re f
+BT /F2 22 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 794 Tm (Teachub) Tj ET
+BT /F2 10 Tf 0.280 0.350 0.390 rg 1 0 0 1 424 796 Tm (PLATFORM MANUAL) Tj ET
+BT /F2 31 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 730 Tm (Teacher guide) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 699 Tm (Publish materials, review student syllabus requests and run subscriber classes.) Tj ET
+0.790 0.830 0.810 rg 50 65 495 1 re f
+BT /F1 9 Tf 0.280 0.350 0.390 rg 1 0 0 1 50 42 Tm (Teachub  /  Project guide  /  12 December 2026) Tj ET
+BT /F2 9 Tf 0.040 0.390 0.340 rg 1 0 0 1 499 42 Tm (3 / 5) Tj ET
+0.920 0.960 0.940 rg 50 633 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 640 Tm (1) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 640 Tm (Create a teacher account) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 618 Tm (Select Teacher and choose your teaching subject where offered. The teacher) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 601 Tm (dashboard links to Notes, Demo videos, Live classes and student syllabus) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 584 Tm (requests.) Tj ET
+0.920 0.960 0.940 rg 50 546 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 553 Tm (2) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 553 Tm (Upload a note or teaching demo) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 531 Tm (For notes, select a class, subject and topic and upload a PDF up to 10 MB. For) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 514 Tm (demos, choose a class range and subject, enter a topic and monthly fee, and) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 497 Tm (upload an H.264/AAC MP4 up to 1 GB.) Tj ET
+0.920 0.960 0.940 rg 50 459 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 466 Tm (3) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 466 Tm (Attach or update a syllabus) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 444 Tm (Attach an optional PDF up to 10 MB on the demo upload form. After saving, open) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 427 Tm (the demo card to add, replace or remove the syllabus. Students see it alongside) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 410 Tm (the approved demo.) Tj ET
+0.920 0.960 0.940 rg 50 372 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 379 Tm (4) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 379 Tm (Follow the demo review) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 357 Tm (Under the default settings, fees below INR 500 per student go to automatic) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 340 Tm (quality review. Fees of INR 500 or more require admin approval. Check Demo videos) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 323 Tm (for the status and any review feedback.) Tj ET
+0.920 0.960 0.940 rg 50 285 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 292 Tm (5) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 292 Tm (Schedule and admit your class) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 270 Tm (After approval, open Live classes, select your demo, set the topic and time in) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 253 Tm (IST, and paste the HTTPS participant link. Use subscriber emails from your) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 236 Tm (dashboard to invite students in your meeting service.) Tj ET
+0.920 0.960 0.940 rg 50 198 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 205 Tm (6) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 205 Tm (Manage changes and plan new content) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 183 Tm (Reschedule or cancel in Teachub and update the external meeting separately. Open) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 166 Tm (View student syllabus requests to download PDFs shared by students and use them) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 149 Tm (to plan demos or courses.) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 3332 >>
+stream
+0.990 0.990 0.975 rg 0 0 595 842 re f
+0.040 0.390 0.340 rg 0 831 595 11 re f
+BT /F2 22 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 794 Tm (Teachub) Tj ET
+BT /F2 10 Tf 0.280 0.350 0.390 rg 1 0 0 1 424 796 Tm (PLATFORM MANUAL) Tj ET
+BT /F2 31 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 730 Tm (Admin and marketplace) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 699 Tm (Review teaching activity and manage the separate course-and-batch workflow.) Tj ET
+0.790 0.830 0.810 rg 50 65 495 1 re f
+BT /F1 9 Tf 0.280 0.350 0.390 rg 1 0 0 1 50 42 Tm (Teachub  /  Project guide  /  12 December 2026) Tj ET
+BT /F2 9 Tf 0.040 0.390 0.340 rg 1 0 0 1 499 42 Tm (4 / 5) Tj ET
+BT /F2 15 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 640 Tm (Review teaching activity) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 617 Tm (From the admin dashboard, open Demo videos to preview submissions, approve a video or) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 600 Tm (reject it with a reason. Review teacher notes and the live-class schedule from their) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 583 Tm (respective sections.) Tj ET
+BT /F2 15 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 549 Tm (Handle curriculum requests) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 526 Tm (Open Student requests to update learning-material requests. In Marketplace, review) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 509 Tm (teacher curriculum proposals and publish approved curriculum entries with the) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 492 Tm (appropriate board, class, subject and academic session.) Tj ET
+BT /F2 17 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 458 Tm (Course marketplace workflow) Tj ET
+0.920 0.960 0.940 rg 50 416 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 423 Tm (1) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 423 Tm (Admin publishes the curriculum) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 401 Tm (Add the curriculum so teachers can use it when submitting a course.) Tj ET
+0.920 0.960 0.940 rg 50 363 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 370 Tm (2) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 370 Tm (Teacher prepares the course and batch) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 348 Tm (In Courses, submit a course with a monthly fee. Create a batch, schedule sessions) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 331 Tm (and upload demo or note resources.) Tj ET
+0.920 0.960 0.940 rg 50 293 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 300 Tm (3) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 300 Tm (Admin reviews the course and resources) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 278 Tm (Approve the course and review its uploaded resources. Use Earnings for recorded) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 261 Tm (estimates and Marketplace for refund eligibility review.) Tj ET
+0.920 0.960 0.940 rg 50 223 24 21 re f
+BT /F2 10 Tf 0.040 0.390 0.340 rg 1 0 0 1 58 230 Tm (4) Tj ET
+BT /F2 14 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 230 Tm (Student subscribes to a batch) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 208 Tm (Use Courses to choose an approved batch. Confirm access, open eligible notes, and) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 84 191 Tm (join a scheduled session during its class window.) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 14 0 R >>
+endobj
+14 0 obj
+<< /Length 3304 >>
+stream
+0.990 0.990 0.975 rg 0 0 595 842 re f
+0.040 0.390 0.340 rg 0 831 595 11 re f
+BT /F2 22 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 794 Tm (Teachub) Tj ET
+BT /F2 10 Tf 0.280 0.350 0.390 rg 1 0 0 1 424 796 Tm (PLATFORM MANUAL) Tj ET
+BT /F2 31 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 730 Tm (Setup and troubleshooting) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 699 Tm (Use this page when preparing a pilot or checking a reported problem.) Tj ET
+0.790 0.830 0.810 rg 50 65 495 1 re f
+BT /F1 9 Tf 0.280 0.350 0.390 rg 1 0 0 1 50 42 Tm (Teachub  /  Project guide  /  12 December 2026) Tj ET
+BT /F2 9 Tf 0.040 0.390 0.340 rg 1 0 0 1 499 42 Tm (5 / 5) Tj ET
+BT /F2 15 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 645 Tm (Local setup and storage) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 622 Tm (Follow README.md for dependencies, migrations, the academic seeder and initial admin) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 605 Tm (setup. Run the web process and workers with shared private storage. Demo review and) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 588 Tm (video streaming require FFmpeg and FFprobe.) Tj ET
+BT /F2 15 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 554 Tm (Password reset email) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 531 Tm (Set APP_URL to the public HTTPS address and configure a delivery mailer and sender. A) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 514 Tm (reset link expires after 60 minutes. The local log mailer writes the email to logs,) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 497 Tm (so test delivery with a mailbox before launch.) Tj ET
+BT /F2 15 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 463 Tm (Checkout and access) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 440 Tm (Test an approved demo priced at INR 1 or more. Verify payment capture and student) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 423 Tm (access. Test a successful renewal, an expired subscription and a second account) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 406 Tm (without access. Live collection, automatic teacher payouts and gateway refunds) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 389 Tm (require further integration.) Tj ET
+BT /F2 15 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 355 Tm (Meeting access and contact alerts) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 332 Tm (Use meeting-provider restrictions or a waiting room for forwarded links. Class-chat) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 315 Tm (checks run in Teachub. Live-class alerts require an authorized provider caption) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 298 Tm (connector, and an ordinary meeting URL does not start monitoring. Teachub flags) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 281 Tm (captions on its teacher and admin pages.) Tj ET
+BT /F2 15 Tf 0.040 0.390 0.340 rg 1 0 0 1 50 247 Tm (Common fixes) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 224 Tm (Demo stuck in review: check the worker and media tools. Checkout unavailable: check) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 207 Tm (the price and Test Mode credentials. Join link unavailable: check the class time and) Tj ET
+BT /F1 12 Tf 0.090 0.160 0.220 rg 1 0 0 1 50 190 Tm (subscription. Syllabus missing: check the demo approval and attached PDF.) Tj ET
+endstream
+endobj
+15 0 obj
+<< /Title (Teachub Platform Manual and Workflows) /Subject (Student, teacher, admin and operator guide) >>
+endobj
+xref
+0 16
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000147 00000 n 
+0000000244 00000 n 
+0000000346 00000 n 
+0000000482 00000 n 
+0000003514 00000 n 
+0000003650 00000 n 
+0000007689 00000 n 
+0000007826 00000 n 
+0000011860 00000 n 
+0000011998 00000 n 
+0000015383 00000 n 
+0000015521 00000 n 
+0000018878 00000 n 
+trailer
+<< /Size 16 /Root 1 0 R /Info 15 0 R >>
+startxref
+19001
+%%EOF

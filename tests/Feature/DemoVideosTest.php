@@ -107,6 +107,7 @@ class DemoVideosTest extends TestCase
             'subject_id' => $subjectId,
             'topic' => 'Fractions',
             'monthly_teaching_fee' => '625.50',
+            'syllabus' => UploadedFile::fake()->createWithContent('fractions-syllabus.pdf', "%PDF-1.4\n%%EOF\n"),
             'video' => UploadedFile::fake()->createWithContent('fractions.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"),
         ];
         $this->post(route('teacher.demo-videos.store'), array_replace($upload, ['class_range' => ['9-10', '11-12']]))
@@ -117,6 +118,7 @@ class DemoVideosTest extends TestCase
 
         $video = DemoVideo::sole();
         $this->assertSame('625.50', $video->monthly_teaching_fee);
+        Storage::disk('local')->assertExists($video->syllabus_path);
         $this->assertEquals($classIds[0], $video->classSubject->class_id);
         $this->assertEquals(array_slice($classIds, 1), $video->additionalClassSubjects()->orderBy('class_id')->pluck('class_id')->all());
         $video->forceFill(['review_status' => DemoVideo::APPROVED])->save();
@@ -219,34 +221,30 @@ class DemoVideosTest extends TestCase
         $this->get(route('student.dashboard'))->assertOk()
             ->assertSee($video->title)
             ->assertSee(route('student.demo-videos.play', $video))
-            ->assertSee('Teaching fee')->assertSee('Subscribe')->assertSee($checkout);
+            ->assertSee('Monthly subscription')->assertSee('Subscribe')->assertSee($checkout);
         config(['services.razorpay.demo_test_key' => null, 'services.razorpay.demo_test_secret' => null]);
         $this->get($checkout)->assertOk()->assertDontSee('Razorpay Test Mode')
             ->assertSee($video->title)->assertSee($teacher->name)->assertSee($class->name)->assertSee($subject->name)
-            ->assertSee($video->topic)->assertSee('₹499.99')->assertSee('₹0.00')->assertSee('Subscribe for free')
+            ->assertSee($video->topic)->assertSee('₹549.99')->assertDontSee('Subscribe for free')
             ->assertSee('Razorpay Checkout')->assertSee('Razorpay Checkout is currently unavailable')
             ->assertSee(route('student.demo-videos.play', $video))
             ->assertDontSee('checkout.razorpay.com');
         $subscriptions = route('student.demo-videos.index', ['filter' => 'subscribed']);
         $subscribe = route('student.demo-videos.subscribe', [$video, 'return_to' => 'checkout']);
-        $this->from($checkout)->post($subscribe, ['listed_price_paise' => '49900'])
-            ->assertRedirect($checkout)->assertSessionHasErrors('listed_price_paise');
+        $this->post($subscribe, ['listed_price_paise' => '49999'])->assertRedirect($checkout);
+        $this->post(route('student.demo-videos.subscribe', $video))->assertRedirect($checkout);
         $this->assertDatabaseCount('demo_video_subscriptions', 0);
-        $this->from($checkout)->post($subscribe, ['listed_price_paise' => '49999'])
-            ->assertRedirect($checkout)->assertSessionHas('success', 'You subscribed for free.');
-        $this->post(route('student.demo-videos.subscribe', $video))
-            ->assertSessionHas('success', 'You are already subscribed.');
-        $this->assertDatabaseCount('demo_video_subscriptions', 1);
+        $video->subscribeStudent($student->id, 49999);
         $this->assertDatabaseHas('demo_video_subscriptions', [
             'demo_video_id' => $video->id, 'student_id' => $student->id, 'listed_price_paise' => 49999,
             'charged_paise' => 0, 'platform_share_paise' => 10000, 'teacher_net_paise' => 38819,
         ]);
         $this->assertDatabaseCount('payments', 0);
-        $this->get($checkout)->assertOk()->assertSee('Your free access is active')->assertSee('Open class chat')
+        $this->get($checkout)->assertOk()->assertSee('Your subscription is active')->assertSee('Open class chat')
             ->assertSee('View live classes')->assertSee($subscriptions)->assertDontSee('Subscribe for free')
             ->assertDontSee('Razorpay Checkout');
         $this->get(route('student.demo-videos.index'))->assertOk()
-            ->assertSee('Subscribed · Free access active')->assertDontSee($checkout)->assertDontSee('Test payment');
+            ->assertSee('Subscription active')->assertDontSee($checkout)->assertDontSee('Test payment');
         $unsubscribed = DemoVideo::create(['user_id' => $teacher->id, 'title' => 'Unsubscribed demo', 'file_path' => 'demo-videos/other.mp4']);
         $unsubscribed->forceFill(['review_status' => DemoVideo::APPROVED])->save();
         $this->get(route('student.demo-videos.index', ['filter' => 'subscribed']))->assertOk()
@@ -259,8 +257,8 @@ class DemoVideosTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->post(route('teacher.demo-videos.store'))->assertForbidden();
         $this->actingAs($otherTeacher)->get(route('teacher.earnings.index'))->assertOk()->assertDontSee('₹388.19');
-        $this->get(route('teacher.dashboard'))->assertOk()->assertDontSee($student->name);
-        $this->actingAs($teacher)->get(route('teacher.dashboard'))->assertOk()->assertSee($student->name);
+        $this->get(route('teacher.dashboard'))->assertOk()->assertDontSee($student->name)->assertDontSee($student->email);
+        $this->actingAs($teacher)->get(route('teacher.dashboard'))->assertOk()->assertSee($student->name)->assertSee($student->email);
         $this->get(route('teacher.earnings.index'))->assertOk()
             ->assertSee('Demo subscription estimates')->assertSee('₹388.19')->assertSee('₹100.00');
     }
@@ -280,10 +278,10 @@ class DemoVideosTest extends TestCase
         $orderUrl = route('student.demo-videos.test-order', $video);
         $verifyUrl = route('student.demo-videos.test-verify', $video);
         $secret = 'sample-secret-for-framework-tests';
-        $payment = ['id' => 'pay_Demo1', 'order_id' => 'order_Demo1', 'amount' => 49995, 'currency' => 'INR'];
+        $payment = ['id' => 'pay_Demo1', 'order_id' => 'order_Demo1', 'amount' => 54995, 'currency' => 'INR'];
         Http::preventStrayRequests();
         Http::fake([
-            'api.razorpay.com/v1/orders' => Http::response(['id' => 'order_Demo1', 'amount' => 49995, 'currency' => 'INR']),
+            'api.razorpay.com/v1/orders' => Http::response(['id' => 'order_Demo1', 'amount' => 54995, 'currency' => 'INR']),
             'api.razorpay.com/v1/payments/pay_Demo1' => Http::sequence()
                 ->push(array_replace($payment, ['amount' => 200, 'status' => 'authorized']))
                 ->push($payment + ['status' => 'authorized']),
@@ -295,20 +293,20 @@ class DemoVideosTest extends TestCase
 
         config(['services.razorpay.demo_test_key' => 'rzp_test_Example']);
         $video->update(['monthly_teaching_fee' => '0.50']);
-        $this->get($checkout)->assertOk()->assertSee('needs a listed price of at least ₹1.00')->assertSee('Subscribe for free');
+        $this->get($checkout)->assertOk()->assertSee('needs a listed price of at least ₹1.00')->assertDontSee('Subscribe for free');
         $this->postJson($orderUrl)->assertUnprocessable();
         Http::assertNothingSent();
 
         $video->update(['monthly_teaching_fee' => '499.95']);
         $this->get($checkout)
             ->assertOk()->assertSee('checkout.razorpay.com/v1/checkout.js')
-            ->assertDontSee('success@razorpay')->assertSee('₹499.95')->assertSee('₹0.00')
-            ->assertSee('Continue to Razorpay Checkout')->assertDontSee('Subscribe for free')
+            ->assertDontSee('success@razorpay')->assertSee('₹549.95')->assertDontSee('₹0.00')
+            ->assertSee('Continue to Razorpay Checkout')->assertSee('No money will be charged')->assertDontSee('Subscribe for free')
             ->assertDontSee('<script src="https://checkout.razorpay.com', false);
         Http::assertNothingSent();
         $this->postJson($orderUrl, ['amount' => 100])->assertCreated()->assertJsonPath('key', 'rzp_test_Example')
-            ->assertJsonPath('order_id', 'order_Demo1')->assertJsonPath('amount', 49995);
-        Http::assertSent(fn ($request) => $request->url() === 'https://api.razorpay.com/v1/orders' && $request['amount'] === 49995);
+            ->assertJsonPath('order_id', 'order_Demo1')->assertJsonPath('amount', 54995);
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.razorpay.com/v1/orders' && $request['amount'] === 54995);
         $video->update(['monthly_teaching_fee' => '550.00']);
         $proof = [
             'razorpay_order_id' => 'order_Demo1',
@@ -323,20 +321,67 @@ class DemoVideosTest extends TestCase
 
         $this->postJson($verifyUrl, $proof)->assertOk()->assertJsonPath('redirect', $checkout);
         $this->postJson($verifyUrl, $proof)->assertOk();
-        $this->get($checkout)->assertOk()->assertSee('Your free access is active')
-            ->assertSee('₹499.95')->assertSee('₹0.00')
+        $this->get($checkout)->assertOk()->assertSee('Your subscription is active')
+            ->assertSee('₹549.95')->assertDontSee('₹0.00')
             ->assertDontSee('Razorpay Checkout')->assertDontSee('checkout.razorpay.com');
         $this->postJson($orderUrl)->assertConflict();
         $this->assertDatabaseHas('demo_test_checkout_orders', [
-            'razorpay_order_id' => 'order_Demo1', 'razorpay_payment_id' => 'pay_Demo1', 'amount_paise' => 49995,
+            'razorpay_order_id' => 'order_Demo1', 'razorpay_payment_id' => 'pay_Demo1', 'amount_paise' => 54995, 'teacher_fee_paise' => 49995,
         ]);
         $this->assertDatabaseHas('demo_video_subscriptions', [
             'demo_video_id' => $video->id, 'student_id' => $student->id,
-            'listed_price_paise' => 49995, 'charged_paise' => 0,
+            'listed_price_paise' => 54995, 'charged_paise' => 0, 'platform_share_paise' => 10000, 'teacher_net_paise' => 43697,
         ]);
         $this->assertDatabaseCount('demo_video_subscriptions', 1);
         $this->assertDatabaseCount('payments', 0);
         Http::assertSentCount(4);
+    }
+
+    public function test_students_see_the_renewal_reminder_one_week_before_expiry_and_verified_payment_extends_the_term(): void
+    {
+        $this->travelTo(now()->setDate(2027, 1, 23)->startOfDay());
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create(['role' => 'student']);
+        $video = DemoVideo::create([
+            'user_id' => $teacher->id, 'title' => 'Monthly maths', 'file_path' => 'demo-videos/monthly.mp4',
+            'monthly_teaching_fee' => '200.00',
+        ]);
+        $video->forceFill(['review_status' => DemoVideo::APPROVED])->save();
+        Storage::fake('local')->put($video->file_path, 'video fixture');
+        $expiry = now()->addDays(8)->toImmutable();
+        $video->subscribeStudent($student->id, 20000)->forceFill(['expires_at' => $expiry])->save();
+        $checkout = route('student.demo-videos.checkout', $video);
+        $order = route('student.demo-videos.test-order', $video);
+        $verify = route('student.demo-videos.test-verify', $video);
+
+        $this->actingAs($student)->get(route('student.dashboard'))->assertOk()->assertDontSee('Subscription reminders');
+        $this->postJson($order)->assertConflict();
+        $this->travel(1)->day();
+        $this->get(route('student.dashboard'))->assertOk()->assertSee('Subscription reminders')->assertSee($checkout);
+        $this->get($checkout)->assertOk()->assertSee('Renew subscription');
+
+        $secret = 'renewal-test-secret';
+        config(['services.razorpay.demo_test_key' => 'rzp_test_Example', 'services.razorpay.demo_test_secret' => $secret]);
+        Http::fake([
+            'api.razorpay.com/v1/orders' => Http::response(['id' => 'order_Renew1', 'amount' => 22000, 'currency' => 'INR']),
+            'api.razorpay.com/v1/payments/pay_Renew1' => Http::response([
+                'id' => 'pay_Renew1', 'order_id' => 'order_Renew1', 'amount' => 22000, 'currency' => 'INR', 'status' => 'captured',
+            ]),
+        ]);
+        $this->postJson($order)->assertCreated();
+        $proof = [
+            'razorpay_order_id' => 'order_Renew1', 'razorpay_payment_id' => 'pay_Renew1',
+            'razorpay_signature' => hash_hmac('sha256', 'order_Renew1|pay_Renew1', $secret),
+        ];
+        $this->postJson($verify, $proof)->assertOk();
+        $this->postJson($verify, $proof)->assertOk();
+        $newExpiry = $expiry->addMonthNoOverflow();
+        $this->assertTrue($newExpiry->eq($video->subscriptions()->sole()->expires_at));
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee('Subscription reminders');
+
+        $this->travelTo($newExpiry);
+        $this->get($checkout)->assertOk()->assertSee('Reactivate subscription')->assertDontSee('Your subscription is active');
+        $this->assertFalse($video->subscriptions()->active()->exists());
     }
 
     public function test_student_catalog_filters_approved_demos_by_class_search_and_subscription(): void
@@ -368,15 +413,15 @@ class DemoVideosTest extends TestCase
         ]);
 
         $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()
-            ->assertSee('Filter by class')->assertSee('Search demos')->assertSee('₹0 to join')
-            ->assertSee('Listed fee ₹500.00/month')->assertSee($fractions->title)->assertSee($geometry->title)
+            ->assertSee('Filter by class')->assertSee('Search demos')->assertSee('Demo preview')
+            ->assertSee('₹550.00/month')->assertSee($fractions->title)->assertSee($geometry->title)
             ->assertDontSee('Pending lesson');
         $this->get(route('student.demo-videos.index', ['class_id' => $classSix->id, 'q' => 'riya']))
             ->assertOk()->assertSee($geometry->title)->assertDontSee($fractions->title);
         $this->get(route('student.demo-videos.index', ['class_id' => $classFive->id, 'q' => 'EQUIVALENT']))
             ->assertOk()->assertSee($fractions->title)->assertDontSee($geometry->title);
         $this->get(route('student.demo-videos.index', ['filter' => 'subscribed', 'q' => 'mathematics']))
-            ->assertOk()->assertSee($fractions->title)->assertSee('Free access active')
+            ->assertOk()->assertSee($fractions->title)->assertSee('Subscription active')
             ->assertDontSee($geometry->title)->assertDontSee(route('student.demo-videos.checkout', $fractions));
         $this->get(route('student.demo-videos.index', ['q' => '%']))
             ->assertOk()->assertSee('No demos match your filters.');
@@ -565,7 +610,7 @@ class DemoVideosTest extends TestCase
         $this->assertSame(DemoVideo::APPROVED, $premium->refresh()->review_status);
 
         $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()
-            ->assertSee($premium->title)->assertSee('Listed fee ₹1,200.00/month')->assertSee('Subscribe')
+            ->assertSee($premium->title)->assertSee('₹1,320.00/month')->assertSee('Subscribe')
             ->assertSee(route('student.demo-videos.checkout', $premium));
     }
 

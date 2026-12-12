@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\DemoVideo;
+use App\Models\User;
+use App\Services\MarketplaceEarnings;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,20 +22,23 @@ class DemoTestCheckoutController extends Controller
         $user = $request->user();
         $video = $demoVideo->load('uploader:id,name', 'classSubject.academicClass.board', 'classSubject.subject', 'additionalClassSubjects.academicClass');
         $subscription = $video->subscriptions()->where('student_id', $user->id)->first();
-        $isSubscribed = $subscription !== null;
-        $listedPrice = $isSubscribed ? $subscription->listed_price_paise : $video->listedPriceInPaise();
+        $isSubscribed = $subscription !== null && ($subscription->expires_at === null || $subscription->expires_at->isFuture());
+        $canCheckout = $subscription === null || $subscription->canRenew();
+        $listedPrice = $canCheckout ? $video->studentPriceInPaise() : $subscription->listed_price_paise;
         $hasPayablePrice = ($listedPrice ?? 0) >= self::MINIMUM_ORDER_PAISE;
         $checkoutAvailable = $hasPayablePrice && $this->hasTestCredentials();
 
-        return view('demo-videos.checkout', compact('user', 'video', 'isSubscribed', 'listedPrice', 'subscription', 'checkoutAvailable', 'hasPayablePrice'));
+        return view('demo-videos.checkout', compact('user', 'video', 'isSubscribed', 'canCheckout', 'listedPrice', 'subscription', 'checkoutAvailable', 'hasPayablePrice'));
     }
 
     public function order(Request $request, DemoVideo $demoVideo)
     {
         abort_unless($demoVideo->review_status === DemoVideo::APPROVED && $demoVideo->hasMedia(), 404);
-        abort_if($demoVideo->subscriptions()->where('student_id', $request->user()->id)->exists(),
-            409, 'Your free access is already active.');
-        $amount = $demoVideo->listedPriceInPaise() ?? 0;
+        $subscription = $demoVideo->subscriptions()->where('student_id', $request->user()->id)->first();
+        abort_if($subscription && !$subscription->canRenew(),
+            409, 'Your subscription is already active.');
+        $teacherFee = $demoVideo->listedPriceInPaise() ?? 0;
+        $amount = MarketplaceEarnings::studentTotal($teacherFee);
         abort_if($amount < self::MINIMUM_ORDER_PAISE, 422, 'Razorpay Checkout needs a listed price of at least ₹1.00.');
 
         $order = $this->send('POST', 'orders', [
@@ -51,6 +56,7 @@ class DemoTestCheckoutController extends Controller
             'student_id' => $request->user()->id,
             'razorpay_order_id' => $order['id'],
             'amount_paise' => $amount,
+            'teacher_fee_paise' => $teacherFee,
             'created_at' => now(),
         ]);
 
@@ -102,13 +108,15 @@ class DemoTestCheckoutController extends Controller
                 $current = (clone $orders)->lockForUpdate()->first();
                 abort_unless($current && ($current->razorpay_payment_id === null || $current->razorpay_payment_id === $paymentId), 409);
                 if ($current->razorpay_payment_id === null) {
-                    $demoVideo->subscribeStudent($studentId, (int) $order->amount_paise);
+                    User::query()->lockForUpdate()->findOrFail($studentId);
+                    $demoVideo->applyVerifiedSubscriptionPeriod($studentId, (int) $order->amount_paise,
+                        $order->teacher_fee_paise === null ? null : (int) $order->teacher_fee_paise);
                     $orders->update(['razorpay_payment_id' => $paymentId, 'verified_at' => now()]);
                 }
-            });
+            }, attempts: 3);
         }
 
-        $request->session()->flash('success', 'Your subscription is active. ₹0.00 charged.');
+        $request->session()->flash('success', 'Your subscription is active.');
 
         return response()->json(['redirect' => route('student.demo-videos.checkout', $demoVideo)]);
     }

@@ -64,9 +64,9 @@ class NoteController extends Controller
                 ->limit(3)
                 ->get();
             if ($data['hasApprovedTeachingDemo']) {
-                $data['subscriptions'] = DemoVideoSubscription::whereHas('demoVideo', fn ($query) => $query
+                $data['subscriptions'] = DemoVideoSubscription::active()->whereHas('demoVideo', fn ($query) => $query
                     ->approvedWithFee()->where('user_id', $user->id))
-                    ->with('demoVideo:id,title', 'student:id,name')
+                    ->with('demoVideo:id,title', 'student:id,name,email')
                     ->latest('id')
                     ->simplePaginate(15, ['*'], 'subscriptions_page')
                     ->appends($request->only('q', 'page'))

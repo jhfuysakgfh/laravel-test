@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ]);
 })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['account_holder', 'account_number', 'account_number_confirmation', 'ifsc']);
         $exceptions->render(function (PostTooLargeException $e, \Illuminate\Http\Request $request) {
             if ($request->isMethod('POST') && $request->is('teacher/demo-videos') && !$request->expectsJson()) {
                 return response()->view('demo-videos.upload-too-large', [], 413);

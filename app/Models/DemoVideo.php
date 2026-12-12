@@ -89,7 +89,7 @@ class DemoVideo extends Model
 
     public function scopeWithSubscriptionStatus(Builder $query, int $studentId): Builder
     {
-        return $query->withExists(['subscriptions as is_subscribed' => fn ($subscriptions) => $subscriptions->where('student_id', $studentId)]);
+        return $query->withExists(['subscriptions as is_subscribed' => fn ($subscriptions) => $subscriptions->active()->where('student_id', $studentId)]);
     }
 
     public function subscriptions(): HasMany
@@ -115,18 +115,47 @@ class DemoVideo extends Model
             : (int) str_replace('.', '', $this->monthly_teaching_fee);
     }
 
+    public function studentPriceInPaise(): ?int
+    {
+        $teacherFee = $this->listedPriceInPaise();
+
+        return $teacherFee === null ? null : MarketplaceEarnings::studentTotal($teacherFee);
+    }
+
     public function subscribeStudent(int $studentId, ?int $listedPrice): DemoVideoSubscription
     {
-        $platformShare = MarketplaceEarnings::commission($listedPrice ?? 0);
+        return $this->subscriptions()->firstOrCreate(['student_id' => $studentId], $this->subscriptionAmounts($listedPrice));
+    }
+
+    public function applyVerifiedSubscriptionPeriod(int $studentId, int $listedPrice, ?int $teacherFee): void
+    {
+        $subscription = $this->subscriptions()->firstOrNew(['student_id' => $studentId]);
+        $amounts = $this->subscriptionAmounts($listedPrice, $teacherFee);
+        $now = now()->toImmutable();
+        $renewFrom = $subscription->expires_at?->gt($now) ? $subscription->expires_at : $now;
+
+        $subscription->forceFill([
+            'listed_price_paise' => $listedPrice,
+            'charged_paise' => $subscription->charged_paise ?? 0,
+            'platform_share_paise' => (int) $subscription->platform_share_paise + $amounts['platform_share_paise'],
+            'teacher_net_paise' => (int) $subscription->teacher_net_paise + $amounts['teacher_net_paise'],
+            'expires_at' => $renewFrom->addMonthNoOverflow(),
+        ])->save();
+    }
+
+    private function subscriptionAmounts(?int $listedPrice, ?int $teacherFee = null): array
+    {
+        // Older orders used a 20% deduction from the recorded total and have no teacher-fee snapshot.
+        $platformShare = $teacherFee === null ? intdiv(($listedPrice ?? 0) + 2, 5) : 2 * ($listedPrice - $teacherFee);
         $fees = MarketplaceEarnings::estimateFees($listedPrice ?? 0, MarketplaceEarnings::settings());
 
-        return $this->subscriptions()->firstOrCreate(['student_id' => $studentId], [
+        return [
             'listed_price_paise' => $listedPrice,
             'charged_paise' => 0,
             'platform_share_paise' => $platformShare,
             'teacher_net_paise' => ($listedPrice ?? 0) - $platformShare
                 - $fees['gateway_fee_paise'] - $fees['gateway_gst_paise'] - $fees['other_fee_paise'],
-        ]);
+        ];
     }
 
     public function classSubject(): BelongsTo

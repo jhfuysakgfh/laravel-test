@@ -9,6 +9,7 @@
             <p>Upload and manage PDF notes and demo videos for students.</p>
             <div class="teacher-actions">
                 <a class="teacher-primary-action" href="#note-title">Upload a note</a>
+                <a class="teacher-secondary-action" href="{{ route('teacher.syllabi.index') }}">View student syllabus requests</a>
                 @isset($recentDemoVideos)
                     <a class="teacher-secondary-action" href="#video-title">Upload a demo video</a>
                     @if($hasApprovedTeachingDemo)
@@ -88,6 +89,9 @@
                 <div class="note">
                     <div>
                         <strong>{{ $subscription->student?->name ?? 'Former student' }}</strong>
+                        @if($subscription->student?->email)
+                            <small class="subscriber-email">{{ $subscription->student->email }}</small>
+                        @endif
                         <small>{{ $subscription->demoVideo?->title }}</small>
                     </div>
                     <time datetime="{{ $subscription->created_at->toDateString() }}">{{ $subscription->created_at->format('d M Y') }}</time>

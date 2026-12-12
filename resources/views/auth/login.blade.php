@@ -40,6 +40,8 @@
         <button type="submit" class="desk-button auth-submit">Sign in</button>
     </form>
 
+    <p class="auth-footer"><a href="{{ route('password.request', ['role' => $role]) }}">Forgot your password?</a></p>
+
     @if ($role !== 'admin')
         <p class="auth-footer">New to the portal? <a href="{{ route('register', ['role' => $role]) }}">Create a {{ $role }} account</a></p>
     @endif

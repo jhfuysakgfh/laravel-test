@@ -11,7 +11,7 @@
         <header class="demo-catalog-header">
             <div>
                 <h1>Demo videos</h1>
-                <p>Explore classes and watch a lesson before joining for free.</p>
+                <p>Explore classes and watch a demo before subscribing.</p>
             </div>
             <nav class="demo-catalog-tabs" aria-label="Demo video collections">
                 <a href="{{ route('student.demo-videos.index', \Illuminate\Support\Arr::except($filters, ['filter'])) }}"

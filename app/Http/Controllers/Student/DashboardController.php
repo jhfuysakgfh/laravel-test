@@ -6,10 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicClass;
 use App\Models\ClassChat;
 use App\Models\DemoVideo;
+use App\Models\DemoVideoSubscription;
 use App\Models\LiveClass;
 use App\Models\Note;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -67,6 +70,21 @@ class DashboardController extends Controller
             ->collect();
 
         $now = now();
+        $demoRenewals = DemoVideoSubscription::where('student_id', $user->id)
+            ->where('expires_at', '<=', $now->copy()->addWeek())
+            ->whereHas('demoVideo', fn ($demos) => $demos->approved())
+            ->with('demoVideo')->latest('expires_at')->get()
+            ->filter(fn ($renewal) => $renewal->demoVideo?->hasMedia());
+        $batchRenewals = DB::table('batch_subscriptions as subscriptions')
+            ->join('course_batches as batches', 'batches.id', '=', 'subscriptions.batch_id')
+            ->join('marketplace_courses as courses', 'courses.id', '=', 'batches.course_id')
+            ->where('subscriptions.student_id', $user->id)->where('courses.status', 'approved')
+            ->where('batches.ends_on', '>=', now('Asia/Kolkata')->toDateString())
+            ->where('subscriptions.expires_at', '<=', $now->copy()->addWeek())
+            ->select('subscriptions.batch_id', 'subscriptions.expires_at', 'batches.ends_on', 'courses.id as course_id', 'courses.title')
+            ->latest('subscriptions.expires_at')->get()
+            ->filter(fn ($batch) => Carbon::parse($batch->expires_at)
+                ->lt(Carbon::parse($batch->ends_on, 'Asia/Kolkata')->addDay()));
         $sessions = LiveClass::invitedStudent($user->id)
             ->with('teacher:id,name', 'classSubject.academicClass', 'classSubject.subject')
             ->scheduled($now)
@@ -82,6 +100,6 @@ class DashboardController extends Controller
         $chatGroups = ClassChat::accessibleGroups($user)->orderBy('grade_number')->orderBy('class_id')
             ->orderBy('teacher_id')->limit(5)->get();
 
-        return view('student.dashboard', compact('classes', 'selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user', 'videos', 'sessions', 'liveClassUpdates', 'now', 'chatGroups'));
+        return view('student.dashboard', compact('classes', 'selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user', 'videos', 'sessions', 'liveClassUpdates', 'now', 'chatGroups', 'demoRenewals', 'batchRenewals'));
     }
 }

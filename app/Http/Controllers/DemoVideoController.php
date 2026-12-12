@@ -108,6 +108,7 @@ class DemoVideoController extends Controller
             'topic' => ['required', 'string', 'max:150'],
             'monthly_teaching_fee' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'video' => ['required', 'extensions:mp4', File::types(['mp4'])->max($maxUploadBytes / 1024)],
+            'syllabus' => ['nullable', File::types(['pdf'])->max('10mb')],
         ], [
             'video.max' => 'Choose an MP4 no larger than 1 GB.',
             'video.uploaded' => 'The server could not receive the video. Try a smaller MP4.',
@@ -136,11 +137,16 @@ class DemoVideoController extends Controller
         $directory = 'demo-videos';
         $filename = Str::uuid().'.mp4';
         $path = $directory.'/'.$filename;
+        $syllabusPath = null;
 
         try {
             abort_unless($disk->makeDirectory($directory), 500, 'Unable to prepare demo video storage.');
             $data['video']->move($disk->path($directory), $filename);
             abort_unless($disk->setVisibility($path, 'private'), 500, 'Unable to store the demo video privately.');
+            if (isset($data['syllabus'])) {
+                $syllabusPath = $data['syllabus']->store('demo-syllabi', ['disk' => 'local', 'visibility' => 'private']);
+                abort_if($syllabusPath === false, 500, 'Unable to save the syllabus.');
+            }
 
             $video = new DemoVideo([
                 'user_id' => $request->user()->id,
@@ -151,6 +157,7 @@ class DemoVideoController extends Controller
                 'file_path' => $path,
             ]);
             $automaticReview = $video->qualifiesForAutomaticReview();
+            $video->syllabus_path = $syllabusPath;
             $video->review_status = $automaticReview ? DemoVideo::PENDING : DemoVideo::MANUAL_REVIEW;
             DB::transaction(function () use ($video, $additionalOfferings) {
                 $video->save();
@@ -158,6 +165,9 @@ class DemoVideoController extends Controller
             });
         } catch (Throwable $exception) {
             $disk->delete($path);
+            if (is_string($syllabusPath)) {
+                $disk->delete($syllabusPath);
+            }
             throw $exception;
         }
 
@@ -265,28 +275,10 @@ class DemoVideoController extends Controller
         ], public: false);
     }
 
-    public function subscribe(Request $request, DemoVideo $demoVideo)
+    public function subscribe(DemoVideo $demoVideo)
     {
         abort_unless($demoVideo->review_status === DemoVideo::APPROVED && $demoVideo->hasMedia(), 404);
 
-        $price = $demoVideo->listedPriceInPaise();
-        $studentId = $request->user()->id;
-        if ($request->has('listed_price_paise')
-            && $request->input('listed_price_paise') !== ($price === null ? 'unset' : (string) $price)
-            && ! $demoVideo->subscriptions()->where('student_id', $studentId)->exists()) {
-            return redirect()->route('student.demo-videos.checkout', $demoVideo)
-                ->withErrors(['listed_price_paise' => 'The listed price changed. Review the updated price before subscribing.']);
-        }
-        $subscription = $demoVideo->subscribeStudent($studentId, $price);
-
-        $destination = match ($request->query('return_to')) {
-            'checkout' => redirect()->route('student.demo-videos.checkout', $demoVideo),
-            'subscriptions' => redirect()->route('student.demo-videos.index', ['filter' => 'subscribed']),
-            default => back(),
-        };
-
-        return $destination->with('success', $subscription->wasRecentlyCreated
-            ? 'You subscribed for free.'
-            : 'You are already subscribed.');
+        return redirect()->route('student.demo-videos.checkout', $demoVideo);
     }
 }

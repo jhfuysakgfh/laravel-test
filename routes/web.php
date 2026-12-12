@@ -3,6 +3,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\AccountDirectoryController;
 use App\Http\Controllers\Admin\StudentCurriculumRequestController as AdminStudentCurriculumRequestController;
 use App\Http\Controllers\Admin\TeachingActivityController;
 use App\Http\Controllers\DemoVideoController;
@@ -11,23 +12,36 @@ use App\Http\Controllers\ClassChatController;
 use App\Http\Controllers\DemoVideoUploadController;
 use App\Http\Controllers\EarningsController;
 use App\Http\Controllers\LiveClassController;
+use App\Http\Controllers\LiveClassContactAlertController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\PortalLoginController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\Student\CurriculumRequestController;
 use App\Http\Controllers\Student\DashboardController;
 use App\Http\Controllers\Student\SubjectController;
 use App\Http\Controllers\Student\LessonController;
+use App\Http\Controllers\SyllabusController;
+use App\Http\Controllers\TeacherPayoutController;
 use App\Http\Middleware\TeacherMiddleware;
 
 require __DIR__.'/marketplace.php';
 
+foreach (['admin' => 'admin', 'teacher' => TeacherMiddleware::class] as $role => $middleware) {
+    Route::get($role.'/live-class-contact-alerts', [LiveClassContactAlertController::class, 'index'])
+        ->middleware($middleware)->name($role.'.live-class-contact-alerts');
+}
+
 foreach (['student' => 'student', 'teacher' => TeacherMiddleware::class] as $role => $middleware) {
+    Route::prefix($role)->name($role.'.')->middleware($middleware)->group(function () {
+        Route::get('/syllabus-requests', [SyllabusController::class, 'requests'])->name('syllabi.index');
+        Route::get('/syllabus-requests/{syllabus}', [SyllabusController::class, 'downloadRequest'])->whereNumber('syllabus')->name('syllabi.download');
+        Route::get('/demo-videos/{demoVideo}/syllabus', [SyllabusController::class, 'downloadDemo'])->name('demo-videos.syllabus');
+    });
+
     Route::prefix($role.'/class-chats')->name($role.'.class-chats.')->middleware($middleware)
         ->controller(ClassChatController::class)->group(function () {
             Route::get('/', 'index')->name('index');
-            Route::get('/images/{message}', 'image')->whereNumber('message')->name('image');
-            Route::get('/documents/{message}', 'document')->whereNumber('message')->name('document');
             Route::get('/{teacher}/{class}', 'show')->whereNumber(['teacher', 'class'])->name('show');
             Route::get('/{teacher}/{class}/updates', 'updates')->whereNumber(['teacher', 'class'])->name('updates');
             Route::post('/{teacher}/{class}/messages', 'store')->whereNumber(['teacher', 'class'])
@@ -49,6 +63,13 @@ foreach (['student', 'teacher', 'admin'] as $role) {
 }
 
 Route::middleware('guest')->group(function () {
+    Route::get('/forgot-password', [PasswordRecoveryController::class, 'requestForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendLink'])
+        ->middleware('throttle:5,1,password-request')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordRecoveryController::class, 'resetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])
+        ->middleware('throttle:10,1,password-reset')->name('password.update');
+
     Route::get('/register', [RegistrationController::class, 'create'])->name('register');
     Route::post('/register', [RegistrationController::class, 'store'])
         ->middleware('throttle:5,1')->name('register.submit');
@@ -67,8 +88,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('admin')->group(function () {
         Route::post('/logout', [PortalLoginController::class, 'logout'])->defaults('role', 'admin')->name('logout');
         Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+        Route::get('/teachers', AccountDirectoryController::class)->defaults('role', 'teacher')->name('teachers.index');
+        Route::get('/students', AccountDirectoryController::class)->defaults('role', 'student')->name('students.index');
         Route::get('/earnings', [EarningsController::class, 'index'])->name('earnings.index');
         Route::patch('/earnings/fees', [EarningsController::class, 'updateFees'])->name('earnings.fees');
+        Route::get('/payouts', [TeacherPayoutController::class, 'admin'])->name('payouts.index');
+        Route::post('/payouts', [TeacherPayoutController::class, 'saveStatement'])->name('payouts.store');
+        Route::put('/payouts/{payout}', [TeacherPayoutController::class, 'saveStatement'])->whereNumber('payout')->name('payouts.edit');
+        Route::patch('/payouts/{payout}', [TeacherPayoutController::class, 'updateStatement'])->whereNumber('payout')->name('payouts.update');
+        Route::post('/payout-accounts/{teacher}/details', [TeacherPayoutController::class, 'revealAccount'])->whereNumber('teacher')
+            ->middleware('throttle:8,1,payout-account-details')->name('payout-accounts.details');
+        Route::patch('/payout-accounts/{teacher}', [TeacherPayoutController::class, 'reviewAccount'])->whereNumber('teacher')->name('payout-accounts.review');
         Route::get('/student-curriculum-requests', [AdminStudentCurriculumRequestController::class, 'index'])->name('student-curriculum-requests.index');
         Route::patch('/student-curriculum-requests/{curriculumRequest}', [AdminStudentCurriculumRequestController::class, 'update'])->name('student-curriculum-requests.update');
         Route::get('/demo-videos', [TeachingActivityController::class, 'demoVideos'])->name('demo-videos.index');
@@ -92,6 +122,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 Route::prefix('student')->name('student.')->group(function () {
 
     Route::middleware('student')->group(function () {
+        Route::post('/syllabus-requests', [SyllabusController::class, 'storeRequest'])
+            ->middleware('throttle:5,1,syllabus-request')->name('syllabi.store');
         Route::get('/curriculum-requests', [CurriculumRequestController::class, 'index'])->name('curriculum-requests.index');
         Route::post('/curriculum-requests', [CurriculumRequestController::class, 'store'])
             ->middleware('throttle:8,1,student-curriculum-requests')->name('curriculum-requests.store');
@@ -123,7 +155,13 @@ Route::prefix('student')->name('student.')->group(function () {
 
 Route::prefix('teacher')->name('teacher.')->group(function () {
     Route::middleware(TeacherMiddleware::class)->group(function () {
+        Route::put('/demo-videos/{demoVideo}/syllabus', [SyllabusController::class, 'storeDemo'])
+            ->middleware('throttle:10,1,demo-syllabus')->name('demo-videos.syllabus.store');
+        Route::delete('/demo-videos/{demoVideo}/syllabus', [SyllabusController::class, 'removeDemo'])->name('demo-videos.syllabus.remove');
         Route::get('/earnings', [EarningsController::class, 'index'])->name('earnings.index');
+        Route::get('/payouts', [TeacherPayoutController::class, 'teacher'])->name('payouts.index');
+        Route::put('/payout-account', [TeacherPayoutController::class, 'saveAccount'])
+            ->middleware('throttle:8,1,payout-account-save')->name('payout-accounts.save');
         Route::get('/live-classes', [LiveClassController::class, 'index'])->name('live-classes.index');
         Route::post('/live-classes', [LiveClassController::class, 'store'])->name('live-classes.store');
         Route::get('/live-classes/{liveClass}/join', [LiveClassController::class, 'join'])->name('live-classes.join');

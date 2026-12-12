@@ -8,10 +8,11 @@
         <section class="workspace-card demo-checkout-video" aria-labelledby="video-{{ $video->id }}">
             <h1 id="video-{{ $video->id }}">{{ $video->title }}</h1>
             @include('demo-videos.player')
+            @include('demo-videos.syllabus')
         </section>
 
         <section class="workspace-card" aria-labelledby="demo-checkout-heading">
-            <h2 id="demo-checkout-heading">{{ $isSubscribed ? 'Your free access is active' : 'Subscription summary' }}</h2>
+            <h2 id="demo-checkout-heading">{{ $isSubscribed ? 'Your subscription is active' : 'Subscription summary' }}</h2>
             <dl class="demo-checkout-details">
                 <dt>Teacher</dt>
                 <dd>{{ $video->uploader?->name ?? 'Learning Portal' }}</dd>
@@ -25,13 +26,23 @@
                     <dt>Topic</dt>
                     <dd>{{ $video->topic }}</dd>
                 @endif
-                <dt>Listed monthly price per student</dt>
-                <dd><strong>{{ $listedPrice !== null ? '₹'.number_format($listedPrice / 100, 2) : ($isSubscribed ? 'Unavailable' : 'Not set') }}</strong></dd>
+                @if($canCheckout && $listedPrice !== null)
+                    <dt>Teaching fee</dt><dd>₹{{ number_format($video->listedPriceInPaise() / 100, 2) }}</dd>
+                    <dt>Platform fee (10%)</dt><dd>₹{{ number_format(($listedPrice - $video->listedPriceInPaise()) / 100, 2) }}</dd>
+                @endif
             </dl>
-            <div class="demo-checkout-total">
-                <span>{{ $isSubscribed ? 'Amount paid' : 'Amount charged today' }}</span>
-                <strong>₹{{ number_format(($subscription?->charged_paise ?? 0) / 100, 2) }}</strong>
-            </div>
+            @if($listedPrice !== null)
+                <div class="demo-checkout-total">
+                    <span>{{ $canCheckout ? 'Monthly total' : 'Monthly fee' }}</span>
+                    <strong>₹{{ number_format($listedPrice / 100, 2) }}</strong>
+                </div>
+            @endif
+            @if($isSubscribed && $subscription->charged_paise > 0)
+                <p>Amount paid ₹{{ number_format($subscription->charged_paise / 100, 2) }}</p>
+            @endif
+            @if($subscription?->expires_at)
+                <p>{{ $isSubscribed ? 'Access ends' : 'Access ended' }} {{ $subscription->expires_at->timezone('Asia/Kolkata')->format('d M Y, g:i A') }} IST.</p>
+            @endif
             <div class="demo-checkout-actions">
                 @if($isSubscribed)
                     @include('demo-videos.class-chat-links', ['checkout' => true])
@@ -42,15 +53,16 @@
                 @endif
             </div>
 
-            @unless($isSubscribed)
-                <section class="demo-test-checkout" id="razorpay-test" aria-labelledby="razorpay-test-heading">
-                    <h3 id="razorpay-test-heading">Razorpay Checkout</h3>
+            @if($canCheckout)
+                <section class="demo-payment-checkout" aria-labelledby="razorpay-checkout-heading">
+                    <h3 id="razorpay-checkout-heading">{{ $subscription ? ($isSubscribed ? 'Renew subscription' : 'Reactivate subscription') : 'Payment' }}</h3>
                     @if($checkoutAvailable)
-                        <form id="demo-razorpay-test-form" method="POST" action="{{ route('student.demo-videos.test-order', $video) }}"
+                        <form id="demo-razorpay-checkout-form" method="POST" action="{{ route('student.demo-videos.test-order', $video) }}"
                               data-verify-url="{{ route('student.demo-videos.test-verify', $video) }}"
                               data-script-url="https://checkout.razorpay.com/v1/checkout.js">
                             @csrf
-                            <button type="submit" class="workspace-button">Continue to Razorpay Checkout</button>
+                            <p id="razorpay-payment-mode" class="field-help">Checkout preview. No money will be charged.</p>
+                            <button type="submit" class="workspace-button" aria-describedby="razorpay-payment-mode">Continue to Razorpay Checkout</button>
                             <p id="demo-razorpay-status" class="field-help" role="status" hidden></p>
                         </form>
                         <noscript><p>Enable JavaScript to open Razorpay Checkout.</p></noscript>
@@ -61,14 +73,9 @@
                         <p class="field-help">{{ $hasPayablePrice
                             ? 'Razorpay Checkout is currently unavailable.'
                             : 'Razorpay Checkout needs a listed price of at least ₹1.00.' }}</p>
-                        <form method="POST" action="{{ route('student.demo-videos.subscribe', [$video, 'return_to' => 'checkout']) }}">
-                            @csrf
-                            <input type="hidden" name="listed_price_paise" value="{{ $listedPrice ?? 'unset' }}">
-                            <button type="submit" class="workspace-button">Subscribe for free</button>
-                        </form>
                     @endif
                 </section>
-            @endunless
+            @endif
         </section>
     </div>
 @endsection

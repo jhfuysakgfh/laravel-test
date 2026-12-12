@@ -8,12 +8,17 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\RazorpayWebhookController;
+use App\Http\Controllers\LiveClassContactAlertController;
 
 use App\Http\Controllers\Api\ChapterController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\LessonContentController;
 
 use Illuminate\Support\Facades\Route;
+
+Route::post('/class-moderation/{provider}/{liveClass}/captions', [LiveClassContactAlertController::class, 'ingest'])
+    ->whereIn('provider', ['zoom', 'google-meet', 'teams'])->whereNumber('liveClass')
+    ->middleware('throttle:300,1,class-moderation');
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -84,8 +89,8 @@ if (config('services.razorpay.enabled')) {
     Route::post('/razorpay/webhook', [RazorpayWebhookController::class, 'handle']);
 }
         // Public authentication routes
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:api-register');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:api-login');
 
 // Protected authentication routes
 Route::middleware('auth:sanctum')->group(function () {

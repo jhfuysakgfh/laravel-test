@@ -30,6 +30,7 @@ class ClassChat extends Model
             ->join('tbl_classes as classes', 'classes.id', '=', 'offerings.class_id')
             ->leftJoin('boards', 'boards.id', '=', 'classes.board_id')
             ->where('videos.review_status', DemoVideo::APPROVED)
+            ->where(fn (Builder $period) => $period->whereNull('subscriptions.expires_at')->orWhere('subscriptions.expires_at', '>', now()))
             ->where('teachers.role', 'teacher')
             ->where('students.role', 'student')
             ->when($user->role === 'teacher', fn (Builder $query) => $query->where('teachers.id', $user->id),

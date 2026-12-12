@@ -44,17 +44,6 @@
                             @foreach($messages as $message)
                                 <article class="class-chat-message @if($message['mine']) class-chat-message-own @endif">
                                     <strong>{{ $message['mine'] ? 'You' : $message['author'] }}{{ $message['isTeacher'] ? ' · Teacher' : '' }}</strong>
-                                    @if($message['image'])
-                                        <a class="class-chat-image" href="{{ $message['image'] }}" target="_blank" rel="noopener">
-                                            <img src="{{ $message['image'] }}" alt="Image attached to this message" loading="lazy">
-                                        </a>
-                                    @endif
-                                    @if($message['document'])
-                                        <a class="class-chat-document" href="{{ $message['document']['url'] }}">
-                                            <span aria-hidden="true">↓</span>
-                                            <span>{{ $message['document']['name'] }}<small>Download document</small></span>
-                                        </a>
-                                    @endif
                                     @if($message['body'] !== '')
                                         <p>{{ $message['body'] }}</p>
                                     @endif
@@ -67,35 +56,13 @@
                         @endif
                     </div>
 
-                    <form id="class-chat-compose" method="POST" enctype="multipart/form-data"
+                    <form id="class-chat-compose" method="POST"
                           action="{{ route($user->role.'.class-chats.store', [$group->teacher_id, $group->class_id]) }}">
                         @csrf
                         <label for="class-chat-message">{{ $user->role === 'teacher' ? 'Reply to the class' : 'Ask a question' }}</label>
-                        <div class="class-chat-file-preview" id="class-chat-file-preview" hidden>
-                            <span id="class-chat-file-name"></span>
-                            <button type="button" id="class-chat-remove-file" aria-label="Remove attachment">Remove</button>
-                        </div>
+                        <p id="class-chat-policy">Keep contact details and external links out of class chat. Attachments are disabled.</p>
                         <div class="class-chat-compose-row">
-                            <details class="class-chat-attachments" id="class-chat-attachments">
-                                <summary aria-label="Attach file" title="Attach file">
-                                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M20.8 11.2 11 21a5 5 0 0 1-7-7L14.4 3.6a3.5 3.5 0 0 1 5 5L9 19a2 2 0 0 1-2.8-2.8l9.2-9.2"/>
-                                    </svg>
-                                </summary>
-                                <div class="class-chat-attachment-options">
-                                    <label class="class-chat-attachment-option">
-                                        <strong>Photo</strong>
-                                        <small>JPEG, PNG, WebP · 10 MB</small>
-                                        <input id="class-chat-image" type="file" name="image" accept="image/jpeg,image/png,image/webp">
-                                    </label>
-                                    <label class="class-chat-attachment-option">
-                                        <strong>Document</strong>
-                                        <small>PDF, Word, Excel, PowerPoint, TXT · 20 MB</small>
-                                        <input id="class-chat-document" type="file" name="document" accept=".pdf,.docx,.xlsx,.pptx,.txt">
-                                    </label>
-                                </div>
-                            </details>
-                            <textarea id="class-chat-message" name="message" rows="2" maxlength="2000">{{ old('message') }}</textarea>
+                            <textarea id="class-chat-message" name="message" rows="2" maxlength="2000" aria-describedby="class-chat-policy" required>{{ old('message') }}</textarea>
                             <button type="submit" class="workspace-button">Send</button>
                         </div>
                         <p id="class-chat-status" role="status" hidden></p>

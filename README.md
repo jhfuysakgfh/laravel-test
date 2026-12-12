@@ -49,6 +49,18 @@ Videos remain private pending review. The automated checks cover decodability, b
 
 ## Tests and pilot walkthrough
 
+### Password recovery
+
+Set `APP_URL` to the portal's public HTTPS URL and configure a delivery mailer and sender in deployed environments. Reset links use `APP_URL` and expire after 60 minutes. The local `log` mailer writes email content, including reset links, to the application log for development.
+
+### Contact-sharing controls
+
+Class chat blocks detected contact details and external links. Chat attachments are unavailable, including historical chat attachments. Uploaded files remain on disk.
+
+The live-class alert panels require a provider connector. The portal does not obtain captions from meeting URLs. The endpoint `POST /api/class-moderation/{provider}/{liveClass}/captions` accepts `zoom`, `google-meet`, and `teams` with a separate server-side bearer token for each provider. An authorized connector must verify the meeting and speaker against the scheduled class and send only the teacher's finalized segments with `segment_id`, `teacher_id`, and `text`. Enable only the providers you connect, and notify participants before processing captions.
+
+Run `php artisan migrate` to create the alerts table. The portal stores the alert category, class, provider, and time without storing the caption text in the alerts table. Teacher and admin Live classes pages refresh alerts while open. Alerts are flags for review. This endpoint covers the regular Live classes schedule. Marketplace batch meetings use a separate schedule.
+
 ### Railway media smoke test
 
 Attach a persistent volume to the **Laravel service** at `/app/storage/app/private` so uploads, streaming segments, PDFs, and chat files survive deploys. For a different mount path, set `PRIVATE_STORAGE_PATH` to the mount path for the web process and its queue workers. Do not mount media storage on the MySQL service. Size it for both the original uploads and their generated streaming files.
@@ -59,12 +71,22 @@ In a staging environment with a separate database and volume, upload a real H.26
 
 1. Sign in as admin and open **Marketplace**. Publish a curriculum using the board's source, academic session, class, subject, and syllabus.
 2. Sign in as a teacher and open **Courses**. Submit a course and monthly fee, create a live batch, and add demos or notes. Use **Curriculum requests** if the syllabus is missing.
-3. As admin, approve the course, set its commission, and approve each resource. The default platform share is 20%.
+3. As admin, approve the course and each resource. The platform fee is calculated automatically.
 4. Sign in as a student and open **Courses**. Save academic preferences, play a free approved demo, and start a test subscription for a batch. Check the payment receipt, subscriber notes, and join access when a scheduled session begins.
 
-Teacher and admin dashboards include an **Earnings** page with captured marketplace test transactions and a calculator. New payments use an 80% teacher and 20% platform split before fees. The teacher share absorbs Razorpay fees, GST on those fees, and any configured additional charge. Admins can change the default estimates of 2% gateway fee, 18% GST on that fee, and ₹0 in other charges. Reported gateway fees and GST take precedence over estimates saved at checkout. Free demo subscriptions do not create payment or payout records.
+Teacher and admin dashboards include an **Earnings** page with captured marketplace test transactions and a calculator. Teachub adds 10% of the listed teaching fee to the student’s price and deducts another 10% from the teacher’s share. For a ₹1,000 teaching fee, the student pays ₹1,100, the platform fee totals ₹200, and the teacher’s share before gateway charges is ₹900. The teacher share absorbs Razorpay fees, GST on those fees, and any configured additional charge. Admins can change the default estimates of 2% gateway fee, 18% GST on that fee, and ₹0 in other charges. Reported gateway fees and GST take precedence over estimates saved at checkout.
 
-Students can choose **Subscribe** on an approved demo to review the listed monthly fee and continue to **Razorpay Checkout**. Set `RAZORPAY_DEMO_TEST_KEY_ID` to a Razorpay `rzp_test_` key ID and set `RAZORPAY_DEMO_TEST_KEY_SECRET` to its matching secret in `.env`. The sandbox order uses the listed fee with ₹0 charged in real money. Use `success@razorpay` for a successful UPI test. Free signup is available when test credentials are missing or the listed fee is below ₹1. Verified test payments activate access and record the order price for earnings estimates.
+Students can choose **Subscribe** on an approved demo to review the monthly total and continue to **Razorpay Checkout**. Set `RAZORPAY_DEMO_TEST_KEY_ID` to a Razorpay `rzp_test_` key ID and set `RAZORPAY_DEMO_TEST_KEY_SECRET` to its matching secret in `.env`. A sandbox order includes the student’s platform fee and charges ₹0 in real money. Use `success@razorpay` for a successful UPI test. Checkout requires test credentials and an order total of at least ₹1. Verified test payments activate access and record the order price for earnings estimates.
+
+Students see dashboard reminders starting seven days before expiry, with options to renew or reactivate eligible subscriptions. Verified manual renewals extend an active demo subscription from its existing expiry. The migration gives existing demo subscribers one month from the migration date.
+
+### Teacher payouts
+
+Teachers submit bank details under **Earnings → Payout details and statements**. Account details are encrypted with the Laravel application key and masked on dashboard pages. Preserve the application key with your deployment secrets. Admins can reveal details for verification or while a payout is processing after confirming their password. Account reveals and payout state changes are recorded in the payout audit table.
+
+In **Admin → Monthly payouts**, verify the account against your bank or payout provider. Prepare one statement per teacher and closed billing month using a unique reconciliation reference from your live settlement records. Enter the gross amount, commission, fees, and deductions after checking for prior transfers. Teachub does not import amounts from its sandbox payments or earnings estimates. Approve the statement, select **Start manual transfer**, send the transfer externally, and record its final status and reference after the bank confirms it. A failed transfer can be approved again after the admin confirms that it failed and no payment remains pending.
+
+Teachers can attach an optional syllabus PDF to a demo, and students can download it alongside the approved demo. Students can also upload a syllabus PDF under **Syllabus requests** for all teachers to review. The files are stored privately and downloads require portal access.
 
 With `APP_ENV=local` and `RAZORPAY_ENABLED=false`, checkout simulates capture without credentials or money. For Razorpay Test Mode, set `RAZORPAY_ENABLED=true`, supply test credentials and a webhook secret, and point the provider's `payment.captured` webhook at `/api/razorpay/webhook`. The marketplace uses INR and requires a test key. Each payment snapshots the platform and teacher shares. The earnings ledger records shares of test payments, while teacher settlements and refunds require separate integration.
 

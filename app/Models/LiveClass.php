@@ -51,6 +51,7 @@ class LiveClass extends Model
     public function demoSubscribers(): HasMany
     {
         return $this->hasMany(DemoVideoSubscription::class, 'demo_video_id', 'demo_video_id')
+            ->active()
             ->whereHas('student', fn (Builder $student) => $student->where('role', 'student'));
     }
 

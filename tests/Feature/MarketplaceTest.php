@@ -72,19 +72,25 @@ class MarketplaceTest extends TestCase
         $this->assertSame('paid', $payment->status);
         $this->assertEquals(2000, $payment->commission_bps);
         $this->assertEquals(19980, $payment->commission_paise);
-        $this->assertEquals(79920, $payment->teacher_paise);
-        $this->assertEquals(1998, $payment->gateway_fee_paise);
-        $this->assertEquals(360, $payment->gateway_gst_paise);
-        $this->assertSame(77562, $payment->teacherNetPaise());
+        $this->assertEquals(89910, $payment->teacher_paise);
+        $this->assertEquals(2198, $payment->gateway_fee_paise);
+        $this->assertEquals(396, $payment->gateway_gst_paise);
+        $this->assertSame(87316, $payment->teacherNetPaise());
         $this->assertSame('estimate', $payment->gateway_fee_source);
         $expiry = DB::table('batch_subscriptions')->value('expires_at');
+        $renewalLink = route('student.marketplace.index', ['course_id' => $course->id]).'#batch-'.$batch->id;
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee($renewalLink);
+        $this->travelTo(\Illuminate\Support\Carbon::parse($expiry)->subWeek());
+        $this->get(route('student.dashboard'))->assertOk()->assertSee($renewalLink);
+        $this->travelBack();
+        $this->travelTo(\Illuminate\Support\Carbon::parse($payment->created_at));
         BatchPayments::capture($payment, ['id' => $payment->razorpay_payment_id]);
         $this->assertSame($expiry, DB::table('batch_subscriptions')->value('expires_at'));
 
         $this->get(route('student.marketplace.meeting', $session))->assertRedirect('https://example.com/class');
         $this->get(route('student.marketplace.resource', $resource))->assertOk();
         $this->get(route('student.marketplace.index'))->assertOk()->assertSee('Morning batch');
-        $this->get(route('student.marketplace.receipt', $payment->id))->assertOk()->assertSee('999.00');
+        $this->get(route('student.marketplace.receipt', $payment->id))->assertOk()->assertSee('1,098.90');
         $this->post(route('student.marketplace.request-refund', $payment->id), ['reason' => 'Test refund'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($admin)->post(route('admin.marketplace.review-refund', $payment->id), [
@@ -93,15 +99,17 @@ class MarketplaceTest extends TestCase
         $this->assertDatabaseHas('marketplace_refund_requests', ['payment_id' => $payment->id, 'status' => 'eligible']);
         $this->get(route('admin.marketplace.index'))->assertOk()->assertSee('Captured test payments');
         $this->get(route('admin.earnings.index'))->assertOk()
-            ->assertSee('Save fee estimates')->assertSee('₹775.62')->assertSee('₹388.20');
+            ->assertSee('Save fee estimates')->assertSee('₹873.16')->assertSee('₹437.02');
         $settings = ['gateway_percent' => '2.50', 'gst_percent' => '18', 'other_fee' => '5.00'];
         $this->patch(route('admin.earnings.fees'), $settings)->assertRedirect(route('admin.earnings.index'));
         $this->assertEquals(0, $payment->fresh()->other_fee_paise);
         $this->actingAs($teacher)->get(route('teacher.marketplace.index'))->assertOk()->assertSee('Captured test payments');
         $this->get(route('teacher.earnings.index'))->assertOk()
-            ->assertSee('Live mathematics')->assertSee('₹775.62')->assertSee('₹380.25')
+            ->assertSee('Live mathematics')->assertSee('₹873.16')->assertSee('₹428.77')
             ->assertDontSee('Save fee estimates');
         $this->get(route('teacher.earnings.index', ['amount' => 0]))->assertOk()->assertDontSee('Total charged to students');
+        $this->get(route('teacher.earnings.index', ['amount' => '1000.00']))->assertOk()
+            ->assertSee('₹100.00')->assertSee('₹200.00')->assertSee('₹900.00')->assertSee('₹1,100.00');
         $this->patch(route('admin.earnings.fees'), $settings)->assertForbidden();
         $otherTeacher = User::factory()->create(['role' => 'teacher']);
         $this->actingAs($otherTeacher)->get(route('teacher.earnings.index'))->assertOk()->assertDontSee('Live mathematics');
@@ -114,10 +122,10 @@ class MarketplaceTest extends TestCase
         $this->actingAs($student)->get(route('student.marketplace.resource', $resource))->assertNotFound();
         $this->post(route('student.marketplace.checkout', $batch->id))->assertRedirect()->assertSessionHasNoErrors();
         $renewal = Payment::latest('id')->firstOrFail();
-        $this->assertEquals(2498, $renewal->gateway_fee_paise);
-        $this->assertEquals(450, $renewal->gateway_gst_paise);
+        $this->assertEquals(2747, $renewal->gateway_fee_paise);
+        $this->assertEquals(494, $renewal->gateway_gst_paise);
         $this->assertEquals(500, $renewal->other_fee_paise);
-        $this->assertSame(76472, $renewal->teacherNetPaise());
+        $this->assertSame(86169, $renewal->teacherNetPaise());
         $this->get(route('student.marketplace.resource', $resource))->assertOk();
 
         config(['services.razorpay.webhook_secret' => 'feature-test-secret']);

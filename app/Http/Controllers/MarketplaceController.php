@@ -22,6 +22,7 @@ class MarketplaceController extends Controller
         $user = $request->user();
         $filters = $request->validate([
             'curriculum_id' => 'nullable|integer|exists:curricula,id',
+            'course_id' => 'nullable|integer|min:1',
             'language' => 'nullable|string|max:80',
         ]);
         $curricula = DB::table('curricula')->orderBy('board')->orderBy('grade')->orderBy('subject')->get();
@@ -32,6 +33,7 @@ class MarketplaceController extends Controller
             $query->where('teacher_id', $user->id);
         } elseif ($user->role === 'student') {
             $query->where('marketplace_courses.status', 'approved')
+                ->when($filters['course_id'] ?? null, fn ($q, $id) => $q->where('marketplace_courses.id', $id))
                 ->when($filters['curriculum_id'] ?? null, fn ($q, $id) => $q->where('curriculum_id', $id))
                 ->when($filters['language'] ?? null, fn ($q, $language) => $q->where('language', $language));
             if ($preference) {
@@ -127,7 +129,9 @@ class MarketplaceController extends Controller
         ]);
         $data['monthly_paise'] = (int) round($data['monthly_fee'] * 100);
         unset($data['monthly_fee']);
-        DB::table('marketplace_courses')->insert($data + ['teacher_id' => $request->user()->id]);
+        DB::table('marketplace_courses')->insert($data + [
+            'teacher_id' => $request->user()->id, 'commission_bps' => MarketplaceEarnings::PLATFORM_COMMISSION_BPS,
+        ]);
 
         return back()->with('success', 'Course and pricing submitted for review.');
     }
@@ -336,8 +340,9 @@ class MarketplaceController extends Controller
         }
 
         $simulate = app()->environment('local', 'testing') && !config('services.razorpay.enabled');
-        $amount = (int) $course->monthly_paise;
-        $commission = MarketplaceEarnings::commission($amount);
+        $teacherFee = (int) $course->monthly_paise;
+        $platformFee = MarketplaceEarnings::platformFeePerSide($teacherFee);
+        $amount = $teacherFee + $platformFee;
         $fees = MarketplaceEarnings::estimateFees($amount, MarketplaceEarnings::settings());
         $receipt = (string) Str::uuid();
         $orderId = 'simulated_'.$receipt;
@@ -353,7 +358,7 @@ class MarketplaceController extends Controller
         $payment->forceFill([
             'user_id' => $request->user()->id, 'batch_id' => $batch, 'amount' => $amount / 100,
             'status' => 'created', 'razorpay_order_id' => $orderId, 'commission_bps' => MarketplaceEarnings::PLATFORM_COMMISSION_BPS,
-            'commission_paise' => $commission, 'teacher_paise' => $amount - $commission,
+            'commission_paise' => 2 * $platformFee, 'teacher_paise' => $teacherFee - $platformFee,
         ] + $fees)->save();
 
         if ($simulate) {
@@ -362,7 +367,10 @@ class MarketplaceController extends Controller
             return back()->with('success', 'Your subscription is active. No money was charged.');
         }
 
-        return view('marketplace.checkout', ['user' => $request->user(), 'course' => $course, 'orderId' => $orderId, 'amount' => $amount]);
+        return view('marketplace.checkout', [
+            'user' => $request->user(), 'course' => $course, 'orderId' => $orderId,
+            'amount' => $amount, 'teacherFee' => $teacherFee, 'platformFee' => $platformFee,
+        ]);
     }
 
     private function findCourse(int $id, ?int $teacher = null): object

@@ -138,7 +138,7 @@ class LiveClassesTest extends TestCase
         $this->actingAs($otherStudent)->get(route('student.live-classes.index'))->assertOk()->assertDontSee($schedule['topic']);
         $this->get(route('student.dashboard'))->assertOk()->assertDontSee($schedule['topic']);
         $this->get($studentJoin)->assertNotFound();
-        $this->post(route('student.demo-videos.subscribe', $demo))->assertRedirect();
+        $demo->subscriptions()->create(['student_id' => $otherStudent->id]);
         $this->get($studentJoin)->assertRedirect($schedule['meeting_url']);
         $this->actingAs($teacher)->get(route('teacher.live-classes.index'))->assertOk()->assertSee('2 subscribers');
         $this->patch($cancel)->assertSessionHasNoErrors();

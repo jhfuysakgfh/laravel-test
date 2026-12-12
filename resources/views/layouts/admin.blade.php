@@ -21,12 +21,15 @@
             <nav id="portal-navigation" class="sidebar-nav" aria-label="Admin navigation">
                 @foreach([
                     'admin.dashboard' => ['Overview', '▦'],
+                    'admin.teachers.index' => ['Teachers', '◉'],
+                    'admin.students.index' => ['Students', '◉'],
                     'admin.student-curriculum-requests.index' => ['Student requests', '▤'],
                     'admin.notes.index' => ['Teacher notes', '▤'],
                     'admin.demo-videos.index' => ['Demo videos', '▶'],
                     'admin.live-classes.index' => ['Live classes', '◷'],
                     'admin.marketplace.index' => ['Marketplace', '▤'],
                     'admin.earnings.index' => ['Earnings', '₹'],
+                    'admin.payouts.index' => ['Monthly payouts', '₹'],
                 ] as $route => [$label, $icon])
                     <a href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif>
                         <span class="nav-icon" aria-hidden="true">{{ $icon }}</span>

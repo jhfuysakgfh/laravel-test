@@ -8,8 +8,13 @@
             <h1 id="student-heading">Welcome, {{ $user->name }}</h1>
             <p>Pick a class or catch up on your latest learning materials.</p>
         </div>
-        <a class="desk-button" href="{{ route('student.curriculum-requests.index') }}">Request learning material</a>
+        <div class="note-actions">
+            <a class="desk-button" href="{{ route('student.curriculum-requests.index') }}">Request learning material</a>
+            <a class="desk-button" href="{{ route('student.syllabi.index') }}">Upload a required syllabus</a>
+        </div>
     </header>
+
+    @include('student.subscription-reminders')
 
     @if ($preferredSubject)
         <section class="workspace-card" aria-labelledby="preferred-subject">

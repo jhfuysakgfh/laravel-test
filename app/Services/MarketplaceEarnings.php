@@ -6,16 +6,23 @@ use Illuminate\Support\Facades\DB;
 
 class MarketplaceEarnings
 {
-    public const PLATFORM_COMMISSION_BPS = 2000;
+    private const PLATFORM_FEE_PER_SIDE_BPS = 1000;
+
+    public const PLATFORM_COMMISSION_BPS = 2 * self::PLATFORM_FEE_PER_SIDE_BPS;
 
     public static function settings(): object
     {
         return DB::table('marketplace_earning_settings')->find(1);
     }
 
-    public static function commission(int $gross): int
+    public static function platformFeePerSide(int $teacherFee): int
     {
-        return self::applyRate($gross, self::PLATFORM_COMMISSION_BPS);
+        return self::applyRate($teacherFee, self::PLATFORM_FEE_PER_SIDE_BPS);
+    }
+
+    public static function studentTotal(int $teacherFee): int
+    {
+        return $teacherFee + self::platformFeePerSide($teacherFee);
     }
 
     public static function estimateFees(int $gross, object $settings): array
