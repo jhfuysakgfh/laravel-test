@@ -59,15 +59,27 @@ class DemoVideosTest extends TestCase
     public function test_admin_can_filter_reviews_waiting_at_least_thirty_minutes(): void
     {
         $this->freezeTime();
+        $disk = Storage::fake('local');
         $teacher = User::factory()->create(['role' => 'teacher']);
         foreach ([30 => 'Overdue demo', 29 => 'Recent demo'] as $minutes => $title) {
             $demo = DemoVideo::create(['user_id' => $teacher->id, 'title' => $title, 'file_path' => 'demo-videos/pending-'.$minutes.'.mp4']);
             $demo->forceFill(['review_status' => DemoVideo::MANUAL_REVIEW, 'updated_at' => now()->subMinutes($minutes)])->save();
+            $disk->put($demo->file_path, 'video fixture');
         }
+
+        $missing = DemoVideo::create(['user_id' => $teacher->id, 'title' => 'Missing demo', 'file_path' => 'demo-videos/missing.mp4']);
+        $missing->forceFill(['updated_at' => now()->subHour()])->save();
 
         $this->actingAs(User::factory()->create(['role' => 'admin']))
             ->get(route('admin.demo-videos.index', ['overdue' => 1]))->assertOk()
-            ->assertSee('Overdue reviews (1)')->assertSee('Overdue demo')->assertDontSee('Recent demo');
+            ->assertSee('Overdue reviews (1)')->assertSee('Overdue demo')->assertDontSee('Recent demo')->assertDontSee('Missing demo');
+        $this->get(route('admin.demo-videos.index'))->assertOk()
+            ->assertSee('2 available videos')->assertSee('Recent demo')->assertDontSee('Missing demo');
+        $this->get(route('admin.dashboard'))->assertOk()->assertDontSee('Missing demo');
+        $disk->delete(DemoVideo::whereKeyNot($missing->id)->pluck('file_path')->all());
+        $this->get(route('admin.demo-videos.index'))->assertOk()
+            ->assertSee('No demo videos are available.')->assertSee('Overdue reviews (0)');
+        $this->assertDatabaseCount('demo_videos', 3);
     }
 
     public function test_recent_demo_videos_hide_missing_files_without_displacing_available_videos(): void
@@ -516,6 +528,7 @@ class DemoVideosTest extends TestCase
             'topic' => 'Triangles',
             'monthly_teaching_fee' => '400.00',
         ]);
+        Storage::disk('local')->put($video->file_path, 'video fixture');
         $reason = 'The narration is hard to hear. Please record again with a closer microphone.';
         $reject = route('admin.demo-videos.reject', $video);
         $adminVideos = route('admin.demo-videos.index');

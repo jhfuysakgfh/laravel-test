@@ -8,13 +8,13 @@
         <a href="{{ route('admin.demo-videos.index') }}" @if(!$overdue) aria-current="page" @endif>All videos</a>
         <a href="{{ route('admin.demo-videos.index', ['overdue' => 1]) }}" @if($overdue) aria-current="page" @endif>Overdue reviews ({{ $overdueCount }})</a>
     </nav>
-    <p class="intro">{{ number_format($videos->total()) }} {{ Str::plural('upload', $videos->total()) }} across all teachers.</p>
+    <p class="intro">{{ number_format($videos->total()) }} available {{ Str::plural('video', $videos->total()) }} across all teachers.</p>
 
     <div class="demo-video-grid admin-video-grid">
         @forelse($videos as $video)
             @include('demo-videos.card')
         @empty
-            <p class="empty">No demo videos to display.</p>
+            <p class="empty">{{ $overdue ? 'No overdue reviews for available demo videos.' : 'No demo videos are available.' }}</p>
         @endforelse
     </div>
     @if($videos->hasPages())

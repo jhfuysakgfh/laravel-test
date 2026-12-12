@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\DemoVideo;
 use App\Models\LiveClass;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class TeachingActivityController extends Controller
 {
@@ -14,11 +13,11 @@ class TeachingActivityController extends Controller
     {
         $user = $request->user();
         $overdue = $request->boolean('overdue');
-        $overdueReviews = DemoVideo::whereIn('review_status', [DemoVideo::PENDING, DemoVideo::MANUAL_REVIEW, DemoVideo::REVIEW_FAILED])
+        $available = DemoVideo::notRejected()->withAvailableMedia();
+        $overdueReviews = (clone $available)->whereIn('review_status', [DemoVideo::PENDING, DemoVideo::MANUAL_REVIEW, DemoVideo::REVIEW_FAILED])
             ->where('updated_at', '<=', now()->subMinutes(30));
         $overdueCount = $overdueReviews->count();
-        $videos = ($overdue ? $overdueReviews : DemoVideo::query())->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
-            ->notRejected()
+        $videos = ($overdue ? $overdueReviews : $available)->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
             ->withCount('subscriptions')
             ->latest('id')
             ->paginate(12)->withQueryString();
@@ -28,12 +27,12 @@ class TeachingActivityController extends Controller
 
     public function approveDemoVideo(DemoVideo $demoVideo)
     {
-        if ($demoVideo->review_status === DemoVideo::APPROVED) {
-            return back()->with('success', 'Demo video is already approved.');
+        if (!$demoVideo->hasMedia()) {
+            return back()->withErrors(['video' => 'The video file is unavailable and cannot be approved.']);
         }
 
-        if (!Storage::disk('local')->exists($demoVideo->file_path)) {
-            return back()->withErrors(['video' => 'The video file is unavailable and cannot be approved.']);
+        if ($demoVideo->review_status === DemoVideo::APPROVED) {
+            return back()->with('success', 'Demo video is already approved.');
         }
 
         DemoVideo::whereKey($demoVideo->id)->where('review_status', '!=', DemoVideo::APPROVED)->update([

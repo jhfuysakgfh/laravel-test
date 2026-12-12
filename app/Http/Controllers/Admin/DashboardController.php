@@ -17,12 +17,13 @@ class DashboardController extends Controller
     {
         $accountCounts = User::whereIn('role', ['teacher', 'student'])
             ->selectRaw('role, COUNT(*) as total')->groupBy('role')->pluck('total', 'role');
-        $reviewCounts = DemoVideo::selectRaw('review_status, COUNT(*) as total')
+        $availableDemos = DemoVideo::withAvailableMedia();
+        $reviewCounts = (clone $availableDemos)->selectRaw('review_status, COUNT(*) as total')
             ->groupBy('review_status')->pluck('total', 'review_status');
 
         $now = now();
         $upcomingClasses = LiveClass::scheduled($now);
-        $reviewAttention = DemoVideo::whereIn('review_status', [DemoVideo::PENDING, DemoVideo::MANUAL_REVIEW, DemoVideo::REJECTED, DemoVideo::REVIEW_FAILED])
+        $reviewAttention = $availableDemos->whereIn('review_status', [DemoVideo::PENDING, DemoVideo::MANUAL_REVIEW, DemoVideo::REJECTED, DemoVideo::REVIEW_FAILED])
             ->with('uploader:id,name')->latest('id')->limit(5)->get();
 
         return view('admin.dashboard', [
