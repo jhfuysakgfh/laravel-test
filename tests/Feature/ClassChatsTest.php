@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -108,11 +109,11 @@ class ClassChatsTest extends TestCase
         $otherClass = [$teacher->id, $primary->id];
         $denied = route('student.class-chats.show', $otherClass);
         $this->actingAs($student)->get(route('student.demo-videos.checkout', $demo))
-            ->assertOk()->assertSee('Open class chat · Class 8')->assertSee($allowed)->assertDontSee($denied);
+            ->assertOk()->assertSee('Chat')->assertDontSee('Class 8')->assertSee($allowed)->assertDontSee($denied);
         $this->get(route('student.dashboard'))->assertOk()->assertSee($allowed)->assertDontSee($denied);
         $this->get(route('student.class-chats.index'))->assertOk()
             ->assertViewHas('groups', fn ($groups) => $groups->pluck('class_id')->all() === [$preferred->id]);
-        $this->get($allowed)->assertOk();
+        $this->get($allowed)->assertOk()->assertSee($teacher->name)->assertDontSee('Class 8');
         $this->get($denied)->assertNotFound();
         $this->getJson(route('student.class-chats.updates', [...$otherClass, 'after' => 0]))->assertNotFound();
         $this->postJson(route('student.class-chats.store', $otherClass), ['message' => 'A math question'])->assertNotFound();
@@ -176,6 +177,55 @@ class ClassChatsTest extends TestCase
         $this->getJson(route('student.class-chats.updates', [...$group, 'after' => 0]))
             ->assertOk()->assertJsonMissingPath('messages.1.document');
         $this->get('/student/class-chats/documents/'.$chat->messages()->latest('id')->firstOrFail()->id)->assertNotFound();
+    }
+
+    public function test_attachments_are_scanned_before_storage_and_downloads_require_chat_access(): void
+    {
+        $disk = Storage::fake('local');
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create(['role' => 'student']);
+        $class = AcademicClass::create(['name' => 'Class 8', 'grade_number' => 8, 'is_active' => true]);
+        $subject = Subject::create(['name' => 'Math', 'slug' => 'math', 'is_active' => true]);
+        $offering = $class->classSubjects()->create(['subject_id' => $subject->id]);
+        $subscription = $this->approvedDemo($teacher, $offering)->subscriptions()->create(['student_id' => $student->id]);
+        $group = [$teacher->id, $class->id];
+        $post = route('student.class-chats.store', $group);
+        $upload = fn (string $text) => ['document' => UploadedFile::fake()->createWithContent('worksheet.txt', $text)];
+        $this->actingAs($student)->postJson($post, $upload('Solve x + 1 = 2.'))
+            ->assertUnprocessable()->assertJsonValidationErrors('document');
+
+        config(['chat-attachments.scanner' => 'clamscan', 'chat-attachments.ocr' => 'tesseract']);
+        Process::fake(['clamscan*' => Process::result(exitCode: 1)]);
+        $this->postJson($post, $upload('Solve x + 1 = 2.'))->assertUnprocessable()
+            ->assertJsonPath('errors.document.0', 'This attachment failed the malware check.');
+        Process::fake(['clamscan*' => Process::result(exitCode: 2)]);
+        $this->postJson($post, $upload('Solve x + 1 = 2.'))->assertUnprocessable();
+        Process::fake(['clamscan*' => Process::result()]);
+        $this->postJson($post, $upload('Email teacher@example.test'))->assertUnprocessable();
+        $this->assertDatabaseCount('class_chat_messages', 0);
+        $this->assertSame([], $disk->allFiles());
+
+        $this->postJson($post, $upload('Solve x + 1 = 2.'))->assertCreated();
+        $message = ClassChat::sole()->messages()->sole();
+        $disk->assertExists($message->document_path);
+        $download = route('student.class-chats.attachments.download', [...$group, $message->id]);
+        $this->getJson(route('student.class-chats.updates', [...$group, 'after' => 0]))
+            ->assertJsonPath('messages.0.attachmentUrl', $download);
+        $this->get($download)->assertOk()->assertDownload('chat-attachment.txt');
+
+        $photo = fn () => ['image' => UploadedFile::fake()->createWithContent(
+            'worksheet.png',
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR+8AAAAASUVORK5CYII=')
+        )];
+        Process::fake(['clamscan*' => Process::result(), 'tesseract*' => Process::result(output: 'Email teacher@example.test')]);
+        $this->postJson($post, $photo())->assertUnprocessable()->assertJsonValidationErrors('image');
+        Process::fake(['clamscan*' => Process::result(), 'tesseract*' => Process::result(output: 'Draw a circle.')]);
+        $this->postJson($post, $photo())->assertCreated();
+        $image = ClassChat::sole()->messages()->latest('id')->firstOrFail();
+        $disk->assertExists($image->document_path);
+
+        $subscription->forceFill(['expires_at' => now()->subMinute()])->save();
+        $this->get($download)->assertNotFound();
     }
 
     private function approvedDemo(User $teacher, ClassSubject $offering): DemoVideo

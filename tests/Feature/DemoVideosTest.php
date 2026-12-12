@@ -358,7 +358,7 @@ class DemoVideosTest extends TestCase
             'charged_paise' => 0, 'platform_share_paise' => 10000, 'teacher_net_paise' => 38819,
         ]);
         $this->assertDatabaseCount('payments', 0);
-        $this->get($checkout)->assertOk()->assertSee('Your subscription is active')->assertSee('Open class chat')
+        $this->get($checkout)->assertOk()->assertSee('Your subscription is active')->assertSee('Chat')
             ->assertSee('View live classes')->assertSee($subscriptions)->assertDontSee('Subscribe for free')
             ->assertDontSee('Razorpay Checkout');
         $this->get(route('student.demo-videos.index'))->assertOk()

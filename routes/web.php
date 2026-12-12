@@ -45,6 +45,7 @@ foreach (['student' => 'student', 'teacher' => TeacherMiddleware::class] as $rol
             Route::get('/', 'index')->name('index');
             Route::get('/{teacher}/{class}', 'show')->whereNumber(['teacher', 'class'])->name('show');
             Route::get('/{teacher}/{class}/updates', 'updates')->whereNumber(['teacher', 'class'])->name('updates');
+            Route::get('/{teacher}/{class}/attachments/{message}', 'download')->whereNumber(['teacher', 'class', 'message'])->name('attachments.download');
             Route::post('/{teacher}/{class}/messages', 'store')->whereNumber(['teacher', 'class'])
                 ->middleware('throttle:30,1,class-chat')->name('store');
         });

@@ -1,13 +1,13 @@
 @extends('layouts.workspace')
 
-@section('title', 'Class chats')
+@section('title', $user->role === 'student' ? 'Chat' : 'Class chats')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('class-chat.css') }}">
 @endpush
 
 @section('content')
-    <h1>Class chats</h1>
+    <h1>{{ $user->role === 'student' ? 'Chat' : 'Class chats' }}</h1>
     @if($groups->isEmpty())
         <section class="workspace-card">
             <p>{{ $user->role === 'teacher'
@@ -17,12 +17,16 @@
         </section>
     @else
         <div class="class-chat-layout">
-            <nav class="workspace-card class-chat-groups" aria-label="Your class chats">
+            <nav class="workspace-card class-chat-groups" aria-label="Your chats">
                 @foreach($groups as $item)
                     <a href="{{ route($user->role.'.class-chats.show', [$item->teacher_id, $item->class_id]) }}"
                        @if(isset($group) && $group->teacher_id === $item->teacher_id && $group->class_id === $item->class_id) aria-current="page" @endif>
-                        <strong>{{ $item->class_name }}</strong>
-                        <span>{{ implode(' · ', array_filter([$user->role === 'student' ? $item->teacher_name : null, $item->board_name])) }}</span>
+                        @if($user->role === 'student')
+                            <strong>{{ $item->teacher_name }}</strong>
+                        @else
+                            <strong>{{ $item->class_name }}</strong>
+                            @if($item->board_name)<span>{{ $item->board_name }}</span>@endif
+                        @endif
                     </a>
                 @endforeach
             </nav>
@@ -30,8 +34,12 @@
                 <section class="workspace-card class-chat-room" aria-labelledby="class-chat-heading"
                          @unless(request()->filled('history')) data-chat-updates="{{ route($user->role.'.class-chats.updates', [$group->teacher_id, $group->class_id]) }}" @endunless>
                     <header>
-                        <h2 id="class-chat-heading">{{ $group->class_name }}@if($group->board_name) &middot; {{ $group->board_name }}@endif</h2>
-                        <p>{{ $group->teacher_name }}</p>
+                        @if($user->role === 'student')
+                            <h2 id="class-chat-heading">{{ $group->teacher_name }}</h2>
+                        @else
+                            <h2 id="class-chat-heading">{{ $group->class_name }}@if($group->board_name) &middot; {{ $group->board_name }}@endif</h2>
+                            <p>{{ $group->teacher_name }}</p>
+                        @endif
                         <p class="field-help">Messages are visible to the teacher and subscribed students in this class.</p>
                     </header>
 
@@ -47,6 +55,9 @@
                                     @if($message['body'] !== '')
                                         <p>{{ $message['body'] }}</p>
                                     @endif
+                                    @if($message['attachmentUrl'])
+                                        <a href="{{ $message['attachmentUrl'] }}">Download attachment</a>
+                                    @endif
                                     <time datetime="{{ $message['timestamp'] }}">{{ $message['time'] }}</time>
                                 </article>
                             @endforeach
@@ -56,14 +67,24 @@
                         @endif
                     </div>
 
-                    <form id="class-chat-compose" method="POST"
+                    <form id="class-chat-compose" method="POST" enctype="multipart/form-data"
                           action="{{ route($user->role.'.class-chats.store', [$group->teacher_id, $group->class_id]) }}">
                         @csrf
                         <label for="class-chat-message">{{ $user->role === 'teacher' ? 'Reply to the class' : 'Ask a question' }}</label>
-                        <p id="class-chat-policy">Keep contact details and external links out of class chat. Attachments are disabled.</p>
+                        <p id="class-chat-policy">Keep contact details and external links out of class chat.</p>
                         <div class="class-chat-compose-row">
-                            <textarea id="class-chat-message" name="message" rows="2" maxlength="2000" aria-describedby="class-chat-policy" required>{{ old('message') }}</textarea>
+                            <textarea id="class-chat-message" name="message" rows="2" maxlength="2000" aria-describedby="class-chat-policy">{{ old('message') }}</textarea>
                             <button type="submit" class="workspace-button">Send</button>
+                        </div>
+                        <div>
+                            @if(config('chat-attachments.scanner') && config('chat-attachments.ocr'))
+                                <label for="class-chat-image">Photo (JPG or PNG, up to 4 MB)</label>
+                                <input type="file" id="class-chat-image" name="image" accept="image/jpeg,image/png">
+                            @endif
+                            @if(config('chat-attachments.scanner'))
+                                <label for="class-chat-document">Document (TXT, up to 256 KB)</label>
+                                <input type="file" id="class-chat-document" name="document" accept=".txt,text/plain">
+                            @endif
                         </div>
                         <p id="class-chat-status" role="status" hidden></p>
                     </form>

@@ -27,6 +27,12 @@ if (room) {
             body.textContent = message.body;
             bubble.append(body);
         }
+        if (message.attachmentUrl) {
+            const attachment = document.createElement('a');
+            attachment.href = message.attachmentUrl;
+            attachment.textContent = 'Download attachment';
+            bubble.append(attachment);
+        }
         const time = document.createElement('time');
         time.dateTime = message.timestamp;
         time.textContent = message.time;
@@ -72,6 +78,7 @@ if (room) {
         try {
             const response = await fetch(form.action, { method: 'POST', body, headers: { Accept: 'application/json' } });
             if (response.status === 201) {
+                form.reset();
                 input.value = '';
                 history.scrollTop = history.scrollHeight;
                 await refresh();

@@ -7,9 +7,13 @@ use App\Models\ClassChatMessage;
 use App\Models\LiveClass;
 use App\Models\User;
 use App\Services\ContactSharing;
+use App\Services\ChatAttachmentScanner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ClassChatController extends Controller
 {
@@ -30,7 +34,7 @@ class ClassChatController extends Controller
         $groups = $this->groups($user);
         $chat = ClassChat::where(['teacher_id' => $teacher, 'class_id' => $class])->first();
         $history = $chat?->messages()->with('author:id,name,role')->latest('id')->cursorPaginate(40, ['*'], 'history');
-        $messages = $history?->getCollection()->reverse()->map(fn ($message) => $this->messageData($message, $user)) ?? collect();
+        $messages = $history?->getCollection()->reverse()->map(fn ($message) => $this->messageData($message, $user, $teacher, $class)) ?? collect();
         return response()->view('class-chats.index', compact('user', 'groups', 'group', 'history', 'messages'))
             ->header('Cache-Control', 'private, no-store');
     }
@@ -44,34 +48,81 @@ class ClassChatController extends Controller
         $messages = $chat?->messages()->with('author:id,name,role')->where('id', '>', $after)->orderBy('id')->limit(100)->get();
 
         return response()->json([
-            'messages' => $messages?->map(fn ($message) => $this->messageData($message, $user)) ?? [],
+            'messages' => $messages?->map(fn ($message) => $this->messageData($message, $user, $teacher, $class)) ?? [],
         ], 200, ['Cache-Control' => 'private, no-store']);
     }
 
-    public function store(Request $request, int $teacher, int $class)
+    public function store(Request $request, int $teacher, int $class, ChatAttachmentScanner $scanner)
     {
         $user = $request->user();
         $this->group($user, $teacher, $class);
         $data = $request->validate([
-            'message' => ['required', 'string', 'max:2000'],
-            'image' => ['prohibited'],
-            'document' => ['prohibited'],
+            'message' => ['required_without_all:image,document', 'nullable', 'string', 'max:2000'],
+            'image' => ['prohibits:document', 'nullable', 'file', 'mimetypes:image/jpeg,image/png', 'dimensions:max_width=4096,max_height=4096', 'max:4096'],
+            'document' => ['prohibits:image', 'nullable', 'file', 'mimetypes:text/plain', 'max:256'],
         ], [
-            'image.prohibited' => 'Attachments are disabled in class chat.',
-            'document.prohibited' => 'Attachments are disabled in class chat.',
+            'image.prohibits' => 'Attach one file per message.',
+            'document.prohibits' => 'Attach one file per message.',
         ]);
-        if ($this->contactSharing->detect($data['message']) !== null) {
+        $body = $data['message'] ?? '';
+        if ($this->contactSharing->detect($body) !== null) {
             throw ValidationException::withMessages(['message' => 'Remove phone numbers, contact details, and external links before sending.']);
         }
 
-        $chat = ClassChat::firstOrCreate(['teacher_id' => $teacher, 'class_id' => $class]);
-        DB::transaction(function () use ($chat, $user, $data) {
-            $lockedChat = ClassChat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
-            $lockedChat->messages()->create(['author_id' => $user->id, 'body' => $data['message']]);
-        });
+        $path = null;
+        $field = isset($data['image']) ? 'image' : 'document';
+        $file = $data[$field] ?? null;
+        if ($file) {
+            $scanner->check($file, $field);
+            $this->group($user, $teacher, $class);
+            $extension = match ($file->getMimeType()) {
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'text/plain' => 'txt',
+            };
+            $path = $file->storeAs('scanned-class-chat', Str::uuid().'.'.$extension, 'local');
+            if ($path === false) {
+                throw ValidationException::withMessages([$field => 'The attachment could not be saved.']);
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($teacher, $class, $user, $body, $path) {
+                $chat = ClassChat::firstOrCreate(['teacher_id' => $teacher, 'class_id' => $class]);
+                $lockedChat = ClassChat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
+                $lockedChat->messages()->create(['author_id' => $user->id, 'body' => $body, 'document_path' => $path]);
+            });
+        } catch (Throwable $exception) {
+            if ($path !== null) {
+                Storage::disk('local')->delete($path);
+            }
+            throw $exception;
+        }
 
         return $request->expectsJson() ? response()->noContent(201)
             : redirect()->route($user->role.'.class-chats.show', [$teacher, $class]);
+    }
+
+    public function download(Request $request, int $teacher, int $class, int $message)
+    {
+        $this->group($request->user(), $teacher, $class);
+        $chat = ClassChat::where(['teacher_id' => $teacher, 'class_id' => $class])->firstOrFail();
+        $path = $this->attachmentPath($chat->messages()->findOrFail($message));
+        $disk = Storage::disk('local');
+        abort_unless($path && $disk->exists($path), 404);
+
+        return $disk->download($path, 'chat-attachment.'.pathinfo($path, PATHINFO_EXTENSION), [
+            'Content-Type' => 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    private function attachmentPath(ClassChatMessage $message): ?string
+    {
+        $path = $message->document_path;
+
+        return $path && preg_match('~\Ascanned-class-chat/[a-f0-9-]{36}\.(?:jpg|png|txt)\z~', $path) ? $path : null;
     }
 
     private function groups(User $user)
@@ -88,9 +139,10 @@ class ClassChatController extends Controller
         return $group;
     }
 
-    private function messageData(ClassChatMessage $message, User $user): array
+    private function messageData(ClassChatMessage $message, User $user, int $teacher, int $class): array
     {
         $date = $message->created_at->timezone(LiveClass::SCHEDULE_TIMEZONE);
+        $hasAttachment = $this->attachmentPath($message) !== null;
 
         return [
             'id' => $message->id,
@@ -100,7 +152,8 @@ class ClassChatController extends Controller
             'mine' => (int) $message->author_id === $user->id,
             'body' => $this->contactSharing->detect($message->body) !== null
                 ? 'Message hidden because it contains contact information or an external link.'
-                : ($message->body !== '' ? $message->body : 'Attachment unavailable in class chat.'),
+                : ($message->body !== '' || $hasAttachment ? $message->body : 'Attachment unavailable in class chat.'),
+            'attachmentUrl' => $hasAttachment ? route($user->role.'.class-chats.attachments.download', [$teacher, $class, $message->id]) : null,
             'timestamp' => $date->toIso8601String(),
             'time' => $date->format('d M, g:i a').' IST',
         ];
