@@ -140,6 +140,34 @@ class DemoVideosTest extends TestCase
         $this->assertDatabaseCount('demo_video_subscriptions', 1);
     }
 
+    public function test_earnings_only_estimate_active_subscriptions_for_available_approved_demos(): void
+    {
+        $disk = Storage::fake('local');
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create(['role' => 'student']);
+        $expiredStudent = User::factory()->create(['role' => 'student']);
+        $demo = DemoVideo::create([
+            'user_id' => $teacher->id, 'title' => 'Subscriber demo', 'file_path' => 'demo-videos/earnings.mp4',
+            'monthly_teaching_fee' => '100.00',
+        ]);
+        $demo->forceFill(['review_status' => DemoVideo::APPROVED])->save();
+        $demo->subscribeStudent($student->id, 10000);
+        $demo->subscribeStudent($expiredStudent->id, 10000)->forceFill(['expires_at' => now()->subDay()])->save();
+
+        foreach ([$teacher, $admin] as $viewer) {
+            $this->actingAs($viewer)->get(route($viewer->role.'.earnings.index'))->assertOk()
+                ->assertViewHas('demoTotals', fn ($totals) => (int) $totals->teacher_net === 0 && (int) $totals->platform === 0);
+        }
+
+        $disk->put($demo->file_path, 'video fixture');
+        foreach ([$teacher, $admin] as $viewer) {
+            $this->actingAs($viewer)->get(route($viewer->role.'.earnings.index'))->assertOk()
+                ->assertViewHas('demoTotals', fn ($totals) => (int) $totals->teacher_net === 7764 && (int) $totals->platform === 2000);
+        }
+        $this->assertDatabaseCount('demo_video_subscriptions', 2);
+    }
+
     public function test_a_demo_accepts_one_class_range_with_a_custom_fee(): void
     {
         $this->seed(\Database\Seeders\AcademicClassSeeder::class);

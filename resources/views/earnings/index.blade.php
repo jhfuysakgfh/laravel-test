@@ -16,7 +16,7 @@
     <p><a href="{{ route($user->isAdmin() ? 'admin.payouts.index' : 'teacher.payouts.index') }}">{{ $user->isAdmin() ? 'Monthly payouts' : 'Payout details and statements' }}</a></p>
     <section class="market-card" aria-labelledby="demo-earnings-heading">
         <h2 id="demo-earnings-heading">Demo subscription estimates</h2>
-        <p>Estimates use the monthly price and fee settings recorded when each student subscribed. These figures are projections for a paid month. Older subscriptions without a recorded price are excluded.</p>
+        <p>Estimates use the recorded prices and fees for active subscriptions to available, approved demos.</p>
         <dl class="earnings-amounts">
             <div><dt>Estimated teacher net</dt><dd>{{ $money($demoTotals->teacher_net) }}</dd></div>
             <div><dt>Estimated platform share</dt><dd>{{ $money($demoTotals->platform) }}</dd></div>

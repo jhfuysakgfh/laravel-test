@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DemoVideo;
+use App\Models\DemoVideoSubscription;
 use App\Models\Payment;
 use App\Services\MarketplaceEarnings;
 use Illuminate\Http\Request;
@@ -24,11 +26,13 @@ class EarningsController extends Controller
         $preview['teacher'] = $teacherFee - $platformFee;
         $preview['net'] = $preview['teacher'] - $preview['gateway_fee_paise'] - $preview['gateway_gst_paise'] - $preview['other_fee_paise'];
 
-        $demoTotals = DB::table('demo_video_subscriptions as subscriptions')
-            ->join('demo_videos', 'demo_videos.id', '=', 'subscriptions.demo_video_id')
-            ->when($user->role === 'teacher', fn ($subscriptions) => $subscriptions->where('demo_videos.user_id', $user->id))
-            ->selectRaw('COALESCE(SUM(subscriptions.platform_share_paise), 0) AS platform,
-                COALESCE(SUM(subscriptions.teacher_net_paise), 0) AS teacher_net')
+        $availableDemos = DemoVideo::approved()
+            ->when($user->role === 'teacher', fn ($demos) => $demos->where('user_id', $user->id))
+            ->withAvailableMedia()->select('demo_videos.id');
+        $demoTotals = DemoVideoSubscription::active()->whereNotNull('listed_price_paise')
+            ->whereIn('demo_video_id', $availableDemos)
+            ->selectRaw('COALESCE(SUM(platform_share_paise), 0) AS platform,
+                COALESCE(SUM(teacher_net_paise), 0) AS teacher_net')
             ->first();
 
         $query = Payment::forMarketplace()->where('payments.status', 'paid')
