@@ -147,6 +147,16 @@ const classPicker = document.getElementById('video-classes');
 if (classPicker) {
     const subject = document.getElementById('video-subject');
     const [placeholder, ...options] = subject.options;
+    const other = options.find(option => option.value === 'other');
+    const otherField = document.getElementById('video-other-subject');
+    const otherInput = document.getElementById('video-subject-name');
+
+    function updateOtherSubject() {
+        const needsName = subject.value === 'other';
+        otherField.hidden = !needsName;
+        otherInput.disabled = !needsName;
+        otherInput.required = needsName;
+    }
 
     function updateSubjects() {
         const subjectIds = classPicker.selectedOptions[0]?.dataset.subjects?.split(',') ?? [];
@@ -155,12 +165,14 @@ if (classPicker) {
 
         placeholder.textContent = 'Select a subject';
         if (!classPicker.value) placeholder.textContent = 'Select a class range first';
-        else if (!commonSubjects.length) placeholder.textContent = 'No subject is offered across this class range';
+        if (classPicker.value) commonSubjects.push(other);
         subject.replaceChildren(placeholder, ...commonSubjects);
         subject.value = commonSubjects.some(option => option.value === selectedSubject) ? selectedSubject : '';
+        updateOtherSubject();
     }
 
     classPicker.addEventListener('change', updateSubjects);
+    subject.addEventListener('change', updateOtherSubject);
     updateSubjects();
 }
 

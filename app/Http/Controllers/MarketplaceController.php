@@ -369,7 +369,7 @@ class MarketplaceController extends Controller
 
         return view('marketplace.checkout', [
             'user' => $request->user(), 'course' => $course, 'orderId' => $orderId,
-            'amount' => $amount, 'teacherFee' => $teacherFee, 'platformFee' => $platformFee,
+            'amount' => $amount,
         ]);
     }
 

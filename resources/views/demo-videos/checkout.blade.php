@@ -26,10 +26,6 @@
                     <dt>Topic</dt>
                     <dd>{{ $video->topic }}</dd>
                 @endif
-                @if($canCheckout && $listedPrice !== null)
-                    <dt>Teaching fee</dt><dd>₹{{ number_format($video->listedPriceInPaise() / 100, 2) }}</dd>
-                    <dt>Platform fee (10%)</dt><dd>₹{{ number_format(($listedPrice - $video->listedPriceInPaise()) / 100, 2) }}</dd>
-                @endif
             </dl>
             @if($listedPrice !== null)
                 <div class="demo-checkout-total">
@@ -62,7 +58,7 @@
                               data-script-url="https://checkout.razorpay.com/v1/checkout.js">
                             @csrf
                             <p id="razorpay-payment-mode" class="field-help">Checkout preview. No money will be charged.</p>
-                            <button type="submit" class="workspace-button" aria-describedby="razorpay-payment-mode">Continue to Razorpay Checkout</button>
+                            <button type="submit" class="workspace-button" aria-describedby="razorpay-payment-mode">Pay ₹{{ number_format($listedPrice / 100, 2) }} with Razorpay</button>
                             <p id="demo-razorpay-status" class="field-help" role="status" hidden></p>
                         </form>
                         <noscript><p>Enable JavaScript to open Razorpay Checkout.</p></noscript>
@@ -70,7 +66,8 @@
                             <script src="{{ asset('demo-razorpay-checkout.js') }}" defer></script>
                         @endpush
                     @else
-                        <p class="field-help">{{ $hasPayablePrice
+                        <button type="button" class="workspace-button" aria-describedby="razorpay-unavailable" disabled>Pay with Razorpay</button>
+                        <p id="razorpay-unavailable" class="field-help">{{ $hasPayablePrice
                             ? 'Razorpay Checkout is currently unavailable.'
                             : 'Razorpay Checkout needs a listed price of at least ₹1.00.' }}</p>
                     @endif

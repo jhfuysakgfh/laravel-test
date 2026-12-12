@@ -7,6 +7,7 @@ use App\Jobs\ReviewDemoVideo;
 use App\Models\AcademicClass;
 use App\Models\ClassSubject;
 use App\Models\DemoVideo;
+use App\Models\Subject;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -97,6 +98,10 @@ class DemoVideoController extends Controller
     public function store(Request $request)
     {
         $maxUploadBytes = config('demo-videos.max_upload_bytes');
+        $subjectName = $request->input('new_subject_name');
+        if (is_string($subjectName)) {
+            $request->merge(['new_subject_name' => Str::squish($subjectName)]);
+        }
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
             'class_id' => ['required_without:class_range', 'prohibits:class_range', 'integer'],
@@ -104,7 +109,9 @@ class DemoVideoController extends Controller
             'class_range' => ['required_without:class_id', 'string', Rule::in(array_keys(DemoVideo::CLASS_RANGES))],
             'class_ranges' => ['prohibited'],
             'class_ids' => ['prohibited'],
-            'subject_id' => ['required_with:class_range', 'integer'],
+            'subject_id' => ['required_with:class_range', Rule::when($request->input('subject_id') === 'other', ['in:other'], ['integer'])],
+            'new_subject_name' => ['required_if:subject_id,other', 'prohibited_unless:subject_id,other', 'prohibits:class_id,class_subject_id',
+                'nullable', 'string', 'max:100', 'regex:~\A[\p{L}\p{N}][\p{L}\p{M}\p{N} .&()+/#,\x{27}\x{2019}-]*\z~u'],
             'topic' => ['required', 'string', 'max:150'],
             'monthly_teaching_fee' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'video' => ['required', 'extensions:mp4', File::types(['mp4'])->max($maxUploadBytes / 1024)],
@@ -112,26 +119,8 @@ class DemoVideoController extends Controller
         ], [
             'video.max' => 'Choose an MP4 no larger than 1 GB.',
             'video.uploaded' => 'The server could not receive the video. Try a smaller MP4.',
-        ], ['monthly_teaching_fee' => 'monthly teaching fee']);
-
-        if (isset($data['class_range'])) {
-            $classes = DemoVideo::uploadClassRanges(ClassSubject::uploadOptions())->get($data['class_range']);
-            if ($classes === null) {
-                throw ValidationException::withMessages(['class_range' => 'Choose a class range available for uploads.']);
-            }
-
-            $classIds = $classes->keys();
-            $offerings = ClassSubject::available()->where('subject_id', $data['subject_id'])
-                ->whereIn('class_id', $classIds)->get()->keyBy('class_id');
-            if ($offerings->count() !== $classIds->count()) {
-                throw ValidationException::withMessages(['subject_id' => 'Choose a subject offered for every selected class.']);
-            }
-            $classSubject = $offerings->get($classIds->first());
-            $additionalOfferings = $offerings->where('class_id', '!=', $classSubject->class_id)->pluck('id');
-        } else {
-            $classSubject = ClassSubject::forUpload($data['class_id'], $data['class_subject_id']);
-            $additionalOfferings = collect();
-        }
+            'new_subject_name.regex' => 'Enter a subject name using letters, numbers, and ordinary punctuation.',
+        ], ['monthly_teaching_fee' => 'monthly teaching fee', 'new_subject_name' => 'subject name']);
 
         $disk = Storage::disk('local');
         $directory = 'demo-videos';
@@ -140,28 +129,31 @@ class DemoVideoController extends Controller
         $syllabusPath = null;
 
         try {
-            abort_unless($disk->makeDirectory($directory), 500, 'Unable to prepare demo video storage.');
-            $data['video']->move($disk->path($directory), $filename);
-            abort_unless($disk->setVisibility($path, 'private'), 500, 'Unable to store the demo video privately.');
-            if (isset($data['syllabus'])) {
-                $syllabusPath = $data['syllabus']->store('demo-syllabi', ['disk' => 'local', 'visibility' => 'private']);
-                abort_if($syllabusPath === false, 500, 'Unable to save the syllabus.');
-            }
+            [$video, $automaticReview] = DB::transaction(function () use ($data, $request, $disk, $directory, $filename, $path, &$syllabusPath): array {
+                [$classSubject, $additionalOfferings] = $this->uploadOfferings($data);
+                abort_unless($disk->makeDirectory($directory), 500, 'Unable to prepare demo video storage.');
+                $data['video']->move($disk->path($directory), $filename);
+                abort_unless($disk->setVisibility($path, 'private'), 500, 'Unable to store the demo video privately.');
+                if (isset($data['syllabus'])) {
+                    $syllabusPath = $data['syllabus']->store('demo-syllabi', ['disk' => 'local', 'visibility' => 'private']);
+                    abort_if($syllabusPath === false, 500, 'Unable to save the syllabus.');
+                }
 
-            $video = new DemoVideo([
-                'user_id' => $request->user()->id,
-                'title' => $data['title'],
-                'class_subject_id' => $classSubject->id,
-                'topic' => $data['topic'],
-                'monthly_teaching_fee' => $data['monthly_teaching_fee'],
-                'file_path' => $path,
-            ]);
-            $automaticReview = $video->qualifiesForAutomaticReview();
-            $video->syllabus_path = $syllabusPath;
-            $video->review_status = $automaticReview ? DemoVideo::PENDING : DemoVideo::MANUAL_REVIEW;
-            DB::transaction(function () use ($video, $additionalOfferings) {
+                $video = new DemoVideo([
+                    'user_id' => $request->user()->id,
+                    'title' => $data['title'],
+                    'class_subject_id' => $classSubject->id,
+                    'topic' => $data['topic'],
+                    'monthly_teaching_fee' => $data['monthly_teaching_fee'],
+                    'file_path' => $path,
+                ]);
+                $automaticReview = $video->qualifiesForAutomaticReview();
+                $video->syllabus_path = $syllabusPath;
+                $video->review_status = $automaticReview ? DemoVideo::PENDING : DemoVideo::MANUAL_REVIEW;
                 $video->save();
                 $video->additionalClassSubjects()->attach($additionalOfferings);
+
+                return [$video, $automaticReview];
             });
         } catch (Throwable $exception) {
             $disk->delete($path);
@@ -185,6 +177,57 @@ class DemoVideoController extends Controller
         }
 
         return redirect()->route($destination)->with('success', $message);
+    }
+
+    private function uploadOfferings(array $data): array
+    {
+        if (!isset($data['class_range'])) {
+            return [ClassSubject::forUpload($data['class_id'], $data['class_subject_id']), collect()];
+        }
+
+        $classes = DemoVideo::uploadClassRanges(ClassSubject::uploadOptions())->get($data['class_range']);
+        if ($classes === null) {
+            throw ValidationException::withMessages(['class_range' => 'Choose a class range available for uploads.']);
+        }
+
+        $classIds = $classes->keys();
+        $subjectId = $data['subject_id'];
+        $newSubject = $subjectId === 'other';
+        if ($newSubject) {
+            $subjectId = $this->findOrCreateUploadSubject($data['new_subject_name'])->id;
+            $now = now();
+            DB::table('tbl_class_subjects')->upsert($classIds->sort()->map(fn ($id) => [
+                'class_id' => $id, 'subject_id' => $subjectId, 'created_at' => $now, 'updated_at' => $now,
+            ])->values()->all(), ['class_id', 'subject_id'], ['subject_id']);
+        }
+
+        $offeringsQuery = ClassSubject::available()->where('subject_id', $subjectId)->whereIn('class_id', $classIds);
+        $offerings = $offeringsQuery->when($newSubject, fn ($query) => $query->lockForUpdate())->get()->keyBy('class_id');
+        if ($offerings->count() !== $classIds->count()) {
+            throw ValidationException::withMessages(['subject_id' => 'Choose a subject offered for every selected class.']);
+        }
+
+        $classSubject = $offerings->get($classIds->first());
+
+        return [$classSubject, $offerings->where('class_id', '!=', $classSubject->class_id)->pluck('id')];
+    }
+
+    private function findOrCreateUploadSubject(string $name): Subject
+    {
+        $normalized = mb_strtolower($name);
+        $subject = Subject::whereRaw('LOWER(name) = ?', [$normalized])->orderBy('id')->first();
+        if ($subject === null) {
+            $slug = 'custom-'.hash('sha256', $normalized);
+            DB::table('tbl_subjects')->upsert([[
+                'slug' => $slug, 'name' => $name, 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+            ]], ['slug'], ['slug']);
+            $subject = Subject::where('slug', $slug)->lockForUpdate()->firstOrFail();
+        }
+        if (!$subject->is_active) {
+            throw ValidationException::withMessages(['new_subject_name' => 'That subject is currently unavailable. Choose another subject.']);
+        }
+
+        return $subject;
     }
 
     public function replace(Request $request, DemoVideo $demoVideo)

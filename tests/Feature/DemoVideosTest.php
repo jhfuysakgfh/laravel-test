@@ -212,6 +212,40 @@ class DemoVideosTest extends TestCase
         }
     }
 
+    public function test_teacher_can_add_a_subject_to_the_demo_upload_dropdown(): void
+    {
+        $this->seed(\Database\Seeders\AcademicClassSeeder::class);
+        Storage::fake('local');
+        Queue::fake();
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $classIds = AcademicClass::whereBetween('grade_number', [9, 10])->orderBy('id')->pluck('id');
+        $form = route('teacher.demo-videos.index');
+        $upload = route('teacher.demo-videos.store');
+        $fields = [
+            'title' => 'Robotics demo', 'class_range' => '9-10', 'subject_id' => 'other',
+            'topic' => 'Sensors', 'monthly_teaching_fee' => '625.50',
+        ];
+        $videoFile = fn () => UploadedFile::fake()->createWithContent('robotics.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom");
+
+        $this->actingAs($teacher)->get($form)->assertOk()->assertSee('value="other"', false)->assertSee('New subject name');
+        $this->post($upload, $fields + ['video' => $videoFile()])->assertSessionHasErrors('new_subject_name');
+        $this->post($upload, $fields + ['video' => $videoFile(), 'new_subject_name' => '  Robotics   & Coding  '])
+            ->assertRedirect($form)->assertSessionHasNoErrors();
+
+        $subject = Subject::where('name', 'Robotics & Coding')->sole();
+        $this->assertEquals($classIds->all(), $subject->classSubjects()->orderBy('class_id')->pluck('class_id')->all());
+        $this->assertSame($subject->id, DemoVideo::sole()->classSubject->subject_id);
+        $this->get($form)->assertOk()->assertSee('Robotics & Coding');
+        $this->post($upload, $fields + ['video' => $videoFile(), 'new_subject_name' => 'robotics & coding'])
+            ->assertRedirect($form)->assertSessionHasNoErrors();
+        $this->assertSame(1, Subject::whereRaw('LOWER(name) = ?', ['robotics & coding'])->count());
+        $this->assertSame(2, $subject->classSubjects()->count());
+
+        $this->post($upload, array_replace($fields, ['subject_id' => $subject->id]) + ['video' => $videoFile()])
+            ->assertRedirect($form)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('demo_videos', 3);
+    }
+
     public function test_teacher_uploads_a_demo_video_and_student_can_play_it(): void
     {
         $this->freezeTime();
@@ -307,8 +341,10 @@ class DemoVideosTest extends TestCase
         config(['services.razorpay.demo_test_key' => null, 'services.razorpay.demo_test_secret' => null]);
         $this->get($checkout)->assertOk()->assertDontSee('Razorpay Test Mode')
             ->assertSee($video->title)->assertSee($teacher->name)->assertSee($class->name)->assertSee($subject->name)
-            ->assertSee($video->topic)->assertSee('₹549.99')->assertDontSee('Subscribe for free')
+            ->assertSee($video->topic)->assertSee('₹549.99')->assertDontSee('Platform fee')->assertDontSee('₹499.99')
+            ->assertDontSee('Subscribe for free')
             ->assertSee('Razorpay Checkout')->assertSee('Razorpay Checkout is currently unavailable')
+            ->assertSee('aria-describedby="razorpay-unavailable" disabled>Pay with Razorpay', false)
             ->assertSee(route('student.demo-videos.play', $video))
             ->assertDontSee('checkout.razorpay.com');
         $subscriptions = route('student.demo-videos.index', ['filter' => 'subscribed']);
@@ -385,7 +421,8 @@ class DemoVideosTest extends TestCase
         $this->get($checkout)
             ->assertOk()->assertSee('checkout.razorpay.com/v1/checkout.js')
             ->assertDontSee('success@razorpay')->assertSee('₹549.95')->assertDontSee('₹0.00')
-            ->assertSee('Continue to Razorpay Checkout')->assertSee('No money will be charged')->assertDontSee('Subscribe for free')
+            ->assertSee('Pay ₹549.95 with Razorpay')->assertSee('No money will be charged')->assertDontSee('Subscribe for free')
+            ->assertDontSee('razorpay-unavailable')
             ->assertDontSee('<script src="https://checkout.razorpay.com', false);
         Http::assertNothingSent();
         $this->postJson($orderUrl, ['amount' => 100])->assertCreated()->assertJsonPath('key', 'rzp_test_Example')
@@ -498,7 +535,7 @@ class DemoVideosTest extends TestCase
 
         $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()
             ->assertSee('Filter by class')->assertSee('Search demos')->assertSee('Demo preview')
-            ->assertSee('₹550.00/month')->assertSee($fractions->title)->assertSee($geometry->title)
+            ->assertSee('₹550.00/month')->assertDontSee('Includes the platform fee')->assertSee($fractions->title)->assertSee($geometry->title)
             ->assertDontSee('Pending lesson');
         $this->get(route('student.demo-videos.index', ['class_id' => $classSix->id, 'q' => 'riya']))
             ->assertOk()->assertSee($geometry->title)->assertDontSee($fractions->title);

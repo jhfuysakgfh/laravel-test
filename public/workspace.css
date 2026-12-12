@@ -20,7 +20,8 @@
 .demo-checkout-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin-top: 1rem; }
 .demo-checkout-actions .field-help { margin: 0; }
 .demo-payment-checkout { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: .85rem; }
-.demo-payment-checkout button[type="submit"] { width: 100%; justify-content: center; }
+.demo-payment-checkout .workspace-button { width: 100%; justify-content: center; }
+.demo-payment-checkout .workspace-button:disabled { opacity: .55; cursor: not-allowed; }
 .demo-status { display: inline-block; margin: .1rem 0 .75rem; padding: .22rem .6rem; border-radius: 2rem; background: #fff1ce; color: #694500; font-size: .82rem; font-weight: 700; }
 .demo-status[data-status="approved"] { background: #dff5e8; color: #165332; }
 .demo-status[data-status="rejected"], .demo-status[data-status="review_failed"] { background: #fee7eb; color: #88162c; }

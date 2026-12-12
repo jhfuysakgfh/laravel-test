@@ -21,7 +21,6 @@
             <div>
                 @if($video->studentPriceInPaise() >= 100)
                     <strong>₹{{ number_format($video->studentPriceInPaise() / 100, 2) }}/month</strong>
-                    <small>Includes the platform fee</small>
                 @else
                     <strong>Demo preview</strong>
                 @endif

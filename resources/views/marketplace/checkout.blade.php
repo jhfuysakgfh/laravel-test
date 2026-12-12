@@ -4,10 +4,6 @@
 @section('content')
     <section class="workspace-card">
         <h1>{{ $course->title }}</h1>
-        <dl class="demo-checkout-details">
-            <dt>Teaching fee</dt><dd>₹{{ number_format($teacherFee / 100, 2) }}</dd>
-            <dt>Platform fee (10%)</dt><dd>₹{{ number_format($platformFee / 100, 2) }}</dd>
-        </dl>
         <div class="demo-checkout-total">
             <span>Monthly total</span>
             <strong>₹{{ number_format($amount / 100, 2) }}</strong>

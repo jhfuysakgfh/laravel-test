@@ -9,7 +9,7 @@
     @endif
     @if($video->monthly_teaching_fee !== null)
         @if($user->role === 'student')
-            <p class="field-help">Monthly subscription ₹{{ number_format($video->studentPriceInPaise() / 100, 2) }} including the platform fee</p>
+            <p class="field-help">Monthly subscription ₹{{ number_format($video->studentPriceInPaise() / 100, 2) }}</p>
         @else
             <p class="field-help">Teaching fee ₹{{ number_format($video->listedPriceInPaise() / 100, 2) }} per student per month</p>
             @php($fee = $video->studentPriceInPaise() - $video->listedPriceInPaise())

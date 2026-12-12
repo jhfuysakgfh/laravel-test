@@ -27,8 +27,17 @@
     @foreach($classes->collapse()->pluck('subject')->unique('id')->sortBy('name') as $subject)
         <option value="{{ $subject->id }}" @selected((string) $selectedSubject === (string) $subject->id)>{{ $subject->name }}</option>
     @endforeach
+    <option value="other" @selected($selectedSubject === 'other')>Other</option>
 </select>
 @error('subject_id')<p class="teacher-field-error">{{ $message }}</p>@enderror
+
+<div id="video-other-subject">
+    <label for="video-subject-name">New subject name</label>
+    <input id="video-subject-name" name="new_subject_name" value="{{ old('new_subject_name') }}" maxlength="100"
+           aria-describedby="video-subject-name-help" @error('new_subject_name') aria-invalid="true" @enderror>
+    <p id="video-subject-name-help" class="field-help">When you choose Other, enter the subject to add it to the selected class range.</p>
+    @error('new_subject_name')<p class="teacher-field-error">{{ $message }}</p>@enderror
+</div>
 
 <label for="video-topic">Topic</label>
 <input id="video-topic" name="topic" value="{{ old('_upload_form') === 'video' ? old('topic') : ($retryVideo->topic ?? '') }}" maxlength="150" required>
