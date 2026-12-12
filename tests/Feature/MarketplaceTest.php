@@ -103,13 +103,18 @@ class MarketplaceTest extends TestCase
         $settings = ['gateway_percent' => '2.50', 'gst_percent' => '18', 'other_fee' => '5.00'];
         $this->patch(route('admin.earnings.fees'), $settings)->assertRedirect(route('admin.earnings.index'));
         $this->assertEquals(0, $payment->fresh()->other_fee_paise);
-        $this->actingAs($teacher)->get(route('teacher.marketplace.index'))->assertOk()->assertSee('Captured test payments');
+        $this->actingAs($teacher)->get(route('teacher.marketplace.index'))->assertOk()->assertSee('Teacher platform fee (10%)')
+            ->assertSee('₹899.10')->assertDontSee('₹1,098.90')->assertDontSee('Student pays');
         $this->get(route('teacher.earnings.index'))->assertOk()
             ->assertSee('Live mathematics')->assertSee('₹873.16')->assertSee('₹428.77')
             ->assertDontSee('Save fee estimates');
         $this->get(route('teacher.earnings.index', ['amount' => 0]))->assertOk()->assertDontSee('Total charged to students');
         $this->get(route('teacher.earnings.index', ['amount' => '1000.00']))->assertOk()
-            ->assertSee('₹100.00')->assertSee('₹200.00')->assertSee('₹900.00')->assertSee('₹1,100.00');
+            ->assertSee('₹100.00')->assertSee('₹900.00')->assertDontSee('₹200.00')->assertDontSee('₹1,100.00')
+            ->assertDontSee('₹1,098.90')->assertDontSee('Student pays');
+        $this->actingAs($admin)->get(route('admin.earnings.index', ['amount' => '1000.00']))->assertOk()
+            ->assertSee('₹200.00')->assertSee('₹1,100.00');
+        $this->actingAs($teacher);
         $this->patch(route('admin.earnings.fees'), $settings)->assertForbidden();
         $otherTeacher = User::factory()->create(['role' => 'teacher']);
         $this->actingAs($otherTeacher)->get(route('teacher.earnings.index'))->assertOk()->assertDontSee('Live mathematics');

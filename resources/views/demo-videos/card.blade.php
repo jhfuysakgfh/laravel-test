@@ -13,7 +13,7 @@
         @else
             <p class="field-help">Teaching fee ₹{{ number_format($video->listedPriceInPaise() / 100, 2) }} per student per month</p>
             @php($fee = $video->studentPriceInPaise() - $video->listedPriceInPaise())
-            <p class="field-help">Teacher platform fee (10%) ₹{{ number_format($fee / 100, 2) }} · Teacher share before gateway charges ₹{{ number_format(($video->listedPriceInPaise() - $fee) / 100, 2) }} · Student pays ₹{{ number_format($video->studentPriceInPaise() / 100, 2) }}</p>
+            <p class="field-help">Teacher platform fee (10%) ₹{{ number_format($fee / 100, 2) }} · Teacher share before gateway charges ₹{{ number_format(($video->listedPriceInPaise() - $fee) / 100, 2) }}@if($user->isAdmin()) · Student pays ₹{{ number_format($video->studentPriceInPaise() / 100, 2) }}@endif</p>
         @endif
     @elseif($user->isAdmin())
         <p class="field-help">Monthly teaching fee not set</p>

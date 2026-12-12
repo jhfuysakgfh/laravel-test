@@ -46,7 +46,7 @@
                         <label>Course name <input name="title" value="{{ old('title') }}" required maxlength="150"></label>
                         <label>Teaching language <input name="language" value="{{ old('language') }}" required maxlength="80"></label>
                         <label>Monthly teaching fee in INR <input name="monthly_fee" value="{{ old('monthly_fee') }}" type="number" min="1" max="100000" step=".01" required></label>
-                        <p>Teachub deducts a 10% platform fee from teacher earnings and adds 10% to the student’s price.</p>
+                        <p>Teachub deducts a 10% platform fee from your teaching fee.</p>
                         <label>Description <textarea name="description" required>{{ old('description') }}</textarea></label>
                         <label>Syllabus coverage <textarea name="coverage" required placeholder="Full syllabus, selected chapters or revision">{{ old('coverage') }}</textarea></label>
                         <button>Submit for approval</button>
@@ -118,7 +118,7 @@
                     @if($role !== 'student') · {{ ucfirst($course->status) }} @endif
                 </p>
                 @if($role !== 'student')
-                    <p>Teacher platform fee (10%) {{ $money($studentPrice - $course->monthly_paise) }} · Teacher share before gateway charges {{ $money(2 * $course->monthly_paise - $studentPrice) }} · Student pays {{ $money($studentPrice) }} / month</p>
+                    <p>Teacher platform fee (10%) {{ $money($studentPrice - $course->monthly_paise) }} · Teacher share before gateway charges {{ $money(2 * $course->monthly_paise - $studentPrice) }}@if($role === 'admin') · Student pays {{ $money($studentPrice) }} / month @endif</p>
                 @endif
                 <p>{{ $course->description }}</p>
                 <p><strong>Coverage</strong> {{ $course->coverage }}</p>
@@ -163,26 +163,30 @@
                 <p><a href="{{ route($role.'.earnings.index') }}">View earnings and fee breakdown</a></p>
             @endif
             @if($totals && $payments->isNotEmpty())
-                <p>Captured test payments {{ $money(round($totals->gross * 100)) }} · Platform share {{ $money($totals->platform ?? 0) }} · Teacher share {{ $money($totals->teacher ?? 0) }}</p>
+                <p>@if($role === 'admin') Captured test payments {{ $money(round($totals->gross * 100)) }} · Platform share {{ $money($totals->platform ?? 0) }} · @endif Teacher share {{ $money($totals->teacher ?? 0) }}</p>
             @endif
             @if($payments->isEmpty())
                 <p>No payments yet.</p>
             @else
                 <div class="market-table" role="region" aria-label="Marketplace payments" tabindex="0"><table>
-                    <thead><tr><th>Payment</th><th>Batch</th><th>Amount</th><th>Status</th>@if($role !== 'student')<th>Platform share</th><th>Teacher share</th>@endif</tr></thead>
+                    <thead><tr><th>Payment</th><th>Batch</th>@if($role !== 'teacher')<th>Amount</th>@endif<th>Status</th>@if($role === 'admin')<th>Platform share</th>@endif @if($role !== 'student')<th>Teacher share</th>@endif</tr></thead>
                     <tbody>
                         @foreach($payments as $payment)
                             <tr>
                                 <td>#{{ $payment->id }} · {{ $payment->created_at->format('d M Y') }} @if($payment->method === 'simulation') · Test @endif</td>
                                 <td>{{ $payment->course_title }} · {{ $payment->batch_name }}</td>
-                                <td>{{ $money(round($payment->amount * 100)) }}</td>
+                                @if($role !== 'teacher')
+                                    <td>{{ $money(round($payment->amount * 100)) }}</td>
+                                @endif
                                 <td>{{ ucfirst($payment->status) }}
                                     @if($role === 'student' && $payment->status === 'paid')
                                         · <a href="{{ route($prefix.'receipt', $payment->id) }}">Receipt</a>
                                     @endif
                                 </td>
-                                @if($role !== 'student')
+                                @if($role === 'admin')
                                     <td>{{ $payment->status === 'paid' ? $money($payment->commission_paise) : '—' }}</td>
+                                @endif
+                                @if($role !== 'student')
                                     <td>{{ $payment->status === 'paid' ? $money($payment->teacher_paise) : '—' }}</td>
                                 @endif
                             </tr>

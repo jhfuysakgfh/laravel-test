@@ -342,7 +342,9 @@ class DemoVideosTest extends TestCase
         $this->get(route('teacher.dashboard'))->assertOk()->assertDontSee($student->name)->assertDontSee($student->email);
         $this->actingAs($teacher)->get(route('teacher.dashboard'))->assertOk()->assertSee($student->name)->assertSee($student->email);
         $this->get(route('teacher.earnings.index'))->assertOk()
-            ->assertSee('Demo subscription estimates')->assertSee('₹388.19')->assertSee('₹100.00');
+            ->assertSee('Demo subscription estimates')->assertSee('₹388.19')->assertDontSee('Estimated platform share');
+        $this->get(route('teacher.demo-videos.index'))->assertOk()->assertSee('Teacher platform fee (10%)')
+            ->assertDontSee('Student pays')->assertDontSee('₹549.99');
     }
 
     public function test_hosted_razorpay_checkout_requires_test_keys_and_verifies_the_sandbox_payment(): void

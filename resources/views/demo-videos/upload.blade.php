@@ -21,7 +21,7 @@
                value="{{ old('_upload_form') === 'video' ? old('monthly_teaching_fee') : ($retryVideo->monthly_teaching_fee ?? '') }}"
                aria-describedby="video-fee-help" @error('monthly_teaching_fee') aria-invalid="true" @enderror required>
         <p id="video-fee-help" class="field-help">Suggested monthly fee per student is ₹500 for Classes 1–5, ₹700 for Classes 6–8, ₹1,000 for Classes 9–10, and ₹1,200 for Classes 11–12. Enter your own fee. Watching the demo is free.</p>
-        <p class="field-help">Teachub adds 10% at student checkout and deducts a 10% platform fee from teacher earnings. At a ₹1,000 teaching fee, the student pays ₹1,100 and the teacher’s share is ₹900 before gateway charges.</p>
+        <p class="field-help">Teachub deducts a 10% platform fee from your teaching fee. A ₹1,000 teaching fee gives you a ₹900 share before gateway charges.</p>
 
         <label for="video-file">Choose an MP4</label>
         <input id="video-file" type="file" name="video" accept=".mp4,video/mp4" data-max-bytes="{{ config('demo-videos.max_upload_bytes') }}" aria-describedby="video-file-help" @if($errors->has('video')) aria-invalid="true" @endif required>

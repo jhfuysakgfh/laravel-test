@@ -19,7 +19,9 @@
         <p>Estimates use the recorded prices and fees for active subscriptions to available, approved demos.</p>
         <dl class="earnings-amounts">
             <div><dt>Estimated teacher net</dt><dd>{{ $money($demoTotals->teacher_net) }}</dd></div>
-            <div><dt>Estimated platform share</dt><dd>{{ $money($demoTotals->platform) }}</dd></div>
+            @if($user->isAdmin())
+                <div><dt>Estimated platform share</dt><dd>{{ $money($demoTotals->platform) }}</dd></div>
+            @endif
         </dl>
     </section>
 
@@ -27,9 +29,11 @@
         <summary>Captured marketplace test totals</summary>
         <p>These totals use reported Razorpay fees when available and the estimates saved with other payments.</p>
         <dl class="earnings-amounts">
-            <div><dt>Gross amount</dt><dd>{{ $money(round($totals->gross * 100)) }}</dd></div>
+            @if($user->isAdmin())
+                <div><dt>Gross amount</dt><dd>{{ $money(round($totals->gross * 100)) }}</dd></div>
+                <div><dt>Platform share</dt><dd>{{ $money($totals->platform) }}</dd></div>
+            @endif
             <div><dt>Teacher share before deductions</dt><dd>{{ $money($totals->teacher) }}</dd></div>
-            <div><dt>Platform share</dt><dd>{{ $money($totals->platform) }}</dd></div>
             <div><dt>Gateway fee</dt><dd>{{ $money($totals->gateway) }}</dd></div>
             <div><dt>GST on gateway fee</dt><dd>{{ $money($totals->gst) }}</dd></div>
             <div><dt>Other configured charges</dt><dd>{{ $money($totals->other) }}</dd></div>
@@ -60,7 +64,7 @@
 
     <details class="market-card" @if(request()->has('amount')) open @endif>
         <summary>Estimate a teaching payment</summary>
-        <p>Teachub adds 10% to the student’s price and deducts 10% from the teacher’s earnings. Gateway fees, GST on those fees, and other configured charges also come out of teacher earnings.</p>
+        <p>Teachub deducts a 10% platform fee from the teaching fee. Gateway fees, GST on those fees, and other configured charges also come out of teacher earnings.</p>
         <p>The GST estimate covers the gateway fee only.</p>
         <form class="market-form" method="GET" action="{{ route($user->role.'.earnings.index') }}">
             <label>Monthly teaching amount per student (₹)
@@ -70,10 +74,12 @@
         </form>
         <dl class="earnings-amounts">
             <div><dt>Teacher’s platform fee (10%)</dt><dd>{{ $money($preview['platform']) }}</dd></div>
-            <div><dt>Student’s platform fee (10%)</dt><dd>{{ $money($preview['platform']) }}</dd></div>
-            <div><dt>Total Teachub fee</dt><dd>{{ $money(2 * $preview['platform']) }}</dd></div>
+            @if($user->isAdmin())
+                <div><dt>Student’s platform fee (10%)</dt><dd>{{ $money($preview['platform']) }}</dd></div>
+                <div><dt>Total Teachub fee</dt><dd>{{ $money(2 * $preview['platform']) }}</dd></div>
+                <div><dt>Student pays</dt><dd>{{ $money($preview['gross']) }}</dd></div>
+            @endif
             <div><dt>Teacher share before gateway charges</dt><dd>{{ $money($preview['teacher']) }}</dd></div>
-            <div><dt>Student pays</dt><dd>{{ $money($preview['gross']) }}</dd></div>
             <div><dt>Gateway fee estimate ({{ $settings->gateway_fee_bps / 100 }}%)</dt><dd>{{ $money($preview['gateway_fee_paise']) }}</dd></div>
             <div><dt>GST on gateway fee ({{ $settings->gateway_gst_bps / 100 }}%)</dt><dd>{{ $money($preview['gateway_gst_paise']) }}</dd></div>
             <div><dt>Other configured charges</dt><dd>{{ $money($preview['other_fee_paise']) }}</dd></div>
@@ -91,9 +97,11 @@
                     <thead>
                         <tr>
                             <th scope="col">Course and batch</th>
-                            @if($user->isAdmin())<th scope="col">Teacher</th>@endif
-                            <th scope="col">Gross</th>
-                            <th scope="col">Platform</th>
+                            @if($user->isAdmin())
+                                <th scope="col">Teacher</th>
+                                <th scope="col">Gross</th>
+                                <th scope="col">Platform</th>
+                            @endif
                             <th scope="col">Teacher share</th>
                             <th scope="col">Gateway fee</th>
                             <th scope="col">Fee GST</th>
@@ -105,9 +113,11 @@
                         @foreach($payments as $payment)
                             <tr>
                                 <td>{{ $payment->course_title }} · {{ $payment->batch_name }}<br><small>Payment #{{ $payment->id }}</small></td>
-                                @if($user->isAdmin())<td>{{ $payment->teacher_name }}</td>@endif
-                                <td>{{ $money(round($payment->amount * 100)) }}</td>
-                                <td>{{ $money($payment->commission_paise ?? 0) }}</td>
+                                @if($user->isAdmin())
+                                    <td>{{ $payment->teacher_name }}</td>
+                                    <td>{{ $money(round($payment->amount * 100)) }}</td>
+                                    <td>{{ $money($payment->commission_paise ?? 0) }}</td>
+                                @endif
                                 <td>{{ $money($payment->teacher_paise ?? 0) }}</td>
                                 <td>{{ $money($payment->gateway_fee_paise ?? 0) }}<br><small>{{ $payment->gateway_fee_source === 'razorpay' ? 'Razorpay reported' : 'Estimate' }}</small></td>
                                 <td>{{ $money($payment->gateway_gst_paise ?? 0) }}</td>
