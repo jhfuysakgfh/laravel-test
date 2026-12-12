@@ -4,14 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Models\DemoVideo;
 use App\Models\ClassSubject;
+use App\Models\GoogleCalendarConnection;
 use App\Models\LiveClass;
+use App\Models\User;
+use App\Services\GoogleCalendar;
+use App\Services\GoogleMeetUnavailable;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class LiveClassController extends Controller
 {
+    public function __construct(private GoogleCalendar $googleCalendar) {}
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -34,7 +43,11 @@ class LiveClassController extends Controller
             ])->latest('id')->get()->filter(fn (DemoVideo $demo) => $demo->hasMedia())
             : collect();
 
-        return view('live-classes.index', compact('user', 'sessions', 'now', 'demos', 'hasApprovedTeachingDemo'));
+        $googleCalendarConfigured = $user->role === 'teacher' && $this->googleCalendar->configured();
+        $googleCalendarConnected = $googleCalendarConfigured && GoogleCalendarConnection::whereKey($user->id)->exists();
+
+        return view('live-classes.index', compact('user', 'sessions', 'now', 'demos', 'hasApprovedTeachingDemo',
+            'googleCalendarConfigured', 'googleCalendarConnected'));
     }
 
     public function store(Request $request)
@@ -47,7 +60,8 @@ class LiveClassController extends Controller
             'topic' => ['required', 'string', 'max:150'],
             'starts_at' => ['required', 'date_format:Y-m-d\TH:i'],
             'duration' => ['required', 'integer', 'min:15', 'max:180'],
-            'meeting_url' => ['required', 'string', 'max:2048', 'url:https'],
+            'meeting_type' => ['nullable', Rule::in(['link', 'google_meet'])],
+            'meeting_url' => ['exclude_if:meeting_type,google_meet', 'required', 'string', 'max:2048', 'url:https'],
         ], [], ['demo_video_id' => 'demo video']);
 
         $demo = $this->schedulingDemos($request->user()->id)->find($data['demo_video_id']);
@@ -64,18 +78,50 @@ class LiveClassController extends Controller
         }
 
         $startsAt = $this->futureStart($data['starts_at']);
-        LiveClass::create([
+        $attributes = [
             'teacher_id' => $request->user()->id,
             'class_subject_id' => $classSubjectId,
             'demo_video_id' => $demo->id,
             'topic' => $data['topic'],
             'starts_at' => $startsAt,
             'ends_at' => $startsAt->addMinutes((int) $data['duration']),
-            'meeting_url' => $data['meeting_url'],
-        ]);
+        ];
+        if (($data['meeting_type'] ?? 'link') === 'google_meet') {
+            $this->scheduleGoogleMeeting($attributes);
+        } else {
+            LiveClass::create($attributes + ['meeting_url' => $data['meeting_url']]);
+        }
 
         return redirect()->route('teacher.live-classes.index')
             ->with('success', 'Live class scheduled. Subscribers to this demo can see it in their portal.');
+    }
+
+    private function scheduleGoogleMeeting(array $attributes): void
+    {
+        $teacherId = $attributes['teacher_id'];
+        $connection = null;
+        $meeting = null;
+        try {
+            DB::transaction(function () use ($teacherId, $attributes, &$connection, &$meeting): void {
+                User::lockForUpdate()->findOrFail($teacherId);
+                $connection = $this->googleConnection($teacherId);
+                $meeting = $this->googleCalendar->createMeeting(
+                    $connection, $attributes['topic'], $attributes['starts_at'], $attributes['ends_at'],
+                );
+                LiveClass::create($attributes + $meeting);
+            });
+        } catch (GoogleMeetUnavailable $exception) {
+            throw ValidationException::withMessages(['meeting_type' => $exception->getMessage()]);
+        } catch (Throwable $exception) {
+            if ($meeting !== null) {
+                try {
+                    $this->googleCalendar->cancelMeeting($connection, $meeting['google_calendar_event_id']);
+                } catch (GoogleMeetUnavailable) {
+                    logger()->warning('Could not confirm cleanup of an unlinked Google Calendar event.');
+                }
+            }
+            throw $exception;
+        }
     }
 
     private function schedulingDemos(int $teacherId): Builder
@@ -95,9 +141,19 @@ class LiveClassController extends Controller
             'new_duration' => ['required', 'integer', 'min:15', 'max:180'],
         ]);
         $startsAt = $this->futureStart($data['new_start'], 'new_start', $bag);
+        $endsAt = $startsAt->addMinutes((int) $data['new_duration']);
+        if ($liveClass->google_calendar_event_id !== null) {
+            try {
+                $this->updateGoogleMeeting($liveClass, $startsAt, $endsAt);
+            } catch (GoogleMeetUnavailable $exception) {
+                throw ValidationException::withMessages(['new_start' => $exception->getMessage()])->errorBag($bag);
+            }
+
+            return back()->with('success', 'Class rescheduled in Teachub and Google Calendar.');
+        }
         $updated = LiveClass::whereKey($liveClass->id)->scheduled(now())->update([
             'starts_at' => $startsAt,
-            'ends_at' => $startsAt->addMinutes((int) $data['new_duration']),
+            'ends_at' => $endsAt,
             'rescheduled_at' => now(),
         ]);
         abort_unless($updated, 404);
@@ -108,10 +164,48 @@ class LiveClassController extends Controller
     public function cancel(Request $request, LiveClass $liveClass)
     {
         abort_unless((int) $liveClass->teacher_id === $request->user()->id, 404);
+        if ($liveClass->google_calendar_event_id !== null) {
+            try {
+                $this->updateGoogleMeeting($liveClass);
+            } catch (GoogleMeetUnavailable $exception) {
+                return back()->withErrors(['google_calendar' => $exception->getMessage()]);
+            }
+
+            return back()->with('success', 'Class cancelled in Teachub and Google Calendar.');
+        }
         $now = now();
         LiveClass::whereKey($liveClass->id)->scheduled($now)->update(['cancelled_at' => $now]);
 
         return back()->with('success', 'Class removed from the portal schedule. Cancel the external meeting too.');
+    }
+
+    private function updateGoogleMeeting(LiveClass $liveClass, ?CarbonImmutable $startsAt = null, ?CarbonImmutable $endsAt = null): void
+    {
+        DB::transaction(function () use ($liveClass, $startsAt, $endsAt): void {
+            User::lockForUpdate()->findOrFail($liveClass->teacher_id);
+            $session = LiveClass::scheduled(now())->lockForUpdate()->findOrFail($liveClass->id);
+            $connection = $this->googleConnection($session->teacher_id);
+            if ($startsAt === null) {
+                $this->googleCalendar->cancelMeeting($connection, $session->google_calendar_event_id);
+                $session->cancelled_at = now();
+            } else {
+                $this->googleCalendar->moveMeeting($connection, $session->google_calendar_event_id, $startsAt, $endsAt);
+                $session->starts_at = $startsAt;
+                $session->ends_at = $endsAt;
+                $session->rescheduled_at = now();
+            }
+            $session->save();
+        });
+    }
+
+    private function googleConnection(int $teacherId): GoogleCalendarConnection
+    {
+        $connection = $this->googleCalendar->configured() ? GoogleCalendarConnection::find($teacherId) : null;
+        if ($connection === null) {
+            throw new GoogleMeetUnavailable('Connect Google Calendar before scheduling or updating a Google Meet class.');
+        }
+
+        return $connection;
     }
 
     private function futureStart(string $value, string $field = 'starts_at', string $bag = 'default'): CarbonImmutable

@@ -53,6 +53,12 @@ Videos remain private pending review. The automated checks cover decodability, b
 
 Set `APP_URL` to the portal's public HTTPS URL and configure a delivery mailer and sender in deployed environments. Reset links use `APP_URL` and expire after 60 minutes. The local `log` mailer writes email content, including reset links, to the application log for development.
 
+### Google Meet for regular live classes
+
+Enable Google Calendar API in a Google Cloud project, configure the OAuth consent screen, and create a Web application OAuth client. Add the portal callback URL ending in `/teacher/google-calendar/callback` to the client's authorized redirect URIs. Set `GOOGLE_CALENDAR_CLIENT_ID` and `GOOGLE_CALENDAR_CLIENT_SECRET` in the portal deployment. Set `GOOGLE_CALENDAR_REDIRECT_URI` if the registered callback differs from `APP_URL` plus the callback path. When using Google's OAuth testing mode, add the pilot teachers as test users.
+
+Run `php artisan migrate`. On **Teacher → Live classes**, select **Connect Google Calendar**, then choose **Create a Google Meet** when scheduling the class. Teachub creates the event in the teacher's primary calendar and updates or cancels it when the teacher changes the session in the portal. Students join from Teachub during the scheduled window, and the call opens in Google Meet. Teachub doesn't add Calendar guests automatically. Teachers manage admission in Meet. Existing links and marketplace batch meeting workflows use their original scheduling options.
+
 ### Contact-sharing controls
 
 Class chat blocks detected contact details and external links. Chat attachments are unavailable, including historical chat attachments. Uploaded files remain on disk.

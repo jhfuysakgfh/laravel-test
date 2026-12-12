@@ -18,7 +18,7 @@
 </div>
 <div class="note-actions">
     @if($user->role === 'teacher' || $session->starts_at->lte($now))
-        <a href="{{ route($user->role.'.live-classes.join', $session) }}" target="_blank" rel="noopener noreferrer">{{ $user->role === 'teacher' ? 'Open meeting' : 'Join class' }} <span class="field-help">(new tab)</span></a>
+        <a href="{{ route($user->role.'.live-classes.join', $session) }}" target="_blank" rel="noopener noreferrer">{{ $user->role === 'teacher' ? 'Open meeting' : 'Join class' }} <span class="field-help">{{ $session->google_calendar_event_id ? '(Google Meet, new tab)' : '(new tab)' }}</span></a>
     @else
         <small>Join link opens at the scheduled time.</small>
         <a class="workspace-button live-class-refresh" href="{{ request()->fullUrl() }}">Refresh</a>

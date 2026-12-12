@@ -34,6 +34,11 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    'google_calendar' => [
+        'client_id' => env('GOOGLE_CALENDAR_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CALENDAR_CLIENT_SECRET'),
+        'redirect_uri' => env('GOOGLE_CALENDAR_REDIRECT_URI'),
+    ],
     'razorpay' => [
         'demo_test_key' => env('RAZORPAY_DEMO_TEST_KEY_ID'),
         'demo_test_secret' => env('RAZORPAY_DEMO_TEST_KEY_SECRET'),

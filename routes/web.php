@@ -11,6 +11,7 @@ use App\Http\Controllers\DemoTestCheckoutController;
 use App\Http\Controllers\ClassChatController;
 use App\Http\Controllers\DemoVideoUploadController;
 use App\Http\Controllers\EarningsController;
+use App\Http\Controllers\GoogleCalendarConnectionController;
 use App\Http\Controllers\LiveClassController;
 use App\Http\Controllers\LiveClassContactAlertController;
 use App\Http\Controllers\NoteController;
@@ -155,6 +156,10 @@ Route::prefix('student')->name('student.')->group(function () {
 
 Route::prefix('teacher')->name('teacher.')->group(function () {
     Route::middleware(TeacherMiddleware::class)->group(function () {
+        Route::post('/google-calendar/connect', [GoogleCalendarConnectionController::class, 'connect'])
+            ->middleware('throttle:10,1,google-calendar-connect')->name('google-calendar.connect');
+        Route::get('/google-calendar/callback', [GoogleCalendarConnectionController::class, 'callback'])
+            ->middleware('throttle:20,1,google-calendar-callback')->name('google-calendar.callback');
         Route::put('/demo-videos/{demoVideo}/syllabus', [SyllabusController::class, 'storeDemo'])
             ->middleware('throttle:10,1,demo-syllabus')->name('demo-videos.syllabus.store');
         Route::delete('/demo-videos/{demoVideo}/syllabus', [SyllabusController::class, 'removeDemo'])->name('demo-videos.syllabus.remove');

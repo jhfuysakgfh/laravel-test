@@ -12,7 +12,7 @@ class LiveClass extends Model
 {
     public const SCHEDULE_TIMEZONE = 'Asia/Kolkata';
 
-    protected $fillable = ['teacher_id', 'class_subject_id', 'demo_video_id', 'topic', 'meeting_url', 'starts_at', 'ends_at'];
+    protected $fillable = ['teacher_id', 'class_subject_id', 'demo_video_id', 'topic', 'meeting_url', 'starts_at', 'ends_at', 'google_calendar_event_id'];
 
     protected function casts(): array
     {

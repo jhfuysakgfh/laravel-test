@@ -23,6 +23,15 @@
     @if($hasApprovedTeachingDemo)
         <section class="workspace-card" aria-labelledby="schedule-class-heading">
             <h2 id="schedule-class-heading">Schedule a live class</h2>
+            @if($googleCalendarConfigured)
+                <form method="POST" action="{{ route('teacher.google-calendar.connect') }}">
+                    @csrf
+                    <button class="workspace-button" type="submit">{{ $googleCalendarConnected ? 'Reconnect Google Calendar' : 'Connect Google Calendar' }}</button>
+                </form>
+                <p class="field-help">{{ $googleCalendarConnected
+                    ? 'Google Calendar is connected. Teachub can create a Meet link for your class.'
+                    : 'Connect your Google account to create Meet links automatically when you schedule.' }}</p>
+            @endif
             <form method="POST" action="{{ route('teacher.live-classes.store') }}" class="note-form live-class-form">
                 @csrf
                 <label for="schedule-demo-video">Demo video</label>
@@ -78,9 +87,36 @@
                 <label for="live-class-duration">Duration in minutes</label>
                 <input id="live-class-duration" type="number" name="duration" value="{{ old('duration', 60) }}" min="15" max="180" required>
 
-                <label for="live-class-link">Meeting link</label>
-                <input id="live-class-link" type="url" name="meeting_url" value="{{ old('meeting_url') }}" maxlength="2048" aria-describedby="live-class-link-help" required>
-                <p id="live-class-link-help" class="field-help">Paste the HTTPS participant link. For Google Meet, invite the same students in Calendar, set Meeting access to Restricted, and turn off requests to join if available. If your account offers a waiting room instead, admit only students you recognize. These settings control who can enter with a forwarded meeting link.</p>
+                @if($googleCalendarConnected)
+                    <label for="meeting-type">Meeting</label>
+                    <select id="meeting-type" name="meeting_type">
+                        <option value="google_meet" @selected(old('meeting_type', 'google_meet') === 'google_meet')>Create a Google Meet</option>
+                        <option value="link" @selected(old('meeting_type') === 'link')>Use an existing meeting link</option>
+                    </select>
+                    <p class="field-help">Students will open Meet from Teachub at class time. Manage admission in Google Meet.</p>
+                @endif
+                <div id="live-class-link-fields">
+                    <label for="live-class-link">Meeting link</label>
+                    <input id="live-class-link" type="url" name="meeting_url" value="{{ old('meeting_url') }}" maxlength="2048" aria-describedby="live-class-link-help" @required(!$googleCalendarConnected)>
+                    <p id="live-class-link-help" class="field-help">Paste the HTTPS participant link. Set admission rules in your meeting service to control who can use a forwarded link.</p>
+                </div>
+                @if($googleCalendarConnected)
+                    <script>
+                        (() => {
+                            const type = document.getElementById('meeting-type');
+                            const linkFields = document.getElementById('live-class-link-fields');
+                            const link = document.getElementById('live-class-link');
+                            function updateLink() {
+                                const needsLink = type.value === 'link';
+                                linkFields.hidden = !needsLink;
+                                link.disabled = !needsLink;
+                                link.required = needsLink;
+                            }
+                            type.addEventListener('change', updateLink);
+                            updateLink();
+                        })();
+                    </script>
+                @endif
 
                 <p class="field-help">All subscribers to the selected demo will see this class and schedule changes in their portal.</p>
 
@@ -113,7 +149,9 @@
                     </details>
                     <details class="live-class-roster">
                         <summary>Cancel class</summary>
-                        <p class="field-help">This removes the class from students’ schedules and closes the portal join link. Also cancel the meeting in your video service.</p>
+                        <p class="field-help">{{ $session->google_calendar_event_id
+                            ? 'This cancels the Calendar event and closes the portal join link.'
+                            : 'This removes the class from students’ schedules and closes the portal join link. Also cancel the meeting in your video service.' }}</p>
                         <form method="POST" action="{{ route('teacher.live-classes.cancel', $session) }}">
                             @csrf
                             @method('PATCH')
