@@ -28,6 +28,7 @@ class DemoVideosTest extends TestCase
         Queue::fake();
         $teacher = User::factory()->create(['role' => 'teacher']);
         $student = User::factory()->create(['role' => 'student']);
+        $admin = User::factory()->create(['role' => 'admin']);
         $demo = DemoVideo::create([
             'user_id' => $teacher->id, 'title' => 'Demo to restore',
             'file_path' => 'demo-videos/missing.mp4', 'monthly_teaching_fee' => '650.00',
@@ -37,6 +38,7 @@ class DemoVideosTest extends TestCase
         $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()->assertDontSee($demo->title);
         $this->get(route('student.demo-videos.checkout', $demo))->assertNotFound();
         $this->post(route('student.demo-videos.test-order', $demo))->assertNotFound();
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertViewHas('totalSubscriptions', 0);
 
         $route = route('teacher.demo-videos.replace', $demo);
         $this->actingAs(User::factory()->create(['role' => 'teacher']))->patch($route)->assertNotFound();
@@ -51,8 +53,11 @@ class DemoVideosTest extends TestCase
         $disk->assertExists($demo->file_path);
         $this->assertTrue($demo->subscriptions()->sole()->is($subscription));
         $this->patch($route)->assertConflict();
-        $this->actingAs(User::factory()->create(['role' => 'admin']))
-            ->patch(route('admin.demo-videos.approve', $demo))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertViewHas('totalSubscriptions', 0);
+        $this->patch(route('admin.demo-videos.approve', $demo))->assertSessionHasNoErrors();
+        $expiredStudent = User::factory()->create(['role' => 'student']);
+        $demo->subscriptions()->create(['student_id' => $expiredStudent->id])->forceFill(['expires_at' => now()->subDay()])->save();
+        $this->get(route('admin.dashboard'))->assertOk()->assertViewHas('totalSubscriptions', 1);
         $this->actingAs($student)->get(route('student.demo-videos.play', $demo))->assertOk();
     }
 

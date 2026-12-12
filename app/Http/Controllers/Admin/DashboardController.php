@@ -23,7 +23,7 @@ class DashboardController extends Controller
 
         $now = now();
         $upcomingClasses = LiveClass::scheduled($now);
-        $reviewAttention = $availableDemos->whereIn('review_status', [DemoVideo::PENDING, DemoVideo::MANUAL_REVIEW, DemoVideo::REJECTED, DemoVideo::REVIEW_FAILED])
+        $reviewAttention = (clone $availableDemos)->whereIn('review_status', [DemoVideo::PENDING, DemoVideo::MANUAL_REVIEW, DemoVideo::REJECTED, DemoVideo::REVIEW_FAILED])
             ->with('uploader:id,name')->latest('id')->limit(5)->get();
 
         return view('admin.dashboard', [
@@ -32,7 +32,8 @@ class DashboardController extends Controller
             'totalLessons' => Lesson::count(),
             'totalStudents' => $accountCounts->get('student', 0),
             'totalTeachers' => $accountCounts->get('teacher', 0),
-            'totalSubscriptions' => DemoVideoSubscription::count(),
+            'totalSubscriptions' => DemoVideoSubscription::active()
+                ->whereIn('demo_video_id', $availableDemos->approved()->select('demo_videos.id'))->count(),
             'totalLiveClasses' => (clone $upcomingClasses)->count(),
             'reviewCounts' => $reviewCounts,
             'reviewAttention' => $reviewAttention,

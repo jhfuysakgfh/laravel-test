@@ -36,7 +36,7 @@
             <strong>{{ $reviewCounts->sum() }}</strong>
         </a>
         <div class="metric">
-            Demo video subscriptions
+            Active demo subscriptions
             <strong>{{ $totalSubscriptions }}</strong>
         </div>
         <a class="metric" href="{{ route('admin.live-classes.index') }}">
