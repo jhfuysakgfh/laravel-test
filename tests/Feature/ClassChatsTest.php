@@ -91,6 +91,32 @@ class ClassChatsTest extends TestCase
         $this->getJson($updates)->assertNotFound();
     }
 
+    public function test_a_multi_class_demo_only_grants_chat_access_for_the_students_class(): void
+    {
+        $disk = Storage::fake('local');
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $primary = AcademicClass::create(['name' => 'Class 1', 'grade_number' => 1, 'is_active' => true]);
+        $preferred = AcademicClass::create(['name' => 'Class 2', 'grade_number' => 2, 'is_active' => true]);
+        $student = User::factory()->create(['role' => 'student', 'preferred_class_id' => $preferred->id]);
+        $subject = Subject::create(['name' => 'Math', 'slug' => 'math', 'is_active' => true]);
+        $demo = $this->approvedDemo($teacher, $primary->classSubjects()->create(['subject_id' => $subject->id]));
+        $demo->additionalClassSubjects()->attach($preferred->classSubjects()->create(['subject_id' => $subject->id]));
+        $demo->subscriptions()->create(['student_id' => $student->id]);
+        $disk->put($demo->file_path, 'video fixture');
+
+        $allowed = route('student.class-chats.show', [$teacher->id, $preferred->id]);
+        $otherClass = [$teacher->id, $primary->id];
+        $denied = route('student.class-chats.show', $otherClass);
+        $this->actingAs($student)->get(route('student.demo-videos.checkout', $demo))
+            ->assertOk()->assertSee('Class 2')->assertSee($allowed)->assertDontSee($denied);
+        $this->get(route('student.class-chats.index'))->assertOk()
+            ->assertViewHas('groups', fn ($groups) => $groups->pluck('class_id')->all() === [$preferred->id]);
+        $this->get($allowed)->assertOk();
+        $this->get($denied)->assertNotFound();
+        $this->getJson(route('student.class-chats.updates', [...$otherClass, 'after' => 0]))->assertNotFound();
+        $this->postJson(route('student.class-chats.store', $otherClass), ['message' => 'A math question'])->assertNotFound();
+    }
+
     public function test_contact_sharing_is_blocked_for_teachers_and_students(): void
     {
         $teacher = User::factory()->create(['role' => 'teacher']);

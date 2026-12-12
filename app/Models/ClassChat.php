@@ -33,6 +33,13 @@ class ClassChat extends Model
             ->where(fn (Builder $period) => $period->whereNull('subscriptions.expires_at')->orWhere('subscriptions.expires_at', '>', now()))
             ->where('teachers.role', 'teacher')
             ->where('students.role', 'student')
+            ->where(function (Builder $query) {
+                $query->whereColumn('classes.id', 'students.preferred_class_id')
+                    ->orWhere(function (Builder $legacy) {
+                        $legacy->whereNull('students.preferred_class_id')
+                            ->whereColumn('offerings.id', 'videos.class_subject_id');
+                    });
+            })
             ->when($user->role === 'teacher', fn (Builder $query) => $query->where('teachers.id', $user->id),
                 fn (Builder $query) => $query->where('students.id', $user->id))
             ->select('teachers.id as teacher_id', 'teachers.name as teacher_name',

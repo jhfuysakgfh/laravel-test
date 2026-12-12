@@ -102,10 +102,12 @@ class DemoVideo extends Model
         return $this->belongsToMany(ClassSubject::class, 'demo_video_class_subject');
     }
 
-    public function chatClasses(): Collection
+    public function chatClassFor(User $student): ?AcademicClass
     {
+        $classId = $student->preferred_class_id ?? $this->classSubject?->class_id;
+
         return collect([$this->classSubject])->concat($this->additionalClassSubjects)->filter()
-            ->pluck('academicClass')->filter()->unique('id')->sortBy('grade_number');
+            ->firstWhere('class_id', $classId)?->academicClass;
     }
 
     public function listedPriceInPaise(): ?int

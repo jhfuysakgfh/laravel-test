@@ -28,6 +28,7 @@ class LiveClassesTest extends TestCase
         $subject = Subject::create(['name' => 'Mathematics', 'slug' => 'mathematics', 'is_active' => true]);
         $classSubject = $class->classSubjects()->create(['subject_id' => $subject->id]);
         $additionalClass = AcademicClass::create(['name' => 'Class 6', 'grade_number' => 6, 'is_active' => true]);
+        $student->forceFill(['preferred_class_id' => $additionalClass->id])->save();
         $additionalOffering = $additionalClass->classSubjects()->create(['subject_id' => $subject->id]);
         $demo = DemoVideo::create([
             'user_id' => $teacher->id,
