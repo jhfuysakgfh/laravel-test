@@ -50,6 +50,8 @@
                    @if(request()->routeIs($user->role.'.live-classes.index')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9687;</span>Live classes</a>
             @endif
             @if ($user->role === 'student')
+                <a href="{{ route('student.class-chats.index') }}"
+                   @if(request()->routeIs('student.class-chats.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9638;</span>Class chats</a>
                 <a href="{{ route('student.curriculum-requests.index') }}"
                    @if(request()->routeIs('student.curriculum-requests.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9636;</span>Curriculum requests</a>
             @endif

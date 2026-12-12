@@ -104,10 +104,9 @@ class DemoVideo extends Model
 
     public function chatClassFor(User $student): ?AcademicClass
     {
-        $classId = $student->preferred_class_id ?? $this->classSubject?->class_id;
-
-        return collect([$this->classSubject])->concat($this->additionalClassSubjects)->filter()
-            ->firstWhere('class_id', $classId)?->academicClass;
+        return $student->preferred_class_id === null
+            ? $this->classSubject?->academicClass
+            : $student->preferredClass;
     }
 
     public function listedPriceInPaise(): ?int

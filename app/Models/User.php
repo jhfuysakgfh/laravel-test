@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
@@ -41,6 +42,11 @@ class User extends Authenticatable
     public function teachingSubjects(): BelongsToMany
     {
         return $this->belongsToMany(Subject::class, 'teacher_subjects');
+    }
+
+    public function preferredClass(): BelongsTo
+    {
+        return $this->belongsTo(AcademicClass::class, 'preferred_class_id');
     }
 
     public function hasApprovedTeachingDemo(): bool

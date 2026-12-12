@@ -11,8 +11,8 @@
     @if($groups->isEmpty())
         <section class="workspace-card">
             <p>{{ $user->role === 'teacher'
-                ? 'A class chat opens when a student subscribes to one of your approved demo videos for that class.'
-                : 'Subscribe to an approved demo video to open a chat with its teacher and other subscribers in that class.' }}</p>
+                ? 'A class chat opens for each student’s class when they subscribe to one of your approved demo videos.'
+                : 'An active subscription opens a chat for your class with the teacher you subscribed to.' }}</p>
             <a href="{{ route($user->role.'.demo-videos.index') }}">Go to demo videos</a>
         </section>
     @else
