@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "seekhoza/seekhoza",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "A teacher-led learning portal for classes, notes and videos.",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {

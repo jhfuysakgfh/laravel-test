@@ -2,8 +2,10 @@
 
 namespace App\Jobs;
 
+use App\Services\PortalAlerts;
 use App\Models\DemoVideo;
 use App\Services\DemoVideoQualityCheck;
+use App\Services\ManualDemoReview;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Storage;
@@ -46,7 +48,13 @@ class ReviewDemoVideo implements ShouldQueue
             throw new RuntimeException('The demo video file is unavailable.');
         }
 
-        $reason = $qualityCheck->rejectionReason($disk->path($video->file_path));
+        try {
+            $reason = $qualityCheck->rejectionReason($disk->path($video->file_path));
+        } catch (ManualDemoReview $review) {
+            $this->finish(DemoVideo::MANUAL_REVIEW, $review->getMessage());
+
+            return;
+        }
 
         $this->finish($reason === null ? DemoVideo::APPROVED : DemoVideo::REJECTED, $reason);
     }
@@ -58,11 +66,15 @@ class ReviewDemoVideo implements ShouldQueue
 
     private function finish(string $status, ?string $message): void
     {
-        DemoVideo::whereKey($this->videoId)->where('review_status', DemoVideo::PENDING)
+        $updated = DemoVideo::whereKey($this->videoId)->where('review_status', DemoVideo::PENDING)
             ->when($this->filePath !== null, fn ($query) => $query->where('file_path', $this->filePath))
             ->update([
                 'review_status' => $status,
                 'review_message' => $message,
             ]);
+
+        if ($updated && ($video = DemoVideo::find($this->videoId)) && $video->review_status === $status) {
+            PortalAlerts::reviewed($video);
+        }
     }
 }

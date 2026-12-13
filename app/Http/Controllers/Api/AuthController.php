@@ -16,15 +16,19 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
+            'email_code' => 'required|string|digits:6',
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $user = User::create([
+        app(\App\Services\SignupVerification::class)->consume($validated['email'], $validated['email_code']);
+        $user = new User([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            // 'password' => $validated['password'],
             'password' => Hash::make($validated['password']),
         ]);
+
+        $user->email_verified_at = now();
+        $user->save();
 
         $token = $user->createToken('auth_token')->plainTextToken;
 

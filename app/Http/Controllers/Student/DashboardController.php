@@ -19,7 +19,7 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $availableDemos = DemoVideo::approved()->withAvailableMedia();
+        $availableDemos = DemoVideo::approved()->forStudentClass($user)->withAvailableMedia();
         $availableDemoIds = (clone $availableDemos)->select('demo_videos.id');
 
         $classes = AcademicClass::where('is_active', true)

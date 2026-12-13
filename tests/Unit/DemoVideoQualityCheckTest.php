@@ -27,6 +27,7 @@ class DemoVideoQualityCheckTest extends TestCase
             ["mean_volume: -18.0 dB\nblack_duration:1080", 'most of the recording is black'],
         ] as [$log, $expected]) {
             Process::fake([
+                '*review_demo.py*' => Process::result(output: '{"picture":30,"speech":4}'),
                 '*ffprobe*' => Process::result(output: $metadata),
                 '*ffmpeg*' => Process::result(errorOutput: $log),
             ]);
@@ -39,6 +40,24 @@ class DemoVideoQualityCheckTest extends TestCase
                 $this->assertStringContainsString($expected, strtolower($reason));
             }
         }
+    }
+
+    public function test_poor_speech_requires_manual_review_even_with_a_clear_picture(): void
+    {
+        Process::fake([
+            '*review_demo.py*' => Process::result(output: '{"picture":22,"speech":2.1}'),
+            '*ffprobe*' => Process::result(output: json_encode([
+                'format' => ['duration' => 60],
+                'streams' => [
+                    ['index' => 0, 'codec_type' => 'video', 'codec_name' => 'h264', 'width' => 640, 'height' => 480, 'duration' => 60],
+                    ['index' => 1, 'codec_type' => 'audio', 'codec_name' => 'aac', 'duration' => 60],
+                ],
+            ])),
+            '*ffmpeg*' => Process::result(errorOutput: "mean_volume: -18.0 dB\nNoise floor dB: -52.0"),
+        ]);
+        $this->expectException(\App\Services\ManualDemoReview::class);
+        $this->expectExceptionMessage('speech quality');
+        (new DemoVideoQualityCheck)->rejectionReason('demo.mp4');
     }
 
     public function test_video_length_does_not_block_the_automatic_quality_review(): void
@@ -54,6 +73,7 @@ class DemoVideoQualityCheckTest extends TestCase
                 ],
             ], JSON_THROW_ON_ERROR);
             Process::fake([
+                '*review_demo.py*' => Process::result(output: '{"picture":30,"speech":4}'),
                 '*ffprobe*' => Process::result(output: $metadata),
                 '*ffmpeg*' => Process::result(errorOutput: "mean_volume: -18.0 dB\nNoise floor dB: -52.0"),
             ]);

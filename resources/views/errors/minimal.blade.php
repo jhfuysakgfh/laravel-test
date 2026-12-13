@@ -6,6 +6,6 @@
         @if ($__env->yieldContent('message') !== $__env->yieldContent('title'))
             <p>@yield('message')</p>
         @endif
-        <p><a class="desk-button" href="{{ url('/') }}">Return to Learning Portal</a></p>
+        <p><a class="desk-button" href="{{ url('/') }}">Return to {{ config('app.name') }}</a></p>
     </section>
 @endsection

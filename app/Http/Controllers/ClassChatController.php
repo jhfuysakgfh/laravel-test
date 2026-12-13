@@ -58,7 +58,7 @@ class ClassChatController extends Controller
         $this->group($user, $teacher, $class);
         $data = $request->validate([
             'message' => ['required_without_all:image,document', 'nullable', 'string', 'max:2000'],
-            'image' => ['prohibits:document', 'nullable', 'file', 'mimetypes:image/jpeg,image/png', 'dimensions:max_width=4096,max_height=4096', 'max:4096'],
+            'image' => ['prohibits:document', 'nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'dimensions:min_width=1,min_height=1'],
             'document' => ['prohibits:image', 'nullable', 'file', 'mimetypes:text/plain', 'max:256'],
         ], [
             'image.prohibits' => 'Attach one file per message.',
@@ -73,11 +73,14 @@ class ClassChatController extends Controller
         $field = isset($data['image']) ? 'image' : 'document';
         $file = $data[$field] ?? null;
         if ($file) {
-            $scanner->check($file, $field);
+            if ($field === 'document') {
+                $scanner->checkDocument($file);
+            }
             $this->group($user, $teacher, $class);
             $extension = match ($file->getMimeType()) {
                 'image/jpeg' => 'jpg',
                 'image/png' => 'png',
+                'image/webp' => 'webp',
                 'text/plain' => 'txt',
             };
             $path = $file->storeAs('scanned-class-chat', Str::uuid().'.'.$extension, 'local');
@@ -111,6 +114,15 @@ class ClassChatController extends Controller
         $disk = Storage::disk('local');
         abort_unless($path && $disk->exists($path), 404);
 
+        if ($request->boolean('preview') && in_array(pathinfo($path, PATHINFO_EXTENSION), ['jpg', 'png', 'webp'], true)) {
+            return $disk->response($path, null, [
+                'Content-Type' => str_ends_with($path, '.jpg') ? 'image/jpeg' : 'image/'.pathinfo($path, PATHINFO_EXTENSION),
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store',
+                'Content-Security-Policy' => "default-src 'none'; sandbox",
+            ]);
+        }
+
         return $disk->download($path, 'chat-attachment.'.pathinfo($path, PATHINFO_EXTENSION), [
             'Content-Type' => 'application/octet-stream',
             'X-Content-Type-Options' => 'nosniff',
@@ -122,7 +134,7 @@ class ClassChatController extends Controller
     {
         $path = $message->document_path;
 
-        return $path && preg_match('~\Ascanned-class-chat/[a-f0-9-]{36}\.(?:jpg|png|txt)\z~', $path) ? $path : null;
+        return $path && preg_match('~\Ascanned-class-chat/[a-f0-9-]{36}\.(?:jpg|png|webp|txt)\z~', $path) ? $path : null;
     }
 
     private function groups(User $user)
@@ -142,7 +154,8 @@ class ClassChatController extends Controller
     private function messageData(ClassChatMessage $message, User $user, int $teacher, int $class): array
     {
         $date = $message->created_at->timezone(LiveClass::SCHEDULE_TIMEZONE);
-        $hasAttachment = $this->attachmentPath($message) !== null;
+        $path = $this->attachmentPath($message);
+        $hasAttachment = $path !== null;
 
         return [
             'id' => $message->id,
@@ -153,6 +166,7 @@ class ClassChatController extends Controller
             'body' => $this->contactSharing->detect($message->body) !== null
                 ? 'Message hidden because it contains contact information or an external link.'
                 : ($message->body !== '' || $hasAttachment ? $message->body : 'Attachment unavailable in class chat.'),
+            'isImage' => $hasAttachment && ! str_ends_with($path, '.txt'),
             'attachmentUrl' => $hasAttachment ? route($user->role.'.class-chats.attachments.download', [$teacher, $class, $message->id]) : null,
             'timestamp' => $date->toIso8601String(),
             'time' => $date->format('d M, g:i a').' IST',

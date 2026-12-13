@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title') | Learning Portal</title>
+    <title>@yield('title') | {{ config('app.name') }}</title>
     <link rel="stylesheet" href="{{ asset('admin.css') }}">
     <link rel="stylesheet" href="{{ asset('learning-desk.css') }}">
     @stack('styles')
@@ -13,8 +13,8 @@
     <div class="admin-layout">
         <aside class="sidebar">
             <a class="brand" href="{{ route('admin.dashboard') }}">
-                <span class="brand-mark" aria-hidden="true">LP</span>
-                <span>Learning Portal</span>
+                <span class="brand-mark" aria-hidden="true">SZ</span>
+                <span>{{ config('app.name') }}</span>
             </a>
 
             <button class="portal-nav-toggle" type="button" aria-expanded="false" aria-controls="portal-navigation" hidden>Menu</button>
@@ -43,6 +43,7 @@
             <header class="topbar">
                 <span class="workspace-label">Admin workspace</span>
                 <div class="account">
+                    @include('layouts.notification-bell')
                     <span class="account-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                     <span class="account-name">{{ auth()->user()->name }}</span>
                     <form method="POST" action="{{ route('admin.logout') }}">

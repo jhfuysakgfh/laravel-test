@@ -34,7 +34,7 @@
         @if(now()->lt($closing) && (!$subscription || \Illuminate\Support\Carbon::parse($subscription->expires_at)->lt($closing)))
             <form method="post" action="{{ route($prefix.'checkout', $batch->id) }}">
                 @csrf
-                @if(app()->environment('local', 'testing') && !config('services.razorpay.enabled'))
+                @if(!\App\Services\RazorpayMode::live() && app()->environment('local', 'testing') && !config('services.razorpay.enabled'))
                     <p class="field-help">Checkout preview. No money will be charged.</p>
                 @endif
                 <button>{{ $subscription ? (\Illuminate\Support\Carbon::parse($subscription->expires_at)->isFuture() ? 'Renew subscription' : 'Reactivate subscription') : 'Subscribe' }} · {{ $money($studentPrice) }}</button>

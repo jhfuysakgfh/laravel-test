@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
     // Dev Tunnels forwards HTTPS requests to the local HTTP server.
     $middleware->trustProxies(at: ['127.0.0.1', '::1'], headers: Request::HEADER_X_FORWARDED_PROTO);
 
-    // No guest redirect configuration.
+    $middleware->prepend(\App\Http\Middleware\RedirectRailwayDomain::class);
 
     $middleware->alias([
         'admin' => AdminMiddleware::class,
@@ -32,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ]);
 })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['account_holder', 'account_number', 'account_number_confirmation', 'ifsc']);
+        $exceptions->dontFlash(['email_code', 'account_holder', 'account_number', 'account_number_confirmation', 'ifsc']);
         $exceptions->render(function (PostTooLargeException $e, \Illuminate\Http\Request $request) {
             if ($request->isMethod('POST') && $request->is('teacher/demo-videos') && !$request->expectsJson()) {
                 return response()->view('demo-videos.upload-too-large', [], 413);

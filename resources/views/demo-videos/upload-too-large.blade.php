@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Video upload too large | Learning Portal')
+@section('title', 'Video upload too large | '.config('app.name'))
 
 @section('content')
     <section class="card">

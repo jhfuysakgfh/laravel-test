@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\PortalAlerts;
 use App\Http\Controllers\Controller;
 use App\Models\DemoVideo;
 use App\Models\LiveClass;
@@ -12,17 +13,22 @@ class TeachingActivityController extends Controller
     public function demoVideos(Request $request)
     {
         $user = $request->user();
-        $overdue = $request->boolean('overdue');
+        $cleanup = $request->boolean('cleanup');
+        $overdue = !$cleanup && $request->boolean('overdue');
         $available = DemoVideo::notRejected()->withAvailableMedia();
         $overdueReviews = (clone $available)->whereIn('review_status', [DemoVideo::PENDING, DemoVideo::MANUAL_REVIEW, DemoVideo::REVIEW_FAILED])
             ->where('updated_at', '<=', now()->subMinutes(30));
         $overdueCount = $overdueReviews->count();
-        $videos = ($overdue ? $overdueReviews : $available)->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
+        $query = $overdue ? $overdueReviews : $available;
+        if ($cleanup) {
+            $query = DemoVideo::whereNotIn('id', $available->select('id'));
+        }
+        $videos = $query->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
             ->withCount('subscriptions')
             ->latest('id')
             ->paginate(12)->withQueryString();
 
-        return view('admin.teaching.demo-videos', compact('user', 'videos', 'overdue', 'overdueCount'));
+        return view('admin.teaching.demo-videos', compact('user', 'videos', 'cleanup', 'overdue', 'overdueCount'));
     }
 
     public function approveDemoVideo(DemoVideo $demoVideo)
@@ -35,10 +41,14 @@ class TeachingActivityController extends Controller
             return back()->with('success', 'Demo video is already approved.');
         }
 
-        DemoVideo::whereKey($demoVideo->id)->where('review_status', '!=', DemoVideo::APPROVED)->update([
+        $updated = DemoVideo::whereKey($demoVideo->id)->where('review_status', '!=', DemoVideo::APPROVED)->update([
             'review_status' => DemoVideo::APPROVED,
             'review_message' => null,
         ]);
+
+        if ($updated) {
+            PortalAlerts::reviewed($demoVideo->refresh());
+        }
 
         return back()->with('success', 'Demo video approved and available to students.');
     }
@@ -57,6 +67,8 @@ class TeachingActivityController extends Controller
         if (!$updated) {
             return back()->withErrors(['video' => 'This demo video has already been approved.']);
         }
+
+        PortalAlerts::reviewed($demoVideo->refresh());
 
         return back()->with('success', 'Demo video rejected and removed from the list. The teacher can see your reason in their review notices.');
     }

@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\PortalAlerts;
 use App\Jobs\EncodeDemoVideoStream;
 use App\Jobs\ReviewDemoVideo;
-use App\Models\AcademicClass;
 use App\Models\ClassSubject;
 use App\Models\DemoVideo;
 use App\Models\Subject;
@@ -67,15 +67,9 @@ class DemoVideoController extends Controller
             'q' => $search,
         ], fn ($value) => filled($value));
 
-        $available = DemoVideo::approved()->when($subscribedOnly,
+        $available = DemoVideo::approved()->forStudentClass($user)->when($subscribedOnly,
             fn ($videos) => $videos->whereHas('subscriptions', fn ($subscriptions) => $subscriptions->where('student_id', $user->id)))
             ->withAvailableMedia();
-        $catalogClassIds = ClassSubject::query()->whereIn('id', (clone $available)->select('class_subject_id'))
-            ->orWhereIn('id', DB::table('demo_video_class_subject')->select('class_subject_id')
-                ->whereIn('demo_video_id', (clone $available)->select('demo_videos.id')))
-            ->select('class_id');
-        $catalogClasses = AcademicClass::with('board:id,name')->whereIn('id', $catalogClassIds)
-            ->orderBy('grade_number')->orderBy('id')->get();
 
         $videos = $available->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject', 'additionalClassSubjects.academicClass')
             ->withSubscriptionStatus($user->id)
@@ -92,7 +86,7 @@ class DemoVideoController extends Controller
         }
         $videos = $videos->latest('id')->paginate(12)->appends($filters);
 
-        return view('demo-videos.catalog', compact('user', 'videos', 'catalogClasses', 'classId', 'search', 'subscribedOnly', 'filters'));
+        return view('demo-videos.catalog', compact('user', 'videos', 'classId', 'search', 'subscribedOnly', 'filters'));
     }
 
     public function store(Request $request)
@@ -264,7 +258,9 @@ class DemoVideoController extends Controller
 
     private function queueProcessing(DemoVideo $video, bool $automaticReview): void
     {
-        if ($automaticReview) {
+        if (!$automaticReview) {
+            PortalAlerts::reviewNeeded($video);
+        } else {
             try {
                 ReviewDemoVideo::dispatch($video->id, $video->file_path);
             } catch (Throwable $exception) {

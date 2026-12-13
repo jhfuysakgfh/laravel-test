@@ -26,7 +26,7 @@
     </section>
 
     <details class="market-card">
-        <summary>Captured marketplace test totals</summary>
+        <summary>Captured marketplace {{ \App\Services\RazorpayMode::live() ? 'live' : 'test' }} totals</summary>
         <p>These totals use reported Razorpay fees when available and the estimates saved with other payments.</p>
         <dl class="earnings-amounts">
             @if($user->isAdmin())
@@ -64,7 +64,7 @@
 
     <details class="market-card" @if(request()->has('amount')) open @endif>
         <summary>Estimate a teaching payment</summary>
-        <p>Teachub deducts a 10% platform fee from the teaching fee. Gateway fees, GST on those fees, and other configured charges also come out of teacher earnings.</p>
+        <p>Seekhoza deducts a 10% platform fee from the teaching fee. Gateway fees, GST on those fees, and other configured charges also come out of teacher earnings.</p>
         <p>The GST estimate covers the gateway fee only.</p>
         <form class="market-form" method="GET" action="{{ route($user->role.'.earnings.index') }}">
             <label>Monthly teaching amount per student (₹)
@@ -76,7 +76,7 @@
             <div><dt>Teacher’s platform fee (10%)</dt><dd>{{ $money($preview['platform']) }}</dd></div>
             @if($user->isAdmin())
                 <div><dt>Student’s platform fee (10%)</dt><dd>{{ $money($preview['platform']) }}</dd></div>
-                <div><dt>Total Teachub fee</dt><dd>{{ $money(2 * $preview['platform']) }}</dd></div>
+                <div><dt>Total Seekhoza fee</dt><dd>{{ $money(2 * $preview['platform']) }}</dd></div>
                 <div><dt>Student pays</dt><dd>{{ $money($preview['gross']) }}</dd></div>
             @endif
             <div><dt>Teacher share before gateway charges</dt><dd>{{ $money($preview['teacher']) }}</dd></div>
@@ -88,11 +88,11 @@
     </details>
 
     <details class="market-card" @if(request()->has('page')) open @endif>
-        <summary>Test earnings ledger</summary>
+        <summary>{{ \App\Services\RazorpayMode::live() ? 'Live' : 'Test' }} earnings ledger</summary>
         @if($payments->isEmpty())
-            <p>No captured marketplace test payments yet.</p>
+            <p>No captured marketplace {{ \App\Services\RazorpayMode::live() ? 'live' : 'test' }} payments yet.</p>
         @else
-            <div class="market-table" role="region" aria-label="Test earnings ledger" tabindex="0">
+            <div class="market-table" role="region" aria-label="{{ \App\Services\RazorpayMode::live() ? 'Live' : 'Test' }} earnings ledger" tabindex="0">
                 <table>
                     <thead>
                         <tr>

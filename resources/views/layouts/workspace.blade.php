@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title') | Learning Portal</title>
+    <title>@yield('title') | {{ config('app.name') }}</title>
     <link rel="stylesheet" href="{{ asset('workspace.css') }}">
     <link rel="stylesheet" href="{{ asset('learning-desk.css') }}">
     @stack('styles')
@@ -14,6 +14,7 @@
         <div class="workspace-width workspace-nav">
             <div class="workspace-header-label">{{ ucfirst($user->role) }} workspace</div>
             <div class="workspace-account">
+                    @include('layouts.notification-bell')
                 <span class="workspace-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
                 <span class="workspace-name">{{ $user->name }}</span>
                 <form method="POST" action="{{ route($user->role.'.logout') }}">
@@ -26,7 +27,7 @@
 
     <aside class="workspace-sidebar">
         <a class="workspace-brand" href="{{ route($user->role.'.dashboard') }}">
-            <span aria-hidden="true">LP</span> Learning Portal
+            <span aria-hidden="true">SZ</span> {{ config('app.name') }}
         </a>
         <button class="portal-nav-toggle" type="button" aria-expanded="false" aria-controls="portal-navigation" hidden>Menu</button>
         <nav id="portal-navigation" aria-label="{{ ucfirst($user->role) }} navigation">
@@ -49,9 +50,10 @@
                 <a href="{{ route($user->role.'.live-classes.index') }}"
                    @if(request()->routeIs($user->role.'.live-classes.index')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9687;</span>Live classes</a>
             @endif
+            <a href="{{ route($user->role.'.class-chats.index') }}"
+               @if(request()->routeIs($user->role.'.class-chats.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9993;</span>Chat</a>
             @if ($user->role === 'student')
-                <a href="{{ route('student.class-chats.index') }}"
-                   @if(request()->routeIs('student.class-chats.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9638;</span>Chat</a>
+
                 <a href="{{ route('student.curriculum-requests.index') }}"
                    @if(request()->routeIs('student.curriculum-requests.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9636;</span>Curriculum requests</a>
             @endif

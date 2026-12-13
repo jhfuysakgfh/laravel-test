@@ -13,7 +13,7 @@
             </div>
         @endif
         <h2 id="video-{{ $video->id }}">{{ $video->title }}</h2>
-        <p class="demo-catalog-teacher">{{ $video->uploader?->name ?? 'Learning Portal' }}</p>
+        <p class="demo-catalog-teacher">{{ $video->uploader?->name ?? config('app.name') }}</p>
         @if(filled($video->topic))
             <p class="demo-catalog-topic">{{ $video->topic }}</p>
         @endif

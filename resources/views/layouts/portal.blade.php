@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title') | Learning Portal</title>
+    <title>@yield('title') | {{ config('app.name') }}</title>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; background: #f5f6fb; color: #242646; font: 1rem/1.5 system-ui, sans-serif; }
@@ -31,7 +31,7 @@
 <body>
     <header>
         <div class="shell nav">
-            <a href="{{ url('/') }}">Learning Portal</a>
+            <a href="{{ url('/') }}">{{ config('app.name') }}</a>
             @yield('navigation')
         </div>
     </header>

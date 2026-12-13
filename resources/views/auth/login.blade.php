@@ -2,6 +2,8 @@
 
 @section('title', ucfirst($role).' sign-in')
 
+@section('auth-class', $role === 'admin' ? 'admin-login' : 'admin-login role-auth '.$role.'-login')
+
 @section('panel')
     <h2>{{ match ($role) {
         'admin' => 'Administration',
@@ -10,7 +12,7 @@
     } }}</h2>
     <p>{{ match ($role) {
         'admin' => 'Review content, monitor accounts, and oversee live classes.',
-        'teacher' => 'Share lessons and resources, and schedule live classes.',
+        'teacher' => 'Share resources and schedule live classes.',
         default => 'Open your lessons, notes, and upcoming live classes.',
     } }}</p>
 @endsection
@@ -40,9 +42,8 @@
         <button type="submit" class="desk-button auth-submit">Sign in</button>
     </form>
 
-    <p class="auth-footer"><a href="{{ route('password.request', ['role' => $role]) }}">Forgot your password?</a></p>
-
     @if ($role !== 'admin')
-        <p class="auth-footer">New to the portal? <a href="{{ route('register', ['role' => $role]) }}">Create a {{ $role }} account</a></p>
+        <p class="auth-footer"><a href="{{ route('password.request', ['role' => $role]) }}">Forgot your password?</a></p>
+        <p class="auth-footer">New to {{ config('app.name') }}? <a href="{{ route('register', ['role' => $role]) }}">Create a {{ $role }} account</a></p>
     @endif
 @endsection

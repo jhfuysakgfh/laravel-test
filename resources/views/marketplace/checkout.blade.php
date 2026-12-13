@@ -8,7 +8,7 @@
             <span>Monthly total</span>
             <strong>₹{{ number_format($amount / 100, 2) }}</strong>
         </div>
-        <p id="marketplace-payment-mode" class="field-help">Checkout preview. No money will be charged.</p>
+        <p id="marketplace-payment-mode" class="field-help">{{ \App\Services\RazorpayMode::live() ? 'Live payment. This is a one-time charge for the displayed amount.' : 'Checkout preview. No money will be charged.' }}</p>
         <button type="button" id="pay" class="desk-button" aria-describedby="marketplace-payment-mode">Continue to Razorpay</button>
         <p>Once Razorpay confirms payment, your subscription will appear under Courses.</p>
         <a href="{{ route('student.marketplace.index') }}">Return to courses</a>

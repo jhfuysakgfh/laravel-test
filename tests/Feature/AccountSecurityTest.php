@@ -30,6 +30,26 @@ class AccountSecurityTest extends TestCase
         $this->postJson('/api/register', [])->assertTooManyRequests();
     }
 
+    public function test_admin_cannot_request_or_redeem_password_reset_links(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->get(route('admin.login'))->assertOk()->assertDontSee('Forgot your password?');
+        $this->get(route('student.login'))->assertSee('Forgot your password?');
+        $this->get(route('password.request', ['role' => 'admin']))->assertRedirectToRoute('admin.login');
+        $this->post(route('password.email'), ['email' => $admin->email])->assertSessionHas('success');
+        Notification::assertNothingSent();
+
+        $this->post(route('password.update'), [
+            'email' => $admin->email,
+            'token' => Password::createToken($admin),
+            'password' => 'NewPortal1!',
+            'password_confirmation' => 'NewPortal1!',
+        ])->assertSessionHasErrors('email');
+        $this->assertSame($admin->password, $admin->fresh()->password);
+    }
+
     public function test_password_reset_uses_the_configured_origin_and_the_token_can_only_be_used_once(): void
     {
         config(['app.url' => 'https://portal.example.test']);

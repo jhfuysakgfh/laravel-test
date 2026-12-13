@@ -62,7 +62,7 @@ class DemoVideoQualityCheck
             return 'Include video for most of the recording and export the MP4 again.';
         }
 
-        $check = Process::path(dirname($path))->timeout(240)->run([
+        $check = Process::path(dirname($path))->timeout(195)->run([
             config('demo-videos.ffmpeg'), '-nostdin', '-hide_banner', '-nostats', '-xerror',
             '-protocol_whitelist', 'file', '-f', 'mov', '-enable_drefs', '0', '-i', $path,
             '-map', '0:'.$video['index'], '-map', '0:'.$audio['index'],
@@ -95,6 +95,29 @@ class DemoVideoQualityCheck
 
         if (strtolower($noiseFloor[1]) !== '-inf' && (float) $noiseFloor[1] > self::MAX_NOISE_FLOOR_DBFS) {
             return 'The recording has a high background audio level. Record in a quieter room or move the microphone closer.';
+        }
+
+        $scores = Process::path(base_path())->timeout(50)->run([
+            config('demo-videos.python'), base_path('scripts/review_demo.py'),
+            config('demo-videos.ffmpeg'), $path, (string) $duration,
+            (string) $video['index'], (string) $audio['index'],
+        ])->throw()->output();
+        $scores = json_decode($scores, true, flags: JSON_THROW_ON_ERROR);
+        foreach (['picture', 'speech'] as $metric) {
+            if (! is_numeric($scores[$metric] ?? null) || ! is_finite((float) $scores[$metric])) {
+                throw new RuntimeException('Missing AI quality score.');
+            }
+        }
+
+        $flags = [];
+        if ($scores['picture'] > config('demo-videos.max_brisque')) {
+            $flags[] = 'image clarity';
+        }
+        if ($scores['speech'] < config('demo-videos.min_dnsmos')) {
+            $flags[] = 'speech quality';
+        }
+        if ($flags) {
+            throw new ManualDemoReview('AI flagged '.implode(' and ', $flags).'. Waiting for an administrator to review the recording.');
         }
 
         return null;

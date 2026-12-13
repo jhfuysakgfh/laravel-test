@@ -20,7 +20,8 @@ class Payment extends Model
 
     public function scopeForMarketplace(Builder $query): Builder
     {
-        return $query->join('course_batches', 'course_batches.id', '=', 'payments.batch_id')
+        return $query->where('payments.is_live', \App\Services\RazorpayMode::live())
+            ->join('course_batches', 'course_batches.id', '=', 'payments.batch_id')
             ->join('marketplace_courses', 'marketplace_courses.id', '=', 'course_batches.course_id')
             ->select('payments.*', 'marketplace_courses.title as course_title', 'course_batches.name as batch_name');
     }

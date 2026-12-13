@@ -3,7 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\DemoVideo;
-use App\Models\User;
+use App\Services\DemoPayments;
+use App\Services\RazorpayMode;
 use App\Services\MarketplaceEarnings;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class DemoTestCheckoutController extends Controller
         $canCheckout = $subscription === null || $subscription->canRenew();
         $listedPrice = $canCheckout ? $video->studentPriceInPaise() : $subscription->listed_price_paise;
         $hasPayablePrice = ($listedPrice ?? 0) >= self::MINIMUM_ORDER_PAISE;
-        $checkoutAvailable = $hasPayablePrice && $this->hasTestCredentials();
+        $checkoutAvailable = $hasPayablePrice && RazorpayMode::ready(true);
 
         return view('demo-videos.checkout', compact('user', 'video', 'isSubscribed', 'canCheckout', 'listedPrice', 'subscription', 'checkoutAvailable', 'hasPayablePrice'));
     }
@@ -52,6 +53,7 @@ class DemoTestCheckoutController extends Controller
             502, 'Razorpay returned unexpected order details.');
 
         DB::table('demo_test_checkout_orders')->insert([
+            'is_live' => RazorpayMode::live(),
             'demo_video_id' => $demoVideo->id,
             'student_id' => $request->user()->id,
             'razorpay_order_id' => $order['id'],
@@ -61,7 +63,7 @@ class DemoTestCheckoutController extends Controller
         ]);
 
         return response()->json([
-            'key' => config('services.razorpay.demo_test_key'),
+            'key' => RazorpayMode::key(true),
             'order_id' => $order['id'],
             'amount' => $amount,
             'currency' => 'INR',
@@ -73,7 +75,7 @@ class DemoTestCheckoutController extends Controller
     public function verify(Request $request, DemoVideo $demoVideo)
     {
         abort_unless($demoVideo->review_status === DemoVideo::APPROVED, 404);
-        abort_unless($this->hasTestCredentials(), 503, 'Razorpay Checkout is currently unavailable.');
+        abort_unless(RazorpayMode::ready(true), 503, 'Razorpay Checkout is currently unavailable.');
         $data = $request->validate([
             'razorpay_order_id' => ['required', 'string', 'max:80', 'regex:/\Aorder_[a-zA-Z0-9]+\z/'],
             'razorpay_payment_id' => ['required', 'string', 'max:80', 'regex:/\Apay_[a-zA-Z0-9]+\z/'],
@@ -82,38 +84,28 @@ class DemoTestCheckoutController extends Controller
 
         $studentId = $request->user()->id;
         $paymentId = $data['razorpay_payment_id'];
-        $order = DB::table('demo_test_checkout_orders')->where('demo_video_id', $demoVideo->id)
+        $order = DB::table('demo_test_checkout_orders')->where('is_live', RazorpayMode::live())->where('demo_video_id', $demoVideo->id)
             ->where('student_id', $studentId)->where('razorpay_order_id', $data['razorpay_order_id'])->first();
         abort_unless($order, 404);
 
-        $signature = hash_hmac('sha256', $order->razorpay_order_id.'|'.$paymentId, config('services.razorpay.demo_test_secret'));
+        $signature = hash_hmac('sha256', $order->razorpay_order_id.'|'.$paymentId, RazorpayMode::secret(true));
         abort_unless(hash_equals($signature, $data['razorpay_signature']), 422, 'Razorpay payment verification failed.');
 
         if ($order->razorpay_payment_id !== null) {
             abort_unless($order->razorpay_payment_id === $paymentId, 409, 'This order was already completed.');
         } else {
             $payment = $this->send('GET', 'payments/'.$paymentId);
-            abort_unless($this->matchesPayment($payment, $paymentId, $order), 422, 'The payment does not match this order.');
+            abort_unless(DemoPayments::matches($payment, $paymentId, $order), 422, 'The payment does not match this order.');
             if (($payment['status'] ?? null) === 'authorized') {
                 $payment = $this->send('POST', 'payments/'.$paymentId.'/capture', [
                     'amount' => (int) $order->amount_paise,
                     'currency' => 'INR',
                 ]);
             }
-            abort_unless($this->matchesPayment($payment, $paymentId, $order) && ($payment['status'] ?? null) === 'captured',
+            abort_unless(DemoPayments::matches($payment, $paymentId, $order) && ($payment['status'] ?? null) === 'captured',
                 409, 'The payment is still awaiting confirmation.');
 
-            DB::transaction(function () use ($demoVideo, $studentId, $order, $paymentId) {
-                $orders = DB::table('demo_test_checkout_orders')->where('id', $order->id);
-                $current = (clone $orders)->lockForUpdate()->first();
-                abort_unless($current && ($current->razorpay_payment_id === null || $current->razorpay_payment_id === $paymentId), 409);
-                if ($current->razorpay_payment_id === null) {
-                    User::query()->lockForUpdate()->findOrFail($studentId);
-                    $demoVideo->applyVerifiedSubscriptionPeriod($studentId, (int) $order->amount_paise,
-                        $order->teacher_fee_paise === null ? null : (int) $order->teacher_fee_paise);
-                    $orders->update(['razorpay_payment_id' => $paymentId, 'verified_at' => now()]);
-                }
-            }, attempts: 3);
+            DemoPayments::settle($order, $payment);
         }
 
         $request->session()->flash('success', 'Your subscription is active.');
@@ -121,28 +113,12 @@ class DemoTestCheckoutController extends Controller
         return response()->json(['redirect' => route('student.demo-videos.checkout', $demoVideo)]);
     }
 
-    private function matchesPayment(array $payment, string $paymentId, object $order): bool
-    {
-        return ($payment['id'] ?? null) === $paymentId
-            && ($payment['order_id'] ?? null) === $order->razorpay_order_id
-            && ($payment['amount'] ?? null) === (int) $order->amount_paise
-            && ($payment['currency'] ?? null) === 'INR';
-    }
-
-    private function hasTestCredentials(): bool
-    {
-        $key = config('services.razorpay.demo_test_key');
-        $secret = config('services.razorpay.demo_test_secret');
-
-        return is_string($key) && str_starts_with($key, 'rzp_test_') && is_string($secret) && $secret !== '';
-    }
-
     private function send(string $method, string $path, array $data = []): array
     {
-        abort_unless($this->hasTestCredentials(), 503, 'Razorpay Checkout is currently unavailable.');
+        abort_unless(RazorpayMode::ready(true), 503, 'Razorpay Checkout is currently unavailable.');
 
         try {
-            $response = Http::withBasicAuth(config('services.razorpay.demo_test_key'), config('services.razorpay.demo_test_secret'))
+            $response = Http::withBasicAuth(RazorpayMode::key(true), RazorpayMode::secret(true))
                 ->acceptJson()->connectTimeout(5)->timeout(15)
                 ->send($method, 'https://api.razorpay.com/v1/'.$path, $data ? ['json' => $data] : []);
         } catch (ConnectionException) {

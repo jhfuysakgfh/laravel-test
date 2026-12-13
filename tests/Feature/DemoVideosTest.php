@@ -49,7 +49,8 @@ class DemoVideosTest extends TestCase
         )])->assertRedirect(route('teacher.demo-videos.index'))->assertSessionHasNoErrors();
 
         $demo->refresh();
-        $this->assertSame(DemoVideo::MANUAL_REVIEW, $demo->review_status);
+        $this->assertSame(DemoVideo::PENDING, $demo->review_status);
+        Queue::assertPushed(ReviewDemoVideo::class);
         $this->assertNull($demo->hls_directory);
         $disk->assertExists($demo->file_path);
         $this->assertTrue($demo->subscriptions()->sole()->is($subscription));
@@ -110,6 +111,7 @@ class DemoVideosTest extends TestCase
         $teacher = User::factory()->create(['role' => 'teacher']);
         $student = User::factory()->create(['role' => 'student']);
         $class = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
+        $student->forceFill(['preferred_class_id' => $class->id])->save();
         $subject = Subject::create(['name' => 'Math', 'slug' => 'math', 'is_active' => true]);
         $offering = $class->classSubjects()->create(['subject_id' => $subject->id]);
         $demo = DemoVideo::create([
@@ -205,8 +207,8 @@ class DemoVideosTest extends TestCase
         $this->assertEquals(array_slice($classIds, 1), $video->additionalClassSubjects()->orderBy('class_id')->pluck('class_id')->all());
         $video->forceFill(['review_status' => DemoVideo::APPROVED])->save();
 
-        $this->actingAs(User::factory()->create(['role' => 'student']));
         foreach ($classIds as $classId) {
+            $this->actingAs(User::factory()->create(['role' => 'student', 'preferred_class_id' => $classId]));
             $this->get(route('student.demo-videos.index', ['class_id' => $classId]))->assertOk()
                 ->assertSee('Fractions across grades');
         }
@@ -255,6 +257,7 @@ class DemoVideosTest extends TestCase
         $otherTeacher = User::factory()->create(['role' => 'teacher']);
         $student = User::factory()->create(['role' => 'student']);
         $class = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
+        $student->forceFill(['preferred_class_id' => $class->id])->save();
         $otherClass = AcademicClass::create(['name' => 'Class 6', 'grade_number' => 6, 'is_active' => true]);
         $subject = Subject::create(['name' => 'Mathematics', 'slug' => 'mathematics', 'is_active' => true]);
         $classSubject = $class->classSubjects()->create(['subject_id' => $subject->id]);
@@ -512,6 +515,7 @@ class DemoVideosTest extends TestCase
         $classFive = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
         $classSix = AcademicClass::create(['name' => 'Class 6', 'grade_number' => 6, 'is_active' => true]);
         $subject = Subject::create(['name' => 'Mathematics', 'slug' => 'math', 'is_active' => true]);
+        $student->forceFill(['preferred_class_id' => $classFive->id])->save();
         $fiveMath = $classFive->classSubjects()->create(['subject_id' => $subject->id]);
         $sixMath = $classSix->classSubjects()->create(['subject_id' => $subject->id]);
         $fractions = DemoVideo::create([
@@ -534,11 +538,19 @@ class DemoVideosTest extends TestCase
         ]);
 
         $this->actingAs($student)->get(route('student.demo-videos.index'))->assertOk()
-            ->assertSee('Filter by class')->assertSee('Search demos')->assertSee('Demo preview')
-            ->assertSee('₹550.00/month')->assertDontSee('Includes the platform fee')->assertSee($fractions->title)->assertSee($geometry->title)
+            ->assertDontSee('All classes')->assertSee('Search demos')
+            ->assertSee('₹550.00/month')->assertDontSee('Includes the platform fee')->assertSee($fractions->title)->assertDontSee($geometry->title)
             ->assertDontSee('Pending lesson');
         $this->get(route('student.demo-videos.index', ['class_id' => $classSix->id, 'q' => 'riya']))
-            ->assertOk()->assertSee($geometry->title)->assertDontSee($fractions->title);
+            ->assertOk()->assertDontSee($geometry->title)->assertDontSee($fractions->title);
+        $this->get(route('student.dashboard', ['class_id' => $classSix->id]))
+            ->assertOk()->assertSee($fractions->title)->assertDontSee($geometry->title);
+        foreach (['play', 'checkout'] as $action) {
+            $this->get(route('student.demo-videos.'.$action, $geometry))->assertNotFound();
+        }
+        foreach (['subscribe', 'test-order', 'test-verify'] as $action) {
+            $this->postJson(route('student.demo-videos.'.$action, $geometry))->assertNotFound();
+        }
         $this->get(route('student.demo-videos.index', ['class_id' => $classFive->id, 'q' => 'EQUIVALENT']))
             ->assertOk()->assertSee($fractions->title)->assertDontSee($geometry->title);
         $this->get(route('student.demo-videos.index', ['filter' => 'subscribed', 'q' => 'mathematics']))
@@ -546,6 +558,15 @@ class DemoVideosTest extends TestCase
             ->assertDontSee($geometry->title)->assertDontSee(route('student.demo-videos.checkout', $fractions));
         $this->get(route('student.demo-videos.index', ['q' => '%']))
             ->assertOk()->assertSee('No demos match your filters.');
+
+        $sixthGrader = User::factory()->create(['role' => 'student', 'preferred_class_id' => $classSix->id]);
+        $this->actingAs($sixthGrader)->get(route('student.demo-videos.index'))
+            ->assertOk()->assertSee('Demo preview')->assertSee($geometry->title)->assertDontSee($fractions->title);
+        $this->get(route('student.demo-videos.play', $fractions))->assertNotFound();
+        $this->get(route('student.demo-videos.checkout', $fractions))->assertNotFound();
+        $this->actingAs(User::factory()->create(['role' => 'student']))
+            ->get(route('student.demo-videos.index'))->assertOk()
+            ->assertDontSee($fractions->title)->assertDontSee($geometry->title);
     }
 
     public function test_rejected_video_stays_hidden_and_teacher_sees_the_reason(): void
@@ -682,7 +703,7 @@ class DemoVideosTest extends TestCase
             ->assertOk()->assertDontSee($video->title)->assertDontSee($reason);
     }
 
-    public function test_fees_at_or_above_five_hundred_require_manual_approval(): void
+    public function test_all_fees_get_ai_review_and_admin_can_approve_while_pending(): void
     {
         Storage::fake('local');
         Queue::fake();
@@ -690,6 +711,7 @@ class DemoVideosTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $student = User::factory()->create(['role' => 'student']);
         $class = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
+        $student->forceFill(['preferred_class_id' => $class->id])->save();
         $subject = Subject::create(['name' => 'Mathematics', 'slug' => 'math', 'is_active' => true]);
         $classSubject = $class->classSubjects()->create(['subject_id' => $subject->id]);
         $upload = [
@@ -709,16 +731,16 @@ class DemoVideosTest extends TestCase
             ])->assertRedirect(route('teacher.demo-videos.index'))->assertSessionHasNoErrors();
         }
 
-        Queue::assertNotPushed(ReviewDemoVideo::class);
+        Queue::assertPushed(ReviewDemoVideo::class, 2);
         Queue::assertPushed(EncodeDemoVideoStream::class, 2);
         $boundary = DemoVideo::where('title', 'Geometry at 500.00')->sole();
         $premium = DemoVideo::where('title', 'Geometry at 1200.00')->sole();
-        $this->assertSame(DemoVideo::MANUAL_REVIEW, $boundary->review_status);
-        $this->assertSame(DemoVideo::MANUAL_REVIEW, $premium->review_status);
+        $this->assertSame(DemoVideo::PENDING, $boundary->review_status);
+        $this->assertSame(DemoVideo::PENDING, $premium->review_status);
 
         $qualityCheck = $this->mock(DemoVideoQualityCheck::class);
-        $qualityCheck->shouldNotReceive('rejectionReason');
-        $boundary->forceFill(['review_status' => DemoVideo::PENDING])->save();
+        $qualityCheck->shouldReceive('rejectionReason')->once()
+            ->andThrow(new \App\Services\ManualDemoReview('AI flagged speech quality.'));
         (new ReviewDemoVideo($boundary->id))->handle($qualityCheck);
         $this->assertSame(DemoVideo::MANUAL_REVIEW, $boundary->refresh()->review_status);
 

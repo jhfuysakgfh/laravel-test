@@ -23,10 +23,24 @@ use App\Http\Controllers\Student\DashboardController;
 use App\Http\Controllers\Student\SubjectController;
 use App\Http\Controllers\Student\LessonController;
 use App\Http\Controllers\SyllabusController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\TeacherPayoutController;
 use App\Http\Middleware\TeacherMiddleware;
 
 require __DIR__.'/marketplace.php';
+
+foreach (['admin' => 'admin', 'teacher' => TeacherMiddleware::class, 'student' => 'student'] as $role => $middleware) {
+    Route::prefix($role.'/notifications')->name($role.'.notifications.')->middleware($middleware)
+        ->controller(NotificationController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::patch('/read-all', 'readAll')->name('read-all');
+            Route::patch('/{id}', 'update')->whereNumber('id')->name('update');
+            Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+        });
+}
+
+Route::post('/admin/notifications', [NotificationController::class, 'announce'])
+    ->middleware(['admin', 'throttle:6,1'])->name('admin.notifications.announce');
 
 foreach (['admin' => 'admin', 'teacher' => TeacherMiddleware::class] as $role => $middleware) {
     Route::get($role.'/live-class-contact-alerts', [LiveClassContactAlertController::class, 'index'])
@@ -73,6 +87,9 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:10,1,password-reset')->name('password.update');
 
     Route::get('/register', [RegistrationController::class, 'create'])->name('register');
+    Route::post('/register/code', [\App\Http\Controllers\RegistrationController::class, 'sendCode'])
+        ->middleware('throttle:5,1,signup-code')->name('register.code');
+
     Route::post('/register', [RegistrationController::class, 'store'])
         ->middleware('throttle:5,1')->name('register.submit');
 });
@@ -104,6 +121,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/student-curriculum-requests', [AdminStudentCurriculumRequestController::class, 'index'])->name('student-curriculum-requests.index');
         Route::patch('/student-curriculum-requests/{curriculumRequest}', [AdminStudentCurriculumRequestController::class, 'update'])->name('student-curriculum-requests.update');
         Route::get('/demo-videos', [TeachingActivityController::class, 'demoVideos'])->name('demo-videos.index');
+        Route::delete('/demo-videos/{demoVideo}', \App\Http\Controllers\Admin\DeleteDemoVideoController::class)->name('demo-videos.destroy');
         Route::patch('/demo-videos/{demoVideo}/approve', [TeachingActivityController::class, 'approveDemoVideo'])->name('demo-videos.approve');
         Route::patch('/demo-videos/{demoVideo}/reject', [TeachingActivityController::class, 'rejectDemoVideo'])->name('demo-videos.reject');
         Route::get('/demo-videos/{demoVideo}/play', [DemoVideoController::class, 'play'])->name('demo-videos.play');

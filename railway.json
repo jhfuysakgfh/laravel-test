@@ -1,0 +1,6 @@
+{
+    "deploy": {
+        "preDeployCommand": ["php artisan migrate --force"],
+        "healthcheckPath": "/up"
+    }
+}

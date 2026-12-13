@@ -1,6 +1,12 @@
-# Laravel Test
+# seekhoza
 
 A teacher-led learning portal. Teachers and students sign up, teachers share PDF notes and demo videos and schedule classes, and students browse curriculum and join invited sessions through external meeting links.
+
+## Signup email verification
+
+Student and teacher signup requires inbox access. Configure a delivery provider in the local .env file before registering users. For SMTP set MAIL_MAILER=smtp, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_SCHEME and MAIL_FROM_ADDRESS using the provider's settings and a verified sender. Run `php artisan config:clear` after changing settings. The log and array mailers cannot deliver verification codes. Use a persistent cache shared by all web servers.
+
+API clients first POST an email to `/api/register/code`, then include the six-digit string `email_code` with the same email in `/api/register`. Codes expire after ten minutes or five wrong attempts. Requesting a replacement takes a one-minute cooldown and invalidates the previous code.
 
 ## Local setup
 
@@ -32,7 +38,11 @@ The student, teacher, and admin web portals use the account password with either
 
 `composer dev` starts a dedicated review worker. To run one separately, use `php artisan queue:work --queue=demo-video-reviews --sleep=1`. The worker and web process must share the private storage disk. Set `FFMPEG_BINARY` and `FFPROBE_BINARY` to absolute executable paths if the binaries are outside their PATH. Keep the queue retry interval above the 270-second job timeout.
 
-For monthly teaching fees below ₹500 per student, automatic review is queued immediately after upload with a five-minute decision target. Fees of ₹500 or more require admin approval. If the checks cannot finish, an admin can review the video manually. The worker skips videos an admin has already decided on. Meeting the target depends on worker availability, queue depth, and processing speed.
+For AI review, run `python scripts/install_review.py` before starting the worker (tested with Python 3.14 on Windows). Set DEMO_PYTHON to the Python executable if needed. Restart workers after changing configuration. Set DEMO_AI_REVIEW=false for manual-only approval.
+
+New and replacement uploads at every fee level enter the review queue. FFmpeg checks playback, track coverage, volume, background noise and black frames. Technical failures return feedback to the teacher. For playable recordings, local OpenCV BRISQUE and Microsoft DNSMOS models sample three positions. The initial thresholds in config/demo-videos.php require median BRISQUE at most 55 and raw DNSMOS overall at least 3.0. Calibrate these on representative lessons. The models estimate recording quality only. They do not validate lesson accuracy, content safety or pricing.
+
+Passing recordings are automatically published. Uncertain AI scores and processing errors stay unpublished for admin review. Admins can approve or reject pending demos in Demo videos. A completed manual decision takes precedence over a running job.
 
 `composer dev` also starts the HLS encoding worker. Run `php artisan queue:work demo-video-streaming --queue=demo-video-streams` when managing workers separately. It needs FFmpeg with libx264 and write access to the same private storage as the web process. New uploads produce adaptive 360p, 480p, 720p, and 1080p HLS renditions, capped by the source dimensions. The player uses the original MP4 until a stream is ready and for older uploads without HLS.
 
@@ -57,7 +67,7 @@ Set `APP_URL` to the portal's public HTTPS URL and configure a delivery mailer a
 
 Enable Google Calendar API in a Google Cloud project, configure the OAuth consent screen, and create a Web application OAuth client. Add the portal callback URL ending in `/teacher/google-calendar/callback` to the client's authorized redirect URIs. Set `GOOGLE_CALENDAR_CLIENT_ID` and `GOOGLE_CALENDAR_CLIENT_SECRET` in the portal deployment. Set `GOOGLE_CALENDAR_REDIRECT_URI` if the registered callback differs from `APP_URL` plus the callback path. When using Google's OAuth testing mode, add the pilot teachers as test users.
 
-Run `php artisan migrate`. On **Teacher → Live classes**, select **Connect Google Calendar**, then choose **Create a Google Meet** when scheduling the class. Teachub creates the event in the teacher's primary calendar and updates or cancels it when the teacher changes the session in the portal. Students join from Teachub during the scheduled window, and the call opens in Google Meet. Teachub doesn't add Calendar guests automatically. Teachers manage admission in Meet. Existing links and marketplace batch meeting workflows use their original scheduling options.
+Run `php artisan migrate`. On **Teacher → Live classes**, select **Connect Google Calendar**, then choose **Create a Google Meet** when scheduling the class. Seekhoza creates the event in the teacher's primary calendar and updates or cancels it when the teacher changes the session in the portal. Students join from Seekhoza during the scheduled window, and the call opens in Google Meet. Seekhoza doesn't add Calendar guests automatically. Teachers manage admission in Meet. Existing links and marketplace batch meeting workflows use their original scheduling options.
 
 ### Contact-sharing controls
 
@@ -80,9 +90,9 @@ In a staging environment with a separate database and volume, upload a real H.26
 3. As admin, approve the course and each resource. The platform fee is calculated automatically.
 4. Sign in as a student and open **Courses**. Save academic preferences, play a free approved demo, and start a test subscription for a batch. Check the payment receipt, subscriber notes, and join access when a scheduled session begins.
 
-Teacher and admin dashboards include an **Earnings** page with captured marketplace test transactions and a calculator. Teachub adds 10% of the listed teaching fee to the student’s price and deducts another 10% from the teacher’s share. For a ₹1,000 teaching fee, the student pays ₹1,100, the platform fee totals ₹200, and the teacher’s share before gateway charges is ₹900. The teacher share absorbs Razorpay fees, GST on those fees, and any configured additional charge. Admins can change the default estimates of 2% gateway fee, 18% GST on that fee, and ₹0 in other charges. Reported gateway fees and GST take precedence over estimates saved at checkout.
+Teacher and admin dashboards include an **Earnings** page with captured marketplace transactions in the selected mode and a calculator. Seekhoza adds 10% of the listed teaching fee to the student’s price and deducts another 10% from the teacher’s share. For a ₹1,000 teaching fee, the student pays ₹1,100, the platform fee totals ₹200, and the teacher’s share before gateway charges is ₹900. The teacher share absorbs Razorpay fees, GST on those fees, and any configured additional charge. Admins can change the default estimates of 2% gateway fee, 18% GST on that fee, and ₹0 in other charges. Reported gateway fees and GST take precedence over estimates saved at checkout.
 
-Students can choose **Subscribe** on an approved demo to review the monthly total and continue to **Razorpay Checkout**. Set `RAZORPAY_DEMO_TEST_KEY_ID` to a Razorpay `rzp_test_` key ID and set `RAZORPAY_DEMO_TEST_KEY_SECRET` to its matching secret in `.env`. A sandbox order includes the student’s platform fee and charges ₹0 in real money. Use `success@razorpay` for a successful UPI test. Checkout requires test credentials and an order total of at least ₹1. Verified test payments activate access and record the order price for earnings estimates.
+Students can choose **Subscribe** on an approved demo to review the monthly total and continue to **Razorpay Checkout**. Set `RAZORPAY_DEMO_TEST_KEY_ID` to a Razorpay `rzp_test_` key ID and set `RAZORPAY_DEMO_TEST_KEY_SECRET` to its matching secret in `.env`. A sandbox order includes the student’s platform fee and charges ₹0 in real money. Use `success@razorpay` for a successful UPI test. Sandbox checkout requires test credentials and an order total of at least ₹1. Verified test payments activate access and record the order price for earnings estimates.
 
 Students see dashboard reminders starting seven days before expiry, with options to renew or reactivate eligible subscriptions. Verified manual renewals extend an active demo subscription from its existing expiry. The migration gives existing demo subscribers one month from the migration date.
 
@@ -90,11 +100,21 @@ Students see dashboard reminders starting seven days before expiry, with options
 
 Teachers submit bank details under **Earnings → Payout details and statements**. Account details are encrypted with the Laravel application key and masked on dashboard pages. Preserve the application key with your deployment secrets. Admins can reveal details for verification or while a payout is processing after confirming their password. Account reveals and payout state changes are recorded in the payout audit table.
 
-In **Admin → Monthly payouts**, verify the account against your bank or payout provider. Prepare one statement per teacher and closed billing month using a unique reconciliation reference from your live settlement records. Enter the gross amount, commission, fees, and deductions after checking for prior transfers. Teachub does not import amounts from its sandbox payments or earnings estimates. Approve the statement, select **Start manual transfer**, send the transfer externally, and record its final status and reference after the bank confirms it. A failed transfer can be approved again after the admin confirms that it failed and no payment remains pending.
+In **Admin → Monthly payouts**, verify the account against your bank or payout provider. Prepare one statement per teacher and closed billing month using a unique reconciliation reference from your live settlement records. Enter the gross amount, commission, fees, and deductions after checking for prior transfers. Seekhoza does not import amounts from its sandbox payments or earnings estimates. Approve the statement, select **Start manual transfer**, send the transfer externally, and record its final status and reference after the bank confirms it. A failed transfer can be approved again after the admin confirms that it failed and no payment remains pending.
 
 Teachers can attach an optional syllabus PDF to a demo, and students can download it alongside the approved demo. Students can also upload a syllabus PDF under **Syllabus requests** for all teachers to review. The files are stored privately and downloads require portal access.
 
-With `APP_ENV=local` and `RAZORPAY_ENABLED=false`, checkout simulates capture without credentials or money. For Razorpay Test Mode, set `RAZORPAY_ENABLED=true`, supply test credentials and a webhook secret, and point the provider's `payment.captured` webhook at `/api/razorpay/webhook`. The marketplace uses INR and requires a test key. Each payment snapshots the platform and teacher shares. The earnings ledger records shares of test payments, while teacher settlements and refunds require separate integration.
+With `APP_ENV=local` and `RAZORPAY_ENABLED=false`, checkout simulates capture without credentials or money. For Razorpay Test Mode, set `RAZORPAY_ENABLED=true`, supply test credentials and a webhook secret, and point the provider's `payment.captured` webhook at `/api/razorpay/webhook`. In test mode the marketplace uses INR and requires a test key. Each payment snapshots the platform and teacher shares. The earnings ledger records shares of test payments, while teacher settlements and refunds require separate integration.
+
+### Live Razorpay checkout
+
+Both batch checkout and teacher demo subscriptions use one-time INR payments. Each renewal requires another payment. Keep sandbox orders on a separate database from production. Switching modes does not revoke existing student access.
+
+1. Apply migrations using php artisan migrate --force. Existing orders are marked as test orders.
+2. Configure the live Razorpay account for automatic capture. Subscribe to payment.captured at https://seekhoza.com/api/razorpay/webhook with a dedicated random signing secret.
+3. In Railway's production service variables, set RAZORPAY_KEY_ID (rzp_live_ prefix), RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET. Keep the last two private. Set RAZORPAY_LIVE=true and RAZORPAY_ENABLED=true together when ready. Deploy this source revision with the settings and rebuild any cached routes and configuration.
+4. Confirm that checkout shows the real charge and the correct price. Reconcile captured payments and successful webhook deliveries against the order records before fulfilling any missing access manually. The demo_test_checkout_orders table stores both modes for compatibility. Filter by is_live when reconciling.
+5. To pause live orders, keep RAZORPAY_LIVE=true and set RAZORPAY_ENABLED=false. Keep the webhook secret configured for outstanding confirmations. Refunds and teacher disbursements are separate operations.
 
 ### Original teaching pilot
 

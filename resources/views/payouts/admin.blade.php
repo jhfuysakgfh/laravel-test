@@ -48,7 +48,7 @@
 
     <section class="card" aria-labelledby="prepare-payout-heading">
         <h2 id="prepare-payout-heading">{{ $draft ? 'Edit draft statement' : 'Prepare a monthly statement' }}</h2>
-        <p>Use your verified live settlement report. Test transactions and estimates from Teachub Earnings are excluded from this workflow.</p>
+        <p>Use your verified live settlement report. Test transactions and estimates from Seekhoza Earnings are excluded from this workflow.</p>
         @if($teachers->isNotEmpty())
             <form class="note-form" method="POST" action="{{ $draft ? route('admin.payouts.edit', $draft->id) : route('admin.payouts.store') }}">
                 @csrf

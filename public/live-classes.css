@@ -1,0 +1,73 @@
+.workspace-main .live-banner {
+    gap: 1rem;
+    padding: clamp(1rem, 2.2vw, 1.65rem);
+    border: 1px solid #855243;
+    border-radius: 1rem;
+    background: radial-gradient(ellipse at right top, #774455, transparent 70%), linear-gradient(110deg, #38232b, #512e37);
+}
+.live-banner #live-classes-heading { font-size: clamp(1.85rem, 3vw, 2.25rem); line-height: 1.15; }
+.live-banner p { margin: .4rem 0 0; color: #f2dbce; }
+.live-banner .live-count {
+    display: inline-flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .65rem 1rem;
+    border-radius: .7rem;
+    background: var(--copper);
+    color: var(--on-accent);
+    text-decoration: none;
+    font-weight: 700;
+}
+.live-layout, .live-agenda {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+}
+.live-layout { margin-top: 1rem; }
+.live-layout .workspace-card {
+    margin: 0;
+    padding: clamp(1rem, 1.6vw, 1.5rem);
+    border-radius: 1rem;
+}
+.live-scheduler { container: scheduler / inline-size; }
+.live-layout h2 { margin: 0; line-height: 1.25; }
+.live-scheduler > form { margin-top: 1rem; }
+.live-scheduler .schedule-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+    gap: .95rem 1rem;
+    align-items: start;
+}
+.schedule-form > * { min-width: 0; grid-column: 1 / -1; }
+.schedule-form label { margin: 0; font-size: .93rem; }
+.schedule-form :is(select, input) { min-height: 2.8rem; margin-top: .35rem; }
+.live-layout .field-help { margin: .35rem 0 0; line-height: 1.45; }
+.schedule-form > .field-help { margin: 0; padding: .7rem .85rem; background: var(--wash); border-left: 3px solid var(--accent); border-radius: .35rem; }
+.schedule-form .workspace-button { justify-self: stretch; }
+.live-agenda .empty {
+    margin: 1rem 0 0;
+    padding: 1.5rem .8rem;
+    background: var(--field);
+    border: 1px dashed var(--line);
+    border-radius: .75rem;
+    text-align: center;
+    color: var(--muted);
+}
+.live-agenda [data-contact-alerts] h2 { font: 700 1rem/1.4 system-ui, sans-serif; letter-spacing: normal; }
+.live-agenda [data-alert-status] { font-size: .9rem; color: var(--muted); margin: .5rem 0 0; }
+.live-agenda [data-alert-list]:empty { display: none; }
+.live-agenda [data-alert-list] { padding-left: 1.1rem; }
+.live-agenda .live-class-roster { padding-block: .4rem; }
+.live-agenda .live-class-roster summary { color: var(--accent); cursor: pointer; }
+#scheduled-classes-heading, #schedule-class-heading { scroll-margin-top: 2rem; }
+
+@container (min-width: 57rem) {
+    .live-layout.with-scheduler { grid-template-columns: minmax(0, 1.85fr) minmax(18rem, 1fr); }
+}
+@container scheduler (min-width: 34rem) {
+    .live-scheduler .schedule-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .schedule-form .schedule-field:not(.full) { grid-column: auto; }
+    .schedule-form .workspace-button { justify-self: end; min-width: 11rem; }
+}

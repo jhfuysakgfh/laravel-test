@@ -1,0 +1,225 @@
+body.admin-login {
+    display: grid;
+    place-items: center;
+    padding: clamp(1rem, 4vw, 4rem);
+    background: radial-gradient(ellipse at 24% 35%, #38221c, transparent 58%), #100e10;
+    --accent: #ffb580;
+    --ink: #fff5ec;
+    --muted: #cebab1;
+    --field: #171416;
+    --line: #574742;
+}
+.admin-login .auth-shell {
+    width: min(100%, 62rem);
+    margin: 0;
+    grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+    align-items: stretch;
+    gap: 0;
+    border: 1px solid #58423a;
+    border-radius: 1.5rem;
+    box-shadow: 0 28px 90px #0007;
+    background: #211d1e;
+}
+.admin-login :is(.auth-panel, .auth-card) {
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: clamp(2rem, 4vw, 3.75rem);
+}
+.admin-login .auth-panel {
+    align-self: stretch;
+    align-content: start;
+    padding: clamp(1.8rem, 3.4vw, 3rem);
+    padding-bottom: 67%;
+    border-radius: 1.45rem 0 0 1.45rem;
+    background: url(admin-campus.svg) bottom center / 100% auto no-repeat,
+        linear-gradient(165deg, #382024 4%, #773527 52%, #e0804a);
+}
+.campus-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: .65rem;
+    color: #fff6e7;
+    font: bold 1.65rem Georgia, serif;
+    letter-spacing: -.04em;
+    text-decoration: none;
+    margin-bottom: 1.7rem;
+}
+.campus-brand svg { color: #ffc08b; }
+.admin-login .auth-panel h2 { font-size: clamp(1.65rem, 10cqi, 2.3rem); }
+.admin-login .auth-panel p { color: #ffe1cc; line-height: 1.5; }
+.admin-login .auth-card { align-self: center; }
+.admin-login .auth-card h1 { margin: 0; font-size: clamp(2rem, 3.2vw, 2.65rem); line-height: 1.15; }
+.admin-login .auth-intro { margin: .75rem 0 1.75rem; font-size: .97rem; }
+.admin-login .auth-field { margin-bottom: 1.15rem; }
+.admin-login .auth-field label { font-size: .9rem; margin-bottom: .45rem; }
+.admin-login .auth-field input { min-height: 3.1rem; border-radius: .65rem; padding-inline: .9rem; }
+.admin-login .auth-password { position: relative; }
+.admin-login .auth-password input { padding-right: 4.6rem; }
+.admin-login .auth-password button {
+    position: absolute;
+    inset: 0 0 0 auto;
+    background: transparent;
+    border: none;
+    font-size: .88rem;
+}
+.admin-login .auth-submit {
+    min-height: 3.1rem;
+    border-radius: .65rem;
+    background: linear-gradient(105deg, #ffc38e, #f39863);
+}
+.admin-login .auth-submit::after { content: ' \2192'; margin-left: .4rem; }
+.admin-login .auth-footer { text-align: center; font-size: .91rem; margin-top: 1.35rem; }
+.admin-login .auth-footer a { text-underline-offset: .25em; }
+
+@media (max-width: 52rem) {
+    .admin-login .auth-shell { max-width: 29rem; grid-template-columns: minmax(0, 1fr); }
+    .admin-login .auth-panel {
+        display: flex;
+        padding: 1.3rem;
+        border-radius: 1.45rem 1.45rem 0 0;
+        background: linear-gradient(110deg, #48272a, #853e2c);
+    }
+    .admin-login .auth-panel :is(h2, p) { display: none; }
+    .campus-brand { margin: 0; font-size: 1.45rem; }
+    .admin-login .auth-card { padding: clamp(1.15rem, 5vw, 2rem); }
+}
+@media (min-width: 52.01rem) and (max-height: 44rem) {
+    body.admin-login { padding-block: 1rem; }
+    .admin-login .auth-card { padding-block: 1.8rem; }
+    .admin-login .auth-panel { padding-top: 1.75rem; }
+    .campus-brand { margin-bottom: .6rem; }
+}
+
+/* Recovery shares the campus illustration and has longer headings. */
+.recovery .auth-card h1 {
+    font-size: clamp(1.65rem, 2.6vw, 2.15rem);
+    text-wrap: balance;
+}
+.recovery .auth-panel h2 { font-size: clamp(1.6rem, 9cqi, 2.1rem); }
+.recovery .auth-card { padding-block: clamp(1.5rem, 4vh, 2.5rem); }
+.recovery .auth-intro { margin-bottom: 1.25rem; }
+.recovery .auth-field input::placeholder { color: #ac9990; }
+.recovery .auth-field small { margin-top: .45rem; line-height: 1.45; }
+.recovery .auth-footer a { display: inline-block; padding-block: .4rem; }
+@media (min-width: 52.01rem) and (max-height: 48rem) {
+    body.recovery { padding-block: .85rem; }
+    .recovery .auth-card { padding-block: 1.4rem; }
+    .recovery .auth-field { margin-bottom: .85rem; }
+    .recovery .auth-footer { margin-top: .8rem; }
+}
+
+/* Registration */
+body.campus-signup { padding: clamp(.8rem, 2.5vw, 2.25rem); }
+.campus-signup .auth-shell { width: min(100%, 68rem); }
+.campus-signup .auth-card { padding: clamp(1.25rem, 3vw, 2.6rem); container-type: inline-size; }
+.campus-signup .auth-card h1 { font-size: clamp(1.65rem, 3vw, 2.25rem); }
+.campus-signup .auth-panel h2 { margin-bottom: .9rem; text-wrap: balance; }
+.campus-signup .auth-panel p { max-width: 33ch; }
+.campus-signup:has([value="teacher"][name="role"]:checked) .student-intro,
+.campus-signup:not(:has([value="teacher"][name="role"]:checked)) .teacher-intro { display: none; }
+.campus-signup .auth-footer { margin-top: .95rem; }
+#signup-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .9rem 1rem;
+    margin-top: 1rem;
+}
+#signup-form > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+#signup-form .auth-field label { margin-bottom: .3rem; }
+#signup-form .signup-role-options label { cursor: pointer; min-height: 2.8rem; justify-content: center; }
+#signup-form .signup-role-options label:has(:checked) { color: var(--accent); }
+#signup-form :is(input:not([type="radio"]), select) { min-height: 2.8rem; border-radius: .65rem; }
+#signup-form .signup-verification button {
+    background: var(--tint);
+    border: 1px solid var(--accent);
+    border-radius: .65rem;
+    color: var(--accent);
+    font-size: .9rem;
+    flex: 1 0 auto;
+}
+#signup-form .signup-verification input { flex: 4 1 8rem; }
+#signup-form small { line-height: 1.45; color: var(--muted); }
+#signup-password-hint { padding: 0; }
+@container (min-width: 26rem) {
+    #signup-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #signup-form:has([value="student"]:checked) .auth-field:has(#signup-name),
+    #signup-form [data-signup-role="student"],
+    #signup-form .auth-field:has(.auth-password) { grid-column: auto; }
+}
+@media (min-width: 52.01rem) {
+    .campus-signup .auth-shell { grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); }
+}
+@media (max-width: 52rem) {
+    .campus-signup .auth-shell { max-width: 35rem; }
+    .campus-signup .auth-panel > div { display: none; }
+}
+@media (min-width: 52.01rem) and (max-height: 50rem) {
+    body.campus-signup { padding-block: .8rem; }
+    .campus-signup .auth-card { padding-block: 1.25rem; }
+    #signup-form { row-gap: .65rem; }
+}
+
+/* Use the checked radio as the source of truth when switching signup roles. */
+.role-auth {
+    --role-art: url("signup-classroom.png");
+    --role-panel: linear-gradient(155deg, #24223d, #424078 60%, #7774be);
+}
+.teacher-login, .campus-signup:has([name="role"][value="teacher"]:checked) {
+    --role-art: url("signup-teacher.png");
+    --role-panel: linear-gradient(155deg, #351e32, #673666 60%, #a561a8);
+}
+.role-auth .auth-panel {
+    position: relative;
+    overflow: hidden;
+    background: var(--role-panel);
+    padding-bottom: 0;
+}
+.role-auth .auth-panel::after {
+    content: "";
+    background: var(--role-art) center / cover no-repeat;
+}
+.role-auth .auth-panel p { color: #f7edf9; }
+.role-auth .auth-panel h2 { text-wrap: balance; }
+.role-auth .campus-brand { margin-bottom: .8rem; }
+.role-auth .auth-footer + .auth-footer {
+    margin-top: 1.1rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+}
+@media (width > 52rem) {
+    .role-auth .auth-panel {
+        display: flex;
+        flex-direction: column;
+        padding: clamp(1.5rem, 3vw, 2.5rem) 0 0;
+        gap: .75rem;
+    }
+    .role-auth .auth-panel > * { margin-inline: clamp(1.5rem, 3vw, 2.5rem); }
+    .role-auth .auth-panel h2 { font-size: clamp(1.7rem, 8cqi, 2.2rem); }
+    .role-auth .auth-panel::after {
+        margin-top: auto;
+        width: 100%;
+        aspect-ratio: 1;
+        flex: none;
+        mask-image: linear-gradient(transparent, black 10%);
+    }
+    .role-auth:not(.campus-signup) .auth-shell { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
+}
+@media (width > 52rem) and (height <= 50rem) {
+    body.role-auth { padding-block: .8rem; }
+    .role-auth .auth-panel { padding-top: 1.4rem; gap: .6rem; }
+    .role-auth .campus-brand { margin-bottom: .25rem; }
+    .role-auth .auth-panel h2 { font-size: 1.8rem; }
+    .role-auth:not(.campus-signup) .auth-card { padding-block: 1.6rem; }
+}
+@media (width <= 52rem) {
+    .role-auth .auth-panel { justify-content: space-between; align-items: center; padding-block: .75rem; }
+    .role-auth .campus-brand { margin: 0; }
+    .role-auth .auth-panel::after {
+        width: 3.75rem;
+        height: 3.75rem;
+        border-radius: 50%;
+        border: 2px solid #ffffff50;
+    }
+}

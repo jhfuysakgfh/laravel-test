@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 330" fill="none">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffda95"/><stop offset="1" stop-color="#e57948"/></linearGradient>
+    <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#fcbd82"/><stop offset="1" stop-color="#b05636"/></linearGradient>
+    <g id="pillar" fill="url(#stone)">
+      <path d="M0 0h22v6H0zm4 8h14l2 78H2zM0 88h22v6H0z"/>
+      <path d="M7 9v75m5-75v75" stroke="#90432d" opacity=".6"/>
+    </g>
+    <path id="tree" d="M0 0q-16-20 0-91Q17-20 3 0v14H0z"/>
+    <g id="wing" fill="#592a25">
+      <path d="M0 0h105v89H0z"/><path d="M-3 0h111v6H-3z" fill="#d78050"/>
+      <path stroke="#28191c" stroke-width="12" d="M14 18v47m25-47v47m25-47v47m25-47v47"/>
+    </g>
+  </defs>
+  <circle cx="240" cy="160" r="132" fill="url(#sun)"/>
+  <circle cx="240" cy="160" r="146" stroke="#ffce96" opacity=".35"/>
+  <path d="M0 129Q67 108 154 178T360 141Q431 96 480 112V330H0" fill="#ad5034"/>
+  <path d="M0 148q45-24 150 40T380 164q62-38 100-25v191H0" fill="#81382c"/>
+  <path d="M55 71q8-2 15 6 4-10 14-11m-1 24q6-1 10 4 3-6 10-8m232-27q7-3 13 4 3-9 12-10" stroke="#f9c388" stroke-width="2"/>
+  <use href="#wing" x="46" y="184"/><use href="#wing" x="329" y="184"/>
+  <path fill="#361d21" d="M135 154h210v105H135z"/>
+  <path fill="url(#stone)" d="M117 149l123-64 123 64v6H117zM128 158h224v8H128z"/>
+  <path fill="#753327" d="M144 143l96-49 96 49z"/>
+  <circle cx="240" cy="124" r="13" fill="#f8c583"/><path d="M240 115v10l7 3" stroke="#58291f" stroke-width="2"/>
+  <use href="#pillar" x="138" y="168"/><use href="#pillar" x="174" y="168"/><use href="#pillar" x="210" y="168"/>
+  <use href="#pillar" x="248" y="168"/><use href="#pillar" x="284" y="168"/><use href="#pillar" x="320" y="168"/>
+  <path d="M124 263h232m-242 9h252m-262 10h272" stroke="#dd8652" stroke-width="6"/>
+  <g fill="#341d20"><use href="#tree" x="83" y="248"/><use href="#tree" x="396" y="254"/><use href="#tree" x="416" y="238"/></g>
+  <path d="M0 222Q69 198 120 270L240 300l130-38q58-66 110-42v110H0" fill="#301c20"/>
+  <path d="M0 256q97-19 185 36h110q125-62 185-39v77H0" fill="#21171a"/>
+  <path d="M178 330l42-38h40l42 38" fill="#65332a"/>
+</svg>

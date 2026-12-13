@@ -26,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app['mail.manager']->extend('brevo', fn (array $config) => new \App\Mail\BrevoTransport((string) $config['key']));
+
         Gate::define('manage-curriculum', fn (User $user): bool => $user->isAdmin());
 
         RateLimiter::for('api-login', function (Request $request): array {

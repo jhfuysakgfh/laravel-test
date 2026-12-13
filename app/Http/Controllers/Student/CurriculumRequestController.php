@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Student;
 
+use App\Models\PortalNotification;
+use App\Models\User;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicClass;
 use App\Models\ClassSubject;
@@ -47,6 +49,8 @@ class CurriculumRequestController extends Controller
             foreach ($chapters as $chapter) {
                 StudentCurriculumRequest::create($shared + ['chapter' => $chapter]);
             }
+            PortalNotification::deliver(User::where('role', 'admin'), 'New curriculum request',
+                $shared['subject'].' - '.implode(', ', $chapters), 'admin.student-curriculum-requests.index');
         });
 
         return redirect()->route('student.curriculum-requests.index')

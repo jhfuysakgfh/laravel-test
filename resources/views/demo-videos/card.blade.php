@@ -19,7 +19,7 @@
         <p class="field-help">Monthly teaching fee not set</p>
     @endif
     @if($user->role === 'student')
-        <p class="field-help">{{ $video->uploader?->name ?? 'Learning Portal' }}</p>
+        <p class="field-help">{{ $video->uploader?->name ?? config('app.name') }}</p>
     @else
         @if($user->isAdmin())
             <p class="field-help">{{ $video->uploader?->name ?? 'Former teacher' }} · {{ $video->subscriptions_count }} {{ Str::plural('subscriber', $video->subscriptions_count) }}</p>
@@ -50,7 +50,7 @@
     @endif
     @include('demo-videos.syllabus')
 
-    @if($user->isAdmin() && $video->review_status !== \App\Models\DemoVideo::APPROVED)
+    @if($user->isAdmin() && $video->hasMedia() && !in_array($video->review_status, [\App\Models\DemoVideo::APPROVED, \App\Models\DemoVideo::REJECTED], true))
         <form class="admin-video-action" method="POST" action="{{ route('admin.demo-videos.approve', $video) }}">
             @csrf
             @method('PATCH')
@@ -71,5 +71,19 @@
         </details>
     @elseif($user->role === 'student')
         @include('demo-videos.student-actions')
+    @endif
+    @if($user->isAdmin())
+        <details class="admin-video-action demo-delete">
+            <summary>Delete permanently</summary>
+            <form method="POST" action="{{ route('admin.demo-videos.destroy', $video) }}">
+                @csrf
+                @method('DELETE')
+                <p>Delete <strong>{{ $video->title }}</strong> and its video files, syllabus, class links, subscriptions and test orders? This cannot be undone.</p>
+                <p>Subscribers lose access. No refund is issued. Live payment records remain. Scheduled classes are unlinked, so handle any cancellations first.</p>
+                <label for="confirm-delete-{{ $video->id }}">Type <strong>DELETE</strong> to confirm</label>
+                <input id="confirm-delete-{{ $video->id }}" name="confirm_delete" required pattern="DELETE" autocomplete="off" spellcheck="false">
+                <button type="submit">Permanently delete video</button>
+            </form>
+        </details>
     @endif
 </article>

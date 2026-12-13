@@ -1,0 +1,27 @@
+.teacher-uploads .video-upload-card { max-width: none; }
+.video-upload-card { container-type: inline-size; }
+#demo-upload-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding-top: 1rem;
+}
+#demo-upload-form > *, .video-files > *, .video-price > * { min-width: 0; }
+#demo-upload-form label { margin: 0; font-size: .93rem; }
+#demo-upload-form :is(input, select) { margin-top: .35rem; }
+#demo-upload-form .field-help { margin: .35rem 0 0; line-height: 1.5; }
+.video-files, .video-price {
+    display: grid;
+    gap: 1rem;
+    padding-block-start: 1rem;
+    border-top: 1px solid var(--line);
+}
+.video-price summary { cursor: pointer; color: var(--accent); font-size: .9rem; margin-top: .3rem; }
+#demo-upload-form input[type=file] { border: 1px dashed var(--accent); padding: .75rem; cursor: pointer; }
+#demo-upload-form > .field-help { margin: 0; background: var(--wash); padding: .7rem .9rem; border-radius: .55rem; }
+#demo-upload-form .workspace-button { width: 100%; }
+@container (min-width: 38rem) {
+    #demo-upload-form, .video-price, .video-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #demo-upload-form > :not(.video-field), .video-price, .video-files { grid-column: 1 / -1; }
+    #demo-upload-form .workspace-button { justify-self: end; width: auto; min-width: 12rem; }
+}

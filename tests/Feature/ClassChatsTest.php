@@ -30,6 +30,7 @@ class ClassChatsTest extends TestCase
         $subject = Subject::create(['name' => 'Math', 'slug' => 'math', 'is_active' => true]);
         $gradeFive = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
         $gradeSix = AcademicClass::create(['name' => 'Class 6', 'grade_number' => 6, 'is_active' => true]);
+        $student->forceFill(['preferred_class_id' => $gradeFive->id])->save();
         $fiveMath = $gradeFive->classSubjects()->create(['subject_id' => $subject->id]);
         $sixMath = $gradeSix->classSubjects()->create(['subject_id' => $subject->id]);
         $demo = $this->approvedDemo($teacher, $fiveMath);
@@ -102,6 +103,7 @@ class ClassChatsTest extends TestCase
         $otherTeacher = User::factory()->create(['role' => 'teacher']);
         $subject = Subject::create(['name' => 'Math', 'slug' => 'math', 'is_active' => true]);
         $demo = $this->approvedDemo($teacher, $primary->classSubjects()->create(['subject_id' => $subject->id]));
+        $demo->additionalClassSubjects()->attach($preferred->classSubjects()->create(['subject_id' => $subject->id]));
         $subscription = $demo->subscriptions()->create(['student_id' => $student->id]);
         $disk->put($demo->file_path, 'video fixture');
 
@@ -194,7 +196,7 @@ class ClassChatsTest extends TestCase
         $this->actingAs($student)->postJson($post, $upload('Solve x + 1 = 2.'))
             ->assertUnprocessable()->assertJsonValidationErrors('document');
 
-        config(['chat-attachments.scanner' => 'clamscan', 'chat-attachments.ocr' => 'tesseract']);
+        config(['chat-attachments.scanner' => 'clamscan']);
         Process::fake(['clamscan*' => Process::result(exitCode: 1)]);
         $this->postJson($post, $upload('Solve x + 1 = 2.'))->assertUnprocessable()
             ->assertJsonPath('errors.document.0', 'This attachment failed the malware check.');
@@ -217,15 +219,30 @@ class ClassChatsTest extends TestCase
             'worksheet.png',
             base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR+8AAAAASUVORK5CYII=')
         )];
-        Process::fake(['clamscan*' => Process::result(), 'tesseract*' => Process::result(output: 'Email teacher@example.test')]);
-        $this->postJson($post, $photo())->assertUnprocessable()->assertJsonValidationErrors('image');
-        Process::fake(['clamscan*' => Process::result(), 'tesseract*' => Process::result(output: 'Draw a circle.')]);
+        config(['chat-attachments.scanner' => null]);
+        $this->postJson($post, ['image' => UploadedFile::fake()->createWithContent('fake.png', 'not a photo')])
+            ->assertUnprocessable()->assertJsonValidationErrors('image');
         $this->postJson($post, $photo())->assertCreated();
         $image = ClassChat::sole()->messages()->latest('id')->firstOrFail();
         $disk->assertExists($image->document_path);
+        $preview = route('student.class-chats.attachments.download', [...$group, $image->id]).'?preview=1';
+        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get(route('student.class-chats.show', $group))->assertSee('Attach image')->assertSee($preview);
+        $this->getJson(route('student.class-chats.updates', [...$group, 'after' => $message->id]))
+            ->assertJsonPath('messages.0.isImage', true);
+        $this->actingAs($teacher)->get(route('teacher.class-chats.attachments.download', [...$group, $image->id]).'?preview=1')
+            ->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->actingAs($student);
+        $this->postJson($post, ['image' => UploadedFile::fake()->createWithContent(
+            'example.webp', base64_decode('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA')
+        )])->assertCreated();
+        $webp = ClassChat::sole()->messages()->latest('id')->firstOrFail();
+        $this->get(route('student.class-chats.attachments.download', [...$group, $webp->id]).'?preview=1')
+            ->assertOk()->assertHeader('Content-Type', 'image/webp');
 
         $subscription->forceFill(['expires_at' => now()->subMinute()])->save();
         $this->get($download)->assertNotFound();
+        $this->get($preview)->assertNotFound();
     }
 
     private function approvedDemo(User $teacher, ClassSubject $offering): DemoVideo

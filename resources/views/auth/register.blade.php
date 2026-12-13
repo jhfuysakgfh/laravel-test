@@ -2,11 +2,17 @@
 
 @section('title', 'Create an account')
 
+@section('auth-class', 'admin-login role-auth campus-signup')
+
 @section('panel')
-    <h2>Your online classroom</h2>
-    <p>Students can access lessons and live classes. Teachers can publish resources and schedule sessions.</p>
-    <img src="{{ asset($role === 'teacher' ? 'signup-teacher.png' : 'signup-classroom.png') }}"
-         width="1254" height="1254" alt="" class="auth-panel-image" id="signup-illustration">
+    <div class="student-intro">
+        <h2>Your online classroom</h2>
+        <p>Find lessons, download notes and join live classes with your teachers.</p>
+    </div>
+    <div class="teacher-intro">
+        <h2>Your teaching workspace</h2>
+        <p>Share lessons, publish study materials and schedule live classes for your students.</p>
+    </div>
 @endsection
 
 @section('heading')
@@ -22,8 +28,7 @@
                 @foreach (['student' => 'Student', 'teacher' => 'Teacher'] as $value => $label)
                     <label>
                         <input type="radio" name="role" value="{{ $value }}" @checked($role === $value)
-                               data-login="{{ route($value.'.login') }}"
-                               data-illustration="{{ asset($value === 'teacher' ? 'signup-teacher.png' : 'signup-classroom.png') }}">
+                               data-login="{{ route($value.'.login') }}">
                         {{ $label }}
                     </label>
                 @endforeach
@@ -34,11 +39,6 @@
             <label for="signup-name">Full name</label>
             <input id="signup-name" name="name" value="{{ old('name') }}" autocomplete="name"
                    @error('name') aria-invalid="true" @enderror>
-        </div>
-        <div class="auth-field">
-            <label for="signup-email">Email address</label>
-            <input id="signup-email" type="email" name="email" value="{{ old('email') }}" autocomplete="email"
-                   @error('email') aria-invalid="true" @enderror>
         </div>
         <div class="auth-field" data-signup-role="student">
             <label for="signup-class">Class</label>
@@ -52,18 +52,37 @@
             </select>
         </div>
         <div class="auth-field">
+            <label for="signup-email">Email address</label>
+            <input id="signup-email" type="email" name="email" value="{{ old('email') }}" autocomplete="email"
+                   @error('email') aria-invalid="true" @enderror>
+        </div>
+        <div class="auth-field">
+            <label for="signup-code">Email verification code</label>
+            <div class="signup-verification">
+                <input id="signup-code" name="email_code" inputmode="numeric" maxlength="6"
+                       autocomplete="one-time-code" placeholder="6-digit code" aria-describedby="code-status"
+                       @error('email_code') aria-invalid="true" @enderror>
+                <noscript><button type="submit" formaction="{{ route('register.code') }}">Send code</button></noscript>
+                <button hidden type="button" id="send-code" data-url="{{ route('register.code') }}">Send code</button>
+            </div>
+            <small id="code-status" role="status">Send a code to your email before creating your account.</small>
+        </div>
+        <div class="auth-field">
             <label for="signup-password">Password</label>
             <div class="auth-password">
                 <input id="signup-password" type="password" name="password" autocomplete="new-password"
                        aria-describedby="signup-password-hint" @error('password') aria-invalid="true" @enderror>
                 <button type="button" data-password-toggle aria-controls="signup-password" aria-pressed="false" hidden>Show</button>
             </div>
-            <small id="signup-password-hint">Use at least 8 characters with an uppercase letter, a lowercase letter, a number, and a symbol, like Test@123.</small>
         </div>
         <div class="auth-field">
             <label for="signup-confirmation">Confirm password</label>
-            <input id="signup-confirmation" type="password" name="password_confirmation" autocomplete="new-password">
+            <div class="auth-password">
+                <input id="signup-confirmation" type="password" name="password_confirmation" autocomplete="new-password">
+                <button type="button" data-password-toggle aria-controls="signup-confirmation" aria-pressed="false" hidden>Show</button>
+            </div>
         </div>
+        <small id="signup-password-hint">Use 8 or more characters with uppercase and lowercase letters, a number and a symbol.</small>
         <button type="submit" class="desk-button auth-submit">Create account</button>
     </form>
     <p class="auth-footer">Already have an account? <a id="signup-signin" href="{{ route($role.'.login') }}">Sign in</a></p>

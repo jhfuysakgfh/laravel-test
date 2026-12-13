@@ -16,6 +16,66 @@ if (room) {
         status.hidden = !message;
     }
 
+    const files = [...form.querySelectorAll('input[type=file]')];
+    const preview = document.getElementById('chat-preview');
+    const thumbnail = preview.querySelector('img');
+    const remove = preview.querySelector('button');
+    function clearPreview() {
+        if (thumbnail.src) URL.revokeObjectURL(thumbnail.src);
+        thumbnail.removeAttribute('src');
+        thumbnail.hidden = true;
+        preview.hidden = true;
+    }
+
+    files.forEach(field => field.addEventListener('change', () => {
+        clearPreview();
+        displayStatus('');
+        const file = field.files[0];
+        if (!file) return;
+        files.forEach(other => { if (other !== field) other.value = ''; });
+        if (field.name === 'image') {
+            if (file.type && !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+                field.value = '';
+                displayStatus('Choose a JPG, PNG or WebP image.');
+                return;
+            }
+            thumbnail.src = URL.createObjectURL(file);
+            thumbnail.hidden = false;
+        }
+        preview.querySelector('span').textContent = file.name;
+        preview.hidden = false;
+    }));
+    remove.addEventListener('click', () => {
+        files.forEach(field => { field.value = ''; });
+        clearPreview();
+        displayStatus('');
+        input.focus();
+    });
+    input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = input.scrollHeight + 2 + 'px';
+    });
+
+    const viewer = document.getElementById('chat-viewer');
+    messages.addEventListener('click', event => {
+        const link = event.target.closest('.chat-photo-link');
+        if (!link || !viewer?.showModal || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        viewer.querySelector('img').src = link.querySelector('img').src;
+        viewer.querySelector('a').href = link.href;
+        viewer.showModal();
+    });
+    viewer.addEventListener('close', () => viewer.querySelector('img').removeAttribute('src'));
+
+    // Keep the latest bubble visible as photos load unless the reader scrolls up.
+    let followLatest = !!room.dataset.chatUpdates;
+    history.addEventListener('scroll', () => {
+        followLatest = history.scrollHeight - history.scrollTop - history.clientHeight < 40;
+    });
+    new ResizeObserver(() => {
+        if (followLatest) history.scrollTop = history.scrollHeight;
+    }).observe(messages);
+
     function appendMessage(message) {
         const bubble = document.createElement('article');
         bubble.className = message.mine ? 'class-chat-message class-chat-message-own' : 'class-chat-message';
@@ -30,8 +90,19 @@ if (room) {
         if (message.attachmentUrl) {
             const attachment = document.createElement('a');
             attachment.href = message.attachmentUrl;
-            attachment.textContent = 'Download attachment';
-            bubble.append(attachment);
+            if (message.isImage) {
+                const image = document.createElement('img');
+                image.className = 'chat-photo';
+                image.alt = 'Shared class image';
+                image.src = message.attachmentUrl + '?preview=1';
+                attachment.className = 'chat-photo-link';
+                attachment.setAttribute('aria-label', 'Open shared image');
+                attachment.append(image);
+                author.after(attachment);
+            } else {
+                attachment.textContent = 'Download attachment';
+                bubble.append(attachment);
+            }
         }
         const time = document.createElement('time');
         time.dateTime = message.timestamp;
@@ -74,11 +145,17 @@ if (room) {
         send.disabled = true;
         displayStatus('');
         const body = new FormData(form);
+        if (files.some(field => field.files.length)) displayStatus('Sending attachment...');
+        files.forEach(field => { field.disabled = true; });
+        remove.disabled = true;
         input.readOnly = true;
         try {
             const response = await fetch(form.action, { method: 'POST', body, headers: { Accept: 'application/json' } });
             if (response.status === 201) {
                 form.reset();
+                clearPreview();
+                displayStatus('');
+                input.style.height = '';
                 input.value = '';
                 history.scrollTop = history.scrollHeight;
                 await refresh();
@@ -93,6 +170,8 @@ if (room) {
         } catch {
             displayStatus('The connection was interrupted. Check the chat before sending again.');
         } finally {
+            files.forEach(field => { field.disabled = accessLost; });
+            remove.disabled = false;
             input.readOnly = false;
             send.disabled = accessLost;
         }

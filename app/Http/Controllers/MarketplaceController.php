@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\RazorpayMode;
+
 use App\Models\Payment;
 use App\Services\BatchPayments;
 use App\Services\MarketplaceEarnings;
@@ -339,7 +341,7 @@ class MarketplaceController extends Controller
             abort_if(Carbon::parse($subscription->expires_at)->gte($closing), 422, 'Your subscription already covers the rest of this batch.');
         }
 
-        $simulate = app()->environment('local', 'testing') && !config('services.razorpay.enabled');
+        $simulate = !RazorpayMode::live() && app()->environment('local', 'testing') && !config('services.razorpay.enabled');
         $teacherFee = (int) $course->monthly_paise;
         $platformFee = MarketplaceEarnings::platformFeePerSide($teacherFee);
         $amount = $teacherFee + $platformFee;
@@ -347,17 +349,18 @@ class MarketplaceController extends Controller
         $receipt = (string) Str::uuid();
         $orderId = 'simulated_'.$receipt;
         if (!$simulate) {
-            abort_unless(config('services.razorpay.enabled') && config('services.razorpay.key')
-                && config('services.razorpay.secret') && config('services.razorpay.webhook_secret'), 503, 'Payments are unavailable.');
-            abort_unless(str_starts_with(config('services.razorpay.key'), 'rzp_test_'), 503, 'Marketplace checkout is currently unavailable.');
+            abort_unless(RazorpayMode::ready(), 503, 'Marketplace checkout is currently unavailable.');
             $api = new Api(config('services.razorpay.key'), config('services.razorpay.secret'));
-            $orderId = $api->order->create(['amount' => $amount, 'currency' => 'INR', 'receipt' => $receipt])['id'];
+            $order = $api->order->create(['amount' => $amount, 'currency' => 'INR', 'receipt' => $receipt, 'partial_payment' => false]);
+            abort_unless(($order['amount'] ?? null) === $amount && ($order['currency'] ?? null) === 'INR'
+                && str_starts_with($order['id'] ?? '', 'order_'), 502, 'Unexpected Razorpay order details.');
+            $orderId = $order['id'];
         }
 
         $payment = new Payment;
         $payment->forceFill([
             'user_id' => $request->user()->id, 'batch_id' => $batch, 'amount' => $amount / 100,
-            'status' => 'created', 'razorpay_order_id' => $orderId, 'commission_bps' => MarketplaceEarnings::PLATFORM_COMMISSION_BPS,
+            'is_live' => RazorpayMode::live(), 'status' => 'created', 'razorpay_order_id' => $orderId, 'commission_bps' => MarketplaceEarnings::PLATFORM_COMMISSION_BPS,
             'commission_paise' => 2 * $platformFee, 'teacher_paise' => $teacherFee - $platformFee,
         ] + $fees)->save();
 

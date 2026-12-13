@@ -51,7 +51,7 @@ Route::middleware('auth:sanctum')->group(function(){
     Route::put('/profile', [ProfileController::class, 'update']);
     Route::patch('/profile', [ProfileController::class, 'patch']);
 
-    if (config('services.razorpay.enabled')) {
+    if (\App\Services\RazorpayMode::ready() && !\App\Services\RazorpayMode::live()) {
         Route::post('/payments/create-order', [PaymentController::class, 'createOrder']);
         Route::post('/payments/verify', [PaymentController::class, 'verifyPayment']);
     }
@@ -85,10 +85,13 @@ Route::middleware('auth:sanctum')->group(function(){
 });
         
         
-if (config('services.razorpay.enabled')) {
+if (config('services.razorpay.enabled') || \App\Services\RazorpayMode::live()) {
     Route::post('/razorpay/webhook', [RazorpayWebhookController::class, 'handle']);
 }
         // Public authentication routes
+Route::post('/register/code', [\App\Http\Controllers\RegistrationController::class, 'sendCode'])
+        ->middleware('throttle:5,1,signup-code');
+
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:api-register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:api-login');
 

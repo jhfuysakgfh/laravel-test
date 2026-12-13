@@ -46,6 +46,7 @@ class CurriculumAuthorizationTest extends TestCase
             $token = $this->postJson('/api/register', [
                 'name' => 'Student',
                 'email' => 'student@example.test',
+                'email_code' => $this->signupCode('student@example.test', '/api/register/code'),
                 'password' => 'test-password',
                 'password_confirmation' => 'test-password',
             ])->assertCreated()->json('token');

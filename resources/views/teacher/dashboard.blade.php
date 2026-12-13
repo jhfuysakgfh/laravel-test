@@ -2,6 +2,14 @@
 
 @section('title', 'Teacher dashboard')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('teacher-dashboard.css') }}">
+@endpush
+
+@push('scripts')
+    <script src="{{ asset('teacher-dashboard.js') }}" defer></script>
+@endpush
+
 @section('content')
     <header class="desk-heading">
         <div>
@@ -23,89 +31,10 @@
         </div>
     </header>
 
-    @php
-        $metrics = [['Notes uploaded', $uploadCount, 'View my notes', '#uploads-heading', '▤']];
-        if (isset($sessions) && ($hasApprovedTeachingDemo || $sessions->isNotEmpty())) {
-            $metrics[] = ['Live class previews', $sessions->count(), 'View full schedule', route('teacher.live-classes.index'), '◷'];
-        }
-        if (isset($recentDemoVideos)) {
-            $metrics[] = ['Recent demo videos', $recentDemoVideos->count(), 'View all demo videos', route('teacher.demo-videos.index'), '▷'];
-        }
-        if (isset($subscriptions)) {
-            $metrics[] = ['Subscribers on this page', $subscriptions->count(), 'View subscribers', '#video-subscriptions-heading', '◎'];
-        }
-    @endphp
-    @include('layouts.dashboard-summary')
-
-    @isset($chatGroups)
-        @include('class-chats.dashboard')
-    @endisset
-
-    @if(isset($sessions) && ($hasApprovedTeachingDemo || $sessions->isNotEmpty()))
-        <section class="workspace-card" aria-labelledby="teacher-live-classes-heading">
-            <div class="section-heading">
-                <h2 id="teacher-live-classes-heading">My live classes</h2>
-                <a href="{{ route('teacher.live-classes.index') }}#scheduled-classes-heading">View schedule and manage access</a>
-            </div>
-            @forelse($sessions as $session)
-                <article class="note">
-                    @include('live-classes.session-details')
-                </article>
-            @empty
-                <p class="empty">You have no upcoming live classes.</p>
-            @endforelse
-        </section>
-    @endif
-
-    @isset($recentDemoVideos)
-        @unless($hasApprovedTeachingDemo)
-            <p class="field-help">Live-class scheduling and the subscriber list become available when your demo video and monthly teaching fee are approved.</p>
-        @endunless
-        @include('demo-videos.review-notices')
-        <div class="teacher-grid">
+    <div class="teacher-uploads" data-active-upload="{{ $errors->any() ? old('_upload_form') : '' }}">
+        @isset($recentDemoVideos)
             @include('demo-videos.upload')
-            <section class="workspace-card teacher-recent-videos" aria-labelledby="recent-videos-heading">
-                <div class="section-heading">
-                    <h2 id="recent-videos-heading">Recent demo videos</h2>
-                    <a href="{{ route('teacher.demo-videos.index') }}">View all demo videos</a>
-                </div>
-                @if($recentDemoVideos->isEmpty())
-                    <p class="teacher-card-description">Your uploaded demo videos will appear here.</p>
-                @else
-                    <div class="demo-video-grid">
-                        @foreach($recentDemoVideos as $video)
-                            @include('demo-videos.card')
-                        @endforeach
-                    </div>
-                @endif
-            </section>
-        </div>
-    @endisset
-
-    @isset($subscriptions)
-        <section class="workspace-card" aria-labelledby="video-subscriptions-heading">
-            <h2 id="video-subscriptions-heading">Demo video subscribers</h2>
-            @forelse($subscriptions as $subscription)
-                <div class="note">
-                    <div>
-                        <strong>{{ $subscription->student?->name ?? 'Former student' }}</strong>
-                        @if($subscription->student?->email)
-                            <small class="subscriber-email">{{ $subscription->student->email }}</small>
-                        @endif
-                        <small>{{ $subscription->demoVideo?->title }}</small>
-                    </div>
-                    <time datetime="{{ $subscription->created_at->toDateString() }}">{{ $subscription->created_at->format('d M Y') }}</time>
-                </div>
-            @empty
-                <p class="empty">No subscribers on this page.</p>
-            @endforelse
-            @if($subscriptions->hasPages())
-                {{ $subscriptions->links('pagination::simple-bootstrap-5') }}
-            @endif
-        </section>
-    @endisset
-
-    <div class="teacher-grid">
+        @endisset
         <section class="workspace-card teacher-upload" aria-labelledby="upload-heading">
             <h2 id="upload-heading">Upload a note</h2>
             <p class="teacher-card-description">Uploaded notes appear in the student library.</p>
@@ -156,6 +85,67 @@
                 })();
             </script>
         </section>
+    </div>
+
+    @php
+        $metrics = [['Notes uploaded', $uploadCount, 'View my notes', '#uploads-heading', '▤']];
+        if (isset($sessions) && ($hasApprovedTeachingDemo || $sessions->isNotEmpty())) {
+            $metrics[] = ['Live class previews', $sessions->count(), 'View full schedule', route('teacher.live-classes.index'), '◷'];
+        }
+        if (isset($recentDemoVideos)) {
+            $metrics[] = ['Recent demo videos', $recentDemoVideos->count(), 'View all demo videos', route('teacher.demo-videos.index'), '▷'];
+        }
+        if (isset($subscriptions)) {
+            $metrics[] = ['Subscribers on this page', $subscriptions->count(), 'View subscribers', '#video-subscriptions-heading', '◎'];
+        }
+    @endphp
+    @include('layouts.dashboard-summary')
+
+    @isset($chatGroups)
+        @include('class-chats.dashboard')
+    @endisset
+
+    @if(isset($sessions) && ($hasApprovedTeachingDemo || $sessions->isNotEmpty()))
+        <section class="workspace-card" aria-labelledby="teacher-live-classes-heading">
+            <div class="section-heading">
+                <h2 id="teacher-live-classes-heading">My live classes</h2>
+                <a href="{{ route('teacher.live-classes.index') }}#scheduled-classes-heading">View schedule and manage access</a>
+            </div>
+            @forelse($sessions as $session)
+                <article class="note">
+                    @include('live-classes.session-details')
+                </article>
+            @empty
+                <p class="empty">You have no upcoming live classes.</p>
+            @endforelse
+        </section>
+    @endif
+
+    @isset($recentDemoVideos)
+        @unless($hasApprovedTeachingDemo)
+            <p class="field-help teacher-approval">Live-class scheduling and the subscriber list become available when your demo video and monthly teaching fee are approved.</p>
+        @endunless
+        @include('demo-videos.review-notices')
+    @endisset
+
+    <div class="teacher-materials">
+        @isset($recentDemoVideos)
+            <section class="workspace-card teacher-recent-videos" aria-labelledby="recent-videos-heading">
+                <div class="section-heading">
+                    <h2 id="recent-videos-heading">Recent demo videos</h2>
+                    <a href="{{ route('teacher.demo-videos.index') }}">View all demo videos</a>
+                </div>
+                @if($recentDemoVideos->isEmpty())
+                    <p class="teacher-card-description empty">Your uploaded demo videos will appear here.</p>
+                @else
+                    <div class="demo-video-grid">
+                        @foreach($recentDemoVideos as $video)
+                            @include('demo-videos.card')
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+        @endisset
 
         <section class="workspace-card teacher-library" aria-labelledby="uploads-heading">
             <h2 id="uploads-heading">My notes</h2>
@@ -177,4 +167,28 @@
             @endif
         </section>
     </div>
+
+    @isset($subscriptions)
+        <section class="workspace-card" aria-labelledby="video-subscriptions-heading">
+            <h2 id="video-subscriptions-heading">Demo video subscribers</h2>
+            @forelse($subscriptions as $subscription)
+                <div class="note">
+                    <div>
+                        <strong>{{ $subscription->student?->name ?? 'Former student' }}</strong>
+                        @if($subscription->student?->email)
+                            <small class="subscriber-email">{{ $subscription->student->email }}</small>
+                        @endif
+                        <small>{{ $subscription->demoVideo?->title }}</small>
+                    </div>
+                    <time datetime="{{ $subscription->created_at->toDateString() }}">{{ $subscription->created_at->format('d M Y') }}</time>
+                </div>
+            @empty
+                <p class="empty">No subscribers on this page.</p>
+            @endforelse
+            @if($subscriptions->hasPages())
+                {{ $subscriptions->links('pagination::simple-bootstrap-5') }}
+            @endif
+        </section>
+    @endisset
+
 @endsection

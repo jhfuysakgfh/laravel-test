@@ -22,7 +22,7 @@
         @endif
         <details @if(!$account || $errors->any()) open @endif>
             <summary>{{ $account ? 'Replace payout account' : 'Add payout account' }}</summary>
-            <p>Teachub verifies new account details before they can be used for a payout.</p>
+            <p>Seekhoza verifies new account details before they can be used for a payout.</p>
             <form class="note-form" method="POST" action="{{ route('teacher.payout-accounts.save') }}">
                 @csrf
                 @method('PUT')
@@ -34,7 +34,7 @@
                 <input id="confirm-account-number" name="account_number_confirmation" type="password" inputmode="numeric" maxlength="34" autocomplete="off" required>
                 <label for="account-ifsc">IFSC</label>
                 <input id="account-ifsc" name="ifsc" maxlength="11" autocomplete="off" required>
-                <label for="payout-password">Your Teachub password</label>
+                <label for="payout-password">Your Seekhoza password</label>
                 <input id="payout-password" type="password" name="current_password" autocomplete="current-password" required>
                 <button class="workspace-button" type="submit">Submit for verification</button>
             </form>

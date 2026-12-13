@@ -71,6 +71,7 @@ class NotesTest extends TestCase
         $this->post(route('register.submit'), [
             'name' => 'Math Teacher',
             'email' => 'teacher@example.test',
+            'email_code' => $this->signupCode('teacher@example.test'),
             'password' => $password,
             'password_confirmation' => $password,
             'role' => 'teacher',

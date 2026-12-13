@@ -49,9 +49,24 @@ class DemoVideo extends Model
 
     public function qualifiesForAutomaticReview(): bool
     {
-        $fee = $this->monthly_teaching_fee;
+        return $this->monthly_teaching_fee !== null && config('demo-videos.ai_review');
+    }
 
-        return $fee !== null && $fee < config('demo-videos.automatic_review_fee_threshold');
+    public function scopeForStudentClass(Builder $query, User $student): Builder
+    {
+        $classId = $student->preferred_class_id;
+
+        return $query->where(function (Builder $videos) use ($classId) {
+            // Older demos without any assigned classes are general material.
+            $videos->where(fn ($general) => $general->whereNull('class_subject_id')
+                ->whereDoesntHave('additionalClassSubjects'));
+
+            if ($classId !== null) {
+                $matches = fn ($offering) => $offering->where('class_id', $classId);
+                $videos->orWhereHas('classSubject', $matches)
+                    ->orWhereHas('additionalClassSubjects', $matches);
+            }
+        });
     }
 
     public function scopeApproved(Builder $query): Builder

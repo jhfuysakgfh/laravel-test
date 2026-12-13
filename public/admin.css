@@ -111,7 +111,7 @@ button { padding: .55rem .8rem; border: 1px solid transparent; border-radius: .4
     .summary { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 47rem) {
+@media (max-width: 56rem) {
     .admin-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
     .sidebar { position: static; min-height: auto; padding: .9rem 1rem; }
     .sidebar-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: .8rem; }
@@ -123,3 +123,11 @@ button { padding: .55rem .8rem; border: 1px solid transparent; border-radius: .4
     .shell { padding-inline: .9rem; }
     .summary { gap: .6rem; }
 }
+
+.admin-video-grid .demo-delete { border-top:1px solid var(--line); padding-top:1rem; }
+.admin-video-grid .demo-delete summary { color:#ffafa0; }
+.demo-delete form { display:grid; gap:.8rem; margin-top:1rem; overflow-wrap:anywhere; }
+.demo-delete form p { margin:0; font-size:.92rem; line-height:1.5; }
+.demo-delete form input { width:100%; min-width:0; box-sizing:border-box; padding:.7rem; }
+.admin-video-grid .demo-delete button { background:#952d2d; border:1px solid #ec8279; color:white; padding:.75rem; white-space:normal; }
+.admin-video-grid .demo-delete button:hover { background:#b43838; }

@@ -46,7 +46,7 @@
                         <label>Course name <input name="title" value="{{ old('title') }}" required maxlength="150"></label>
                         <label>Teaching language <input name="language" value="{{ old('language') }}" required maxlength="80"></label>
                         <label>Monthly teaching fee in INR <input name="monthly_fee" value="{{ old('monthly_fee') }}" type="number" min="1" max="100000" step=".01" required></label>
-                        <p>Teachub deducts a 10% platform fee from your teaching fee.</p>
+                        <p>Seekhoza deducts a 10% platform fee from your teaching fee.</p>
                         <label>Description <textarea name="description" required>{{ old('description') }}</textarea></label>
                         <label>Syllabus coverage <textarea name="coverage" required placeholder="Full syllabus, selected chapters or revision">{{ old('coverage') }}</textarea></label>
                         <button>Submit for approval</button>
@@ -163,7 +163,7 @@
                 <p><a href="{{ route($role.'.earnings.index') }}">View earnings and fee breakdown</a></p>
             @endif
             @if($totals && $payments->isNotEmpty())
-                <p>@if($role === 'admin') Captured test payments {{ $money(round($totals->gross * 100)) }} · Platform share {{ $money($totals->platform ?? 0) }} · @endif Teacher share {{ $money($totals->teacher ?? 0) }}</p>
+                <p>@if($role === 'admin') {{ \App\Services\RazorpayMode::live() ? 'Captured live payments' : 'Captured test payments' }} {{ $money(round($totals->gross * 100)) }} · Platform share {{ $money($totals->platform ?? 0) }} · @endif Teacher share {{ $money($totals->teacher ?? 0) }}</p>
             @endif
             @if($payments->isEmpty())
                 <p>No payments yet.</p>

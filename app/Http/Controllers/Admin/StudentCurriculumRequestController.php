@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\PortalNotification;
+use App\Models\User;
 use App\Http\Controllers\Controller;
 use App\Models\StudentCurriculumRequest;
 use Illuminate\Http\Request;
@@ -26,6 +28,11 @@ class StudentCurriculumRequestController extends Controller
 
         $curriculumRequest->status = $data['status'];
         $curriculumRequest->save();
+        if ($curriculumRequest->wasChanged('status')) {
+            PortalNotification::deliver(User::where('role', 'student')->whereKey($curriculumRequest->student_id),
+                'Curriculum request - '.StudentCurriculumRequest::STATUSES[$data['status']],
+                $curriculumRequest->chapter, 'student.curriculum-requests.index');
+        }
 
         return back()->with('success', 'Request status updated.');
     }

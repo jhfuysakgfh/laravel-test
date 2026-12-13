@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\PortalAlerts;
 use App\Models\DemoVideo;
 use App\Models\ClassSubject;
 use App\Models\GoogleCalendarConnection;
@@ -89,7 +90,7 @@ class LiveClassController extends Controller
         if (($data['meeting_type'] ?? 'link') === 'google_meet') {
             $this->scheduleGoogleMeeting($attributes);
         } else {
-            LiveClass::create($attributes + ['meeting_url' => $data['meeting_url']]);
+            PortalAlerts::schedule(LiveClass::create($attributes + ['meeting_url' => $data['meeting_url']]), 'scheduled');
         }
 
         return redirect()->route('teacher.live-classes.index')
@@ -108,7 +109,7 @@ class LiveClassController extends Controller
                 $meeting = $this->googleCalendar->createMeeting(
                     $connection, $attributes['topic'], $attributes['starts_at'], $attributes['ends_at'],
                 );
-                LiveClass::create($attributes + $meeting);
+                PortalAlerts::schedule(LiveClass::create($attributes + $meeting), 'scheduled');
             });
         } catch (GoogleMeetUnavailable $exception) {
             throw ValidationException::withMessages(['meeting_type' => $exception->getMessage()]);
@@ -149,7 +150,7 @@ class LiveClassController extends Controller
                 throw ValidationException::withMessages(['new_start' => $exception->getMessage()])->errorBag($bag);
             }
 
-            return back()->with('success', 'Class rescheduled in Teachub and Google Calendar.');
+            return back()->with('success', 'Class rescheduled in Seekhoza and Google Calendar.');
         }
         $updated = LiveClass::whereKey($liveClass->id)->scheduled(now())->update([
             'starts_at' => $startsAt,
@@ -157,6 +158,7 @@ class LiveClassController extends Controller
             'rescheduled_at' => now(),
         ]);
         abort_unless($updated, 404);
+        PortalAlerts::schedule($liveClass->refresh(), 'rescheduled');
 
         return back()->with('success', 'Class rescheduled. Update the time in your meeting service too.');
     }
@@ -171,10 +173,13 @@ class LiveClassController extends Controller
                 return back()->withErrors(['google_calendar' => $exception->getMessage()]);
             }
 
-            return back()->with('success', 'Class cancelled in Teachub and Google Calendar.');
+            return back()->with('success', 'Class cancelled in Seekhoza and Google Calendar.');
         }
         $now = now();
-        LiveClass::whereKey($liveClass->id)->scheduled($now)->update(['cancelled_at' => $now]);
+        $updated = LiveClass::whereKey($liveClass->id)->scheduled($now)->update(['cancelled_at' => $now]);
+        if ($updated) {
+            PortalAlerts::schedule($liveClass->refresh(), 'cancelled');
+        }
 
         return back()->with('success', 'Class removed from the portal schedule. Cancel the external meeting too.');
     }
@@ -195,6 +200,7 @@ class LiveClassController extends Controller
                 $session->rescheduled_at = now();
             }
             $session->save();
+            PortalAlerts::schedule($session, $session->cancelled_at ? 'cancelled' : 'rescheduled');
         });
     }
 

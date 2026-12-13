@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Learning Portal')
+@section('title', config('app.name'))
 @section('body-class', 'portal-home')
 
 @section('content')
     <section class="portal-home-intro" aria-labelledby="portal-home-title">
-        <h1 id="portal-home-title">Learning Portal</h1>
-        <p>Access your classes, teaching materials, and live sessions.</p>
+        <h1 id="portal-home-title">Welcome to {{ config('app.name') }}</h1>
+        <p>Find lessons, share notes and join live classes in one place.</p>
     </section>
 
     @auth

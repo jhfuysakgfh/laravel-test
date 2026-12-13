@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Payment;
 use App\Services\BatchPayments;
+use App\Services\DemoPayments;
+use App\Services\RazorpayMode;
+use Illuminate\Support\Facades\DB;
 
 class RazorpayWebhookController extends Controller
 {
@@ -60,11 +63,17 @@ class RazorpayWebhookController extends Controller
                 ], 400);
             }
 
-            // 7. Find our payment using Razorpay order ID
+            $demo = DB::table('demo_test_checkout_orders')->where('is_live', RazorpayMode::live())
+                ->where('razorpay_order_id', $entity['order_id'] ?? '')->first();
+            if ($demo) {
+                DemoPayments::settle($demo, $entity);
+                return response()->json(['success' => true]);
+            }
+
             $payment = Payment::where(
                 'razorpay_order_id',
                 $entity['order_id'] ?? ''
-            )->first();
+            )->where('is_live', RazorpayMode::live())->first();
 
             if (!$payment) {
                 return response()->json([

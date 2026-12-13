@@ -15,7 +15,7 @@
             <h2 id="demo-checkout-heading">{{ $isSubscribed ? 'Your subscription is active' : 'Subscription summary' }}</h2>
             <dl class="demo-checkout-details">
                 <dt>Teacher</dt>
-                <dd>{{ $video->uploader?->name ?? 'Learning Portal' }}</dd>
+                <dd>{{ $video->uploader?->name ?? config('app.name') }}</dd>
                 @if($video->classSubject)
                     <dt>Class</dt>
                     <dd>{{ $video->classSubject->academicClass->name }}@if($video->classSubject->academicClass->board) &middot; {{ $video->classSubject->academicClass->board->name }}@endif</dd>
@@ -57,7 +57,7 @@
                               data-verify-url="{{ route('student.demo-videos.test-verify', $video) }}"
                               data-script-url="https://checkout.razorpay.com/v1/checkout.js">
                             @csrf
-                            <p id="razorpay-payment-mode" class="field-help">Checkout preview. No money will be charged.</p>
+                            <p id="razorpay-payment-mode" class="field-help">{{ \App\Services\RazorpayMode::live() ? 'Live payment. You will be charged the amount shown for one month.' : 'Checkout preview. No money will be charged.' }}</p>
                             <button type="submit" class="workspace-button" aria-describedby="razorpay-payment-mode">Pay ₹{{ number_format($listedPrice / 100, 2) }} with Razorpay</button>
                             <p id="demo-razorpay-status" class="field-help" role="status" hidden></p>
                         </form>

@@ -197,7 +197,7 @@ h2 { font-size: clamp(1.15rem, 2vw, 1.4rem); letter-spacing: -.025em; }
 .workspace-sidebar a:focus-visible, .workspace-hero a:focus-visible { outline-color: white; }
 .workspace-header-label { color: var(--ink); font-size: .94rem; font-weight: 750; }
 
-@media (max-width: 47rem) {
+@media (max-width: 56rem) {
     .workspace-width { width: calc(100% - 2rem); }
     .workspace-nav { flex-wrap: wrap; gap: .55rem 1rem; padding-block: .7rem; }
     .workspace-main { padding-top: 1.2rem; }

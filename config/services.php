@@ -40,6 +40,7 @@ return [
         'redirect_uri' => env('GOOGLE_CALENDAR_REDIRECT_URI'),
     ],
     'razorpay' => [
+        'live' => env('RAZORPAY_LIVE', false),
         'demo_test_key' => env('RAZORPAY_DEMO_TEST_KEY_ID'),
         'demo_test_secret' => env('RAZORPAY_DEMO_TEST_KEY_SECRET'),
         'enabled' => env('RAZORPAY_ENABLED', false),

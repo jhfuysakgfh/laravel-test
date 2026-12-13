@@ -12,10 +12,16 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class PasswordRecoveryController extends Controller
 {
+    private const RECOVERY_ROLES = ['student', 'teacher'];
+
     public function requestForm(Request $request)
     {
         $role = $request->query('role');
-        $loginRoute = in_array($role, ['student', 'teacher', 'admin'], true) ? $role.'.login' : 'student.login';
+        if ($role === 'admin') {
+            return redirect()->route('admin.login');
+        }
+
+        $loginRoute = in_array($role, self::RECOVERY_ROLES, true) ? $role.'.login' : 'student.login';
 
         return view('auth.password-recovery', ['loginRoute' => $loginRoute, 'token' => null]);
     }
@@ -24,7 +30,7 @@ class PasswordRecoveryController extends Controller
     {
         $credentials = $request->validate(['email' => ['required', 'email', 'max:255']]);
 
-        Password::sendResetLink($credentials);
+        Password::sendResetLink($credentials + ['role' => self::RECOVERY_ROLES]);
 
         return back()->with('success', 'If an account matches that email, you will receive a password reset link.');
     }
@@ -50,7 +56,7 @@ class PasswordRecoveryController extends Controller
         [$status, $user] = DB::transaction(function () use ($credentials) {
             $user = User::where('email', $credentials['email'])->lockForUpdate()->first();
 
-            $status = Password::reset($credentials, static function (User $account, string $password): void {
+            $status = Password::reset($credentials + ['role' => self::RECOVERY_ROLES], static function (User $account, string $password): void {
                 $account->forceFill(['password' => $password]);
                 $account->setRememberToken(Str::random(60));
                 $account->save();

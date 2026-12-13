@@ -48,6 +48,7 @@ class RegistrationTest extends TestCase
         $this->post(route('register.submit', ['accountRole' => 'admin']), [
             'name' => 'New User',
             'email' => 'new@example.test',
+            'email_code' => $this->signupCode('new@example.test'),
             'password' => 'Test@123',
             'password_confirmation' => 'Test@123',
             'role' => $role,
@@ -58,6 +59,7 @@ class RegistrationTest extends TestCase
         ])->assertRedirect(route($role.'.dashboard'));
 
         $user = User::where('email', 'new@example.test')->sole();
+        $this->assertNotNull($user->email_verified_at);
         $this->assertSame($role, $user->role);
         $this->assertEquals($role === 'student' ? $class->id : null, $user->preferred_class_id);
         $this->assertNull($user->preferred_class_subject_id);

@@ -115,6 +115,10 @@ class GoogleMeetSchedulingTest extends TestCase
         $this->actingAs($outsider)->get($join)->assertNotFound();
         $this->actingAs($student)->get($join)->assertRedirect($meet);
         $this->actingAs($teacher)->patch(route('teacher.live-classes.cancel', $session))->assertSessionHasNoErrors();
+        foreach (['scheduled', 'rescheduled', 'cancelled'] as $action) {
+            $this->assertDatabaseHas('portal_notifications', ['user_id' => $student->id, 'title' => "Live class $action"]);
+            $this->assertDatabaseMissing('portal_notifications', ['user_id' => $outsider->id, 'title' => "Live class $action"]);
+        }
         Http::assertSent(fn (Request $request) => $request->method() === 'DELETE' && $request->url() === self::EVENTS.'/'.$session->google_calendar_event_id);
         $this->actingAs($student)->get($join)->assertNotFound();
     }

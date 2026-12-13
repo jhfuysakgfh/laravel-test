@@ -37,14 +37,23 @@ Artisan::command('portal:link-phone {email}', function () {
 
 Artisan::command('demo-videos:review {id}', function () {
     $video = DemoVideo::find($this->argument('id'));
-    if (!$video || !in_array($video->review_status, [DemoVideo::PENDING, DemoVideo::REVIEW_FAILED], true)) {
-        $this->error('Choose a demo video with a pending or unavailable review.');
+    if (!$video || !in_array($video->review_status, [DemoVideo::PENDING, DemoVideo::REVIEW_FAILED, DemoVideo::MANUAL_REVIEW], true)) {
+        $this->error('Choose a demo video with a pending, manual or unavailable review.');
 
         return 1;
     }
 
-    $video->forceFill(['review_status' => DemoVideo::PENDING, 'review_message' => null])->save();
-    ReviewDemoVideo::dispatch($video->id);
+    $updated = DemoVideo::whereKey($video->id)
+        ->where('review_status', $video->review_status)
+        ->where('file_path', $video->file_path)
+        ->update(['review_status' => DemoVideo::PENDING, 'review_message' => null]);
+    if (! $updated) {
+        $this->error('The recording or review decision changed. No job was queued.');
+
+        return 1;
+    }
+
+    ReviewDemoVideo::dispatch($video->id, $video->file_path);
     $this->info('Demo video queued for review.');
 
     return 0;
