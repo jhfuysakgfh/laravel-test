@@ -27,7 +27,7 @@ php artisan queue:work --queue=demo-video-reviews --sleep=1 --timeout=280 &
 review=$!
 php artisan queue:work demo-video-streaming --queue=demo-video-streams --sleep=1 --timeout=1860 &
 stream=$!
-php artisan schedule:work &
+php artisan schedule:work --verbose &
 scheduler=$!
 frankenphp run --config /tmp/lms.Caddyfile --adapter caddyfile &
 web=$!
