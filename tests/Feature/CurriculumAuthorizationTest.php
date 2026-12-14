@@ -25,7 +25,15 @@ class CurriculumAuthorizationTest extends TestCase
         $this->get(route('register', ['role' => 'student']))->assertOk()->assertSeeInOrder($classes);
 
         $this->actingAs(User::factory()->create(['role' => 'student']))
-            ->get(route('student.dashboard'))->assertOk()->assertSeeInOrder($classes);
+            ->get(route('student.dashboard'))->assertOk()->assertSee('No active class is assigned')->assertDontSee('Class 1');
+
+        $eight = ClassSubject::whereHas('academicClass', fn ($q) => $q->where('grade_number', 8))->firstOrFail();
+        $nine = ClassSubject::whereHas('academicClass', fn ($q) => $q->where('grade_number', 9))->firstOrFail();
+        $student = User::factory()->create(['role' => 'student', 'preferred_class_id' => $eight->class_id]);
+        $this->actingAs($student)->get(route('student.dashboard', ['class_id' => $nine->class_id]))
+            ->assertOk()->assertSee('Subjects in Class 8')->assertDontSee('Class 9')->assertDontSee('Choose a class');
+        $this->get(route('student.subjects.chapters', $eight))->assertOk();
+        $this->get(route('student.subjects.chapters', $nine))->assertNotFound();
 
         $this->actingAs(User::factory()->create(['role' => 'teacher']));
         foreach (['teacher.dashboard', 'teacher.notes.index'] as $route) {

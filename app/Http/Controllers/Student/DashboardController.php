@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\AcademicClass;
 use App\Models\ClassChat;
 use App\Models\DemoVideo;
 use App\Models\DemoVideoSubscription;
@@ -22,7 +21,7 @@ class DashboardController extends Controller
         $availableDemos = DemoVideo::approved()->forStudentClass($user)->withAvailableMedia();
         $availableDemoIds = (clone $availableDemos)->select('demo_videos.id');
 
-        $classes = AcademicClass::where('is_active', true)
+        $selectedClass = $user->preferredClass()->where('is_active', true)
             ->with([
                 'board:id,name',
                 'classSubjects' => fn ($query) => $query
@@ -30,18 +29,7 @@ class DashboardController extends Controller
                     ->with('subject')
                     ->withCount(['chapters' => fn ($chapter) => $chapter->where('is_published', true)]),
             ])
-            ->orderBy('grade_number')
-            ->orderBy('id')
-            ->get();
-
-        $selectedClass = $classes->firstWhere(
-            'id',
-            (int) $request->query('class_id', $user->preferred_class_id)
-        );
-
-        if (!$selectedClass) {
-            $selectedClass = $classes->first();
-        }
+            ->first();
 
         $preferredSubject = $selectedClass?->classSubjects->firstWhere('id', $user->preferred_class_subject_id);
         $subjectTeachers = collect();
@@ -62,9 +50,8 @@ class DashboardController extends Controller
             }
         }
 
-        $notes = Note::with('uploader:id,name,class_start_date', 'classSubject.academicClass', 'classSubject.subject')->latest('id')->limit(3)->get();
-        // Browsing another class's chapters does not change the student's demo access.
-        $demoClass = $classes->firstWhere('id', $user->preferred_class_id);
+        $notes = Note::forStudentClass($user)->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')->latest('id')->limit(3)->get();
+        $demoClass = $selectedClass;
         $demoSubjects = $demoClass?->classSubjects ?? collect();
         $videos = (clone $availableDemos)
             ->withSubscriptionStatus($user->id)
@@ -120,7 +107,7 @@ class DashboardController extends Controller
             ->orderBy('grade_number')->orderBy('class_id')
             ->orderBy('teacher_id')->limit(5)->get();
 
-        return view('student.dashboard', compact('classes', 'selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user',
+        return view('student.dashboard', compact('selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user',
             'demoClass', 'demoSubjects', 'subjectVideos', 'generalVideos', 'sessions', 'liveClassUpdates', 'now', 'chatGroups', 'demoRenewals', 'batchRenewals'));
     }
 }

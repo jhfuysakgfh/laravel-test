@@ -22,9 +22,7 @@ class SubjectController extends Controller
                     ->orderBy('chapter_number');
             }
         ])
-        ->whereHas('subject', function ($query) {
-            $query->where('is_active', true);
-        })
+        ->available()->where('class_id', auth()->user()->preferred_class_id)
         ->findOrFail($classSubjectId);
 
         return view('student.chapters.index', compact('classSubject'));

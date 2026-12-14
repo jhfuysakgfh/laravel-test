@@ -18,6 +18,7 @@ class LessonController extends Controller
             }
         ])
         ->where('is_published', true)
+        ->whereHas('classSubject', fn ($subject) => $subject->available()->where('class_id', auth()->user()->preferred_class_id))
         ->findOrFail($chapterId);
 
         return view('student.lessons.index', compact('chapter'));
@@ -30,6 +31,8 @@ class LessonController extends Controller
         'contents'
     ])
     ->where('is_published', true)
+    ->whereHas('chapter', fn ($chapter) => $chapter->where('is_published', true)
+        ->whereHas('classSubject', fn ($subject) => $subject->available()->where('class_id', auth()->user()->preferred_class_id)))
     ->findOrFail($lessonId);
 
     return view('student.lessons.show', compact('lesson'));

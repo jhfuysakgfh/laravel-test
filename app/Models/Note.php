@@ -25,6 +25,12 @@ class Note extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public function scopeForStudentClass(Builder $query, User $student): Builder
+    {
+        return $query->where(fn ($notes) => $notes->whereNull('class_subject_id')
+            ->orWhereHas('classSubject', fn ($subject) => $subject->available()->where('class_id', $student->preferred_class_id)));
+    }
+
     public function scopeByTeachers(Builder $query): Builder
     {
         return $query->whereHas('uploader', fn (Builder $uploader) => $uploader->where('role', 'teacher'));

@@ -3,7 +3,7 @@
 @section('title', $classSubject->subject->name.' | Chapters')
 
 @section('content')
-    <a class="desk-back" href="{{ route('student.dashboard', ['class_id' => $classSubject->class_id]) }}">&larr; Back to dashboard</a>
+    <a class="desk-back" href="{{ route('student.dashboard') }}#subjects-heading">&larr; Back to dashboard</a>
     <header class="desk-heading">
         <div>
             <h1>{{ $classSubject->subject->name }}</h1>

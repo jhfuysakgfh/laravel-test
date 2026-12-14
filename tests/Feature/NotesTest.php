@@ -81,6 +81,7 @@ class NotesTest extends TestCase
         ])->assertRedirect(route('teacher.dashboard'))->assertSessionHasNoErrors();
 
         $class = AcademicClass::create(['name' => 'Class 5', 'grade_number' => 5, 'is_active' => true]);
+        $student->forceFill(['preferred_class_id' => $class->id])->save();
         $subject = Subject::create(['name' => 'Mathematics', 'slug' => 'mathematics', 'is_active' => true]);
         $classSubject = $class->classSubjects()->create(['subject_id' => $subject->id]);
         $upload = [
@@ -117,6 +118,12 @@ class NotesTest extends TestCase
         $this->get(route('student.dashboard'))->assertOk()->assertSee('Counting practice');
         $this->get(route('student.notes.download', $note))->assertDownload("note-{$note->id}.pdf");
         $this->get(route('student.notes.preview', $note))->assertOk();
+        $otherClass = AcademicClass::create(['name' => 'Class 6', 'grade_number' => 6, 'is_active' => true]);
+        $otherStudent = User::factory()->create(['role' => 'student', 'preferred_class_id' => $otherClass->id]);
+        $this->actingAs($otherStudent)->get(route('student.dashboard'))->assertOk()->assertDontSee('Counting practice');
+        $this->get(route('student.notes.index'))->assertOk()->assertDontSee('Counting practice');
+        $this->get(route('student.notes.preview', $note))->assertNotFound();
+        $this->get(route('student.notes.download', $note))->assertNotFound();
         $this->post(route('teacher.notes.store'))->assertForbidden();
 
         Note::create([

@@ -6,7 +6,11 @@
     <header class="desk-heading">
         <div>
             <h1 id="student-heading">Welcome, {{ $user->name }}</h1>
-            <p>Pick a class or catch up on your latest learning materials.</p>
+            @if($selectedClass)
+                <p>{{ $selectedClass->name }} @if($user->board) &middot; {{ $user->board }} @endif</p>
+            @else
+                <p>No active class is assigned to your account. Please contact an administrator.</p>
+            @endif
         </div>
         <div class="note-actions">
             <a class="desk-button" href="{{ route('student.curriculum-requests.index') }}">Request learning material</a>
@@ -37,7 +41,7 @@
     @endif
 
     @include('layouts.dashboard-summary', ['metrics' => [
-        ['Classes', $classes->count(), 'Explore classes', '#classes-heading', '▦'],
+        ['My subjects', $demoSubjects->count(), 'View subjects', '#subjects-heading', '▦'],
         ['Live class previews', $sessions->count(), 'View full schedule', route('student.live-classes.index'), '◷'],
         ['Available demo videos', count($subjectVideos) + count($generalVideos), 'View demo videos', '#student-videos-heading', '▷'],
         ['Recent notes', $notes->count(), 'Find notes', '#recent-notes-heading', '▤'],
@@ -81,18 +85,6 @@
         @endforelse
     </section>
 
-    <section class="workspace-card" aria-labelledby="classes-heading">
-        <h2 id="classes-heading">Choose a class</h2>
-        <div class="class-picker">
-            @forelse($classes as $class)
-                <a href="{{ route('student.dashboard', ['class_id' => $class->id]) }}"
-                   @if($selectedClass?->id === $class->id) aria-current="true" @endif>{{ $class->name }}@if($class->board) &middot; {{ $class->board->name }}@endif</a>
-            @empty
-                <p class="empty">No active classes are available yet.</p>
-            @endforelse
-        </div>
-    </section>
-
     @if($selectedClass)
         <section class="workspace-section" aria-labelledby="subjects-heading">
             <h2 id="subjects-heading">Subjects in {{ $selectedClass->name }}</h2>
@@ -119,6 +111,8 @@
                 @endforelse
             </div>
         </section>
+    @else
+        <h2 id="subjects-heading">No subjects assigned</h2>
     @endif
 
     <section class="workspace-card workspace-section student-demos" aria-labelledby="student-videos-heading">

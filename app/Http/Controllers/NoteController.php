@@ -26,6 +26,7 @@ class NoteController extends Controller
 
         $query = Note::with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
             ->when($user->role === 'admin', fn ($query) => $query->byTeachers())
+            ->when($user->role === 'student', fn ($query) => $query->forStudentClass($user))
             ->when($user->role === 'teacher', fn ($query) => $query->where('user_id', $user->id));
 
         $uploadCount = null;
@@ -147,6 +148,7 @@ class NoteController extends Controller
     {
         $user = $request->user();
         abort_if($user->role === 'teacher' && $note->user_id !== $user->id, 403);
+        abort_if($user->role === 'student' && !Note::forStudentClass($user)->whereKey($note->id)->exists(), 404);
 
         $disk = Storage::disk('local');
         abort_unless($disk->exists($note->file_path), 404);
