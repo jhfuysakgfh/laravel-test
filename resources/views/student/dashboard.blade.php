@@ -39,7 +39,7 @@
     @include('layouts.dashboard-summary', ['metrics' => [
         ['Classes', $classes->count(), 'Explore classes', '#classes-heading', '▦'],
         ['Live class previews', $sessions->count(), 'View full schedule', route('student.live-classes.index'), '◷'],
-        ['Recent demo videos', $videos->count(), 'Watch demo videos', '#student-videos-heading', '▷'],
+        ['Available demo videos', count($subjectVideos) + count($generalVideos), 'View demo videos', '#student-videos-heading', '▷'],
         ['Recent notes', $notes->count(), 'Find notes', '#recent-notes-heading', '▤'],
     ]])
 
@@ -123,18 +123,36 @@
 
     <section class="workspace-card workspace-section student-demos" aria-labelledby="student-videos-heading">
         <div class="section-heading">
-            <h2 id="student-videos-heading">Recent demo videos</h2>
+            <h2 id="student-videos-heading">Demo videos @if($demoClass) &middot; {{ $demoClass->name }} @endif</h2>
             <div class="note-actions">
                 <a href="{{ route('student.demo-videos.index', ['filter' => 'subscribed']) }}">My subscriptions</a>
                 <a href="{{ route('student.demo-videos.index') }}">View all demo videos</a>
             </div>
         </div>
         <div class="demo-video-grid">
-            @forelse($videos as $video)
+            @foreach($demoSubjects as $offering)
+                @if(isset($subjectVideos[$offering->id]))
+                    @include('demo-videos.card', ['video' => $subjectVideos[$offering->id], 'displayOffering' => $offering])
+                @else
+                    <article class="demo-upcoming">
+                        <h3>{{ $offering->subject->name }}</h3>
+                        <p class="field-help">{{ $demoClass->name }} &middot; Demo video</p>
+                        <div class="demo-preview">
+                            <svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <circle cx="16" cy="16" r="13"/>
+                                <path d="M16 8v8l6 3" stroke-linecap="round"/>
+                            </svg>
+                            <strong>Coming soon</strong>
+                        </div>
+                    </article>
+                @endif
+            @endforeach
+            @foreach($generalVideos as $video)
                 @include('demo-videos.card')
-            @empty
+            @endforeach
+            @if($demoSubjects->isEmpty() && !$generalVideos)
                 <p class="empty">Approved demo videos will appear here when they’re available.</p>
-            @endforelse
+            @endif
         </div>
     </section>
 

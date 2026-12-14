@@ -2,8 +2,8 @@
     <h3 id="video-{{ $video->id }}">{{ $video->title }}</h3>
     @if($video->classSubject || $video->topic)
         <p class="field-help">{{ implode(' · ', array_filter([
-            $video->classSubject?->academicClass?->name,
-            $video->classSubject?->subject?->name,
+            isset($displayOffering) ? $demoClass->name : $video->classSubject?->academicClass?->name,
+            ($displayOffering ?? $video->classSubject)?->subject?->name,
             $video->topic,
         ], fn ($value) => $value !== null)) }}</p>
     @endif

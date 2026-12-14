@@ -63,11 +63,30 @@ class DashboardController extends Controller
         }
 
         $notes = Note::with('uploader:id,name,class_start_date', 'classSubject.academicClass', 'classSubject.subject')->latest('id')->limit(3)->get();
+        // Browsing another class's chapters does not change the student's demo access.
+        $demoClass = $classes->firstWhere('id', $user->preferred_class_id);
+        $demoSubjects = $demoClass?->classSubjects ?? collect();
         $videos = (clone $availableDemos)
             ->withSubscriptionStatus($user->id)
-            ->with('uploader:id,name,class_start_date', 'classSubject.academicClass', 'classSubject.subject')
-            ->latest('id')
-            ->limit(3)->get();
+            ->with('uploader:id,name,class_start_date', 'classSubject.academicClass', 'classSubject.subject',
+                'additionalClassSubjects:id,class_id')
+            ->latest('id')->get();
+        $subjectVideos = [];
+        $generalVideos = [];
+        foreach ($videos as $video) {
+            if (!$video->class_subject_id && $video->additionalClassSubjects->isEmpty()) {
+                if (count($generalVideos) < 3) {
+                    $generalVideos[] = $video;
+                }
+                continue;
+            }
+            $offering = $video->classSubject?->class_id == $demoClass?->id
+                ? $video->classSubject
+                : $video->additionalClassSubjects->firstWhere('class_id', $demoClass?->id);
+            if ($offering) {
+                $subjectVideos[$offering->id] ??= $video;
+            }
+        }
 
         $now = now();
         $demoRenewals = DemoVideoSubscription::where('student_id', $user->id)
@@ -101,6 +120,7 @@ class DashboardController extends Controller
             ->orderBy('grade_number')->orderBy('class_id')
             ->orderBy('teacher_id')->limit(5)->get();
 
-        return view('student.dashboard', compact('classes', 'selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user', 'videos', 'sessions', 'liveClassUpdates', 'now', 'chatGroups', 'demoRenewals', 'batchRenewals'));
+        return view('student.dashboard', compact('classes', 'selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user',
+            'demoClass', 'demoSubjects', 'subjectVideos', 'generalVideos', 'sessions', 'liveClassUpdates', 'now', 'chatGroups', 'demoRenewals', 'batchRenewals'));
     }
 }

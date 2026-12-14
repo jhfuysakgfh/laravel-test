@@ -30,6 +30,18 @@
 .demo-video-subscribe span { color: var(--accent); font-weight: 700; }
 .student-demos .demo-video-grid { margin-top: .9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .student-demos .demo-video-grid article { max-width: 24rem; }
+.student-demos .demo-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    aspect-ratio: 16 / 9;
+    border-radius: .45rem;
+    background: radial-gradient(ellipse at top, #482f21, #160f0c);
+    color: #ffe1c3;
+}
+.student-demos .demo-preview svg { color: #eda76c; }
 .teacher-recent-videos .demo-video-grid { margin-top: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .teacher-recent-videos .demo-video-grid article { max-width: 24rem; }
 .teacher-recent-videos .teacher-card-description { margin-bottom: 0; }

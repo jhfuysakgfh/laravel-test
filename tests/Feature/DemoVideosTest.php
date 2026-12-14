@@ -24,6 +24,33 @@ class DemoVideosTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_dashboard_replaces_only_the_matching_subject_preview_when_a_demo_is_playable(): void
+    {
+        $this->seed(\Database\Seeders\AcademicClassSeeder::class);
+        $disk = Storage::fake('local');
+        $class = AcademicClass::where('grade_number', 8)->firstOrFail();
+        $student = User::factory()->create(['role' => 'student', 'preferred_class_id' => $class->id]);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $math = Subject::where('slug', 'mathematics')->firstOrFail();
+        $offering = $class->classSubjects()->where('subject_id', $math->id)->firstOrFail();
+        $primary = AcademicClass::where('grade_number', 6)->firstOrFail()->classSubjects()
+            ->where('subject_id', $math->id)->firstOrFail();
+        $demo = DemoVideo::create(['user_id' => $teacher->id, 'class_subject_id' => $primary->id,
+            'title' => 'Algebra lesson', 'file_path' => 'demo-videos/algebra.mp4']);
+        $demo->additionalClassSubjects()->attach($offering);
+        $disk->put($demo->file_path, 'video');
+        $url = route('student.dashboard');
+        $count = $class->classSubjects()->count();
+        $before = $this->actingAs($student)->get($url)->assertOk()->assertDontSee('Algebra lesson');
+        $this->assertSame($count, substr_count($before->getContent(), 'Coming soon'));
+        $demo->forceFill(['review_status' => DemoVideo::APPROVED])->save();
+        $after = $this->get($url)->assertOk()->assertSee('Algebra lesson')->assertSee('Class 8 · Mathematics')
+            ->assertDontSee('<h3>Mathematics</h3>', false)->assertSee('<h3>English</h3>', false);
+        $this->assertSame($count - 1, substr_count($after->getContent(), 'Coming soon'));
+        $disk->delete($demo->file_path);
+        $this->get($url)->assertOk()->assertSee('<h3>Mathematics</h3>', false)->assertDontSee('Algebra lesson');
+    }
+
     public function test_matching_uploads_fulfil_requests_across_portals_until_the_last_demo_is_withdrawn(): void
     {
         $this->seed(\Database\Seeders\AcademicClassSeeder::class);
