@@ -17,6 +17,9 @@
             @if(filled($item->details))
                 <p class="curriculum-request-details">{{ $item->details }}</p>
             @endif
+            @if($item->status !== 'fulfilled')
+                <a class="desk-button" href="{{ route('teacher.demo-videos.index', ['curriculum_request_id' => $item->id]) }}#upload-video-heading">Upload demo for this request</a>
+            @endif
         </article>
     @empty
         <p class="empty">No students have submitted a curriculum request yet.</p>

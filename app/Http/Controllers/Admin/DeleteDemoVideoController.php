@@ -38,6 +38,7 @@ class DeleteDemoVideoController
 
             // Foreign keys remove subscriptions, class mappings and sandbox orders.
             // Existing live class records are detached, not cancelled.
+            \App\Services\CurriculumFulfilment::withdrawn($video);
             $video->delete();
 
             $streams = 'demo-video-streams/'.$video->id;

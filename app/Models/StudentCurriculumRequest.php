@@ -20,8 +20,13 @@ class StudentCurriculumRequest extends Model
 
     public function scopeForTeachers(Builder $query): Builder
     {
-        return $query->select('curriculum', 'subject', 'chapter', 'details', 'status', 'created_at')
+        return $query->select('id', 'curriculum', 'subject', 'chapter', 'details', 'status', 'created_at')
             ->latest('id');
+    }
+
+    public function demos(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(DemoVideo::class, 'curriculum_request_demos', 'request_id', 'demo_video_id');
     }
 
     public function student(): BelongsTo

@@ -15,13 +15,20 @@
           enctype="multipart/form-data" class="note-form">
         @csrf
         <input type="hidden" name="_upload_form" value="video">
+        @isset($targetRequest)
+            <input type="hidden" name="curriculum_request_id" value="{{ $targetRequest->id }}">
+            <p>Requested chapter <strong>{{ $targetRequest->chapter }}</strong> &middot; {{ $targetRequest->curriculum }} &middot; {{ $targetRequest->subject }}.
+                Choose the matching class range and subject. Uploading will mark this request as fulfilled.
+                <a href="{{ route('teacher.demo-videos.index') }}#upload-video-heading">Clear request</a>
+            </p>
+        @endisset
         <div class="video-field">
             <label for="video-title">Title</label>
             <input id="video-title" name="title" value="{{ old('_upload_form') === 'video' ? old('title') : ($retryVideo->title ?? '') }}" maxlength="150" @if(old('_upload_form') === 'video' && $errors->has('title')) aria-invalid="true" @endif required>
         </div>
         <div class="video-field">
             <label for="video-topic">Topic</label>
-            <input id="video-topic" name="topic" value="{{ old('_upload_form') === 'video' ? old('topic') : ($retryVideo->topic ?? '') }}" maxlength="150" required>
+            <input id="video-topic" name="topic" value="{{ old('_upload_form') === 'video' ? old('topic') : mb_substr($targetRequest->chapter ?? $retryVideo->topic ?? '', 0, 150) }}" maxlength="150" required>
         </div>
         @include('demo-videos.curriculum-fields')
         <div class="video-field video-price">

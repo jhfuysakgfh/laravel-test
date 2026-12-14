@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\PortalAlerts;
+use App\Services\CurriculumFulfilment;
+use App\Models\StudentCurriculumRequest;
 use App\Jobs\EncodeDemoVideoStream;
 use App\Jobs\ReviewDemoVideo;
 use App\Models\ClassSubject;
@@ -51,7 +53,10 @@ class DemoVideoController extends Controller
         $retryId = filter_var($request->query('retry'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $retryVideo = $retryId !== false ? $rejectedVideos->with('classSubject', 'additionalClassSubjects')->find($retryId) : null;
 
-        return view('demo-videos.index', compact('user', 'videos', 'classes', 'reviewStatus', 'reviewNotices', 'retryVideo'));
+        $targetRequest = StudentCurriculumRequest::forTeachers()->where('status', '!=', 'fulfilled')
+            ->find($request->integer('curriculum_request_id'));
+
+        return view('demo-videos.index', compact('user', 'videos', 'classes', 'reviewStatus', 'reviewNotices', 'retryVideo', 'targetRequest'));
     }
 
     private function studentCatalog(Request $request)
@@ -98,6 +103,7 @@ class DemoVideoController extends Controller
         }
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
+            'curriculum_request_id' => ['nullable', 'integer', 'min:1', 'exists:student_curriculum_requests,id'],
             'class_id' => ['required_without:class_range', 'prohibits:class_range', 'integer'],
             'class_subject_id' => ['required_without:class_range', 'prohibits:class_range', 'integer'],
             'class_range' => ['required_without:class_id', 'string', Rule::in(array_keys(DemoVideo::CLASS_RANGES))],
@@ -146,6 +152,7 @@ class DemoVideoController extends Controller
                 $video->review_status = $automaticReview ? DemoVideo::PENDING : DemoVideo::MANUAL_REVIEW;
                 $video->save();
                 $video->additionalClassSubjects()->attach($additionalOfferings);
+                CurriculumFulfilment::uploaded($video, $data['curriculum_request_id'] ?? null);
 
                 return [$video, $automaticReview];
             });

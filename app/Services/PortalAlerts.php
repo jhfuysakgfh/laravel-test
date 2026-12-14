@@ -18,6 +18,9 @@ class PortalAlerts
     public static function reviewed(DemoVideo $video): void
     {
         $status = $video->review_status;
+        if ($status === DemoVideo::REJECTED) {
+            CurriculumFulfilment::withdrawn($video);
+        }
         PortalNotification::deliver(User::where('role', 'teacher')->whereKey($video->user_id),
             'Demo review - '.DemoVideo::REVIEW_LABELS[$status],
             trim($video->title."\n".$video->review_message), 'teacher.demo-videos.index');

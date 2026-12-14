@@ -9,6 +9,7 @@ use App\Models\AcademicClass;
 use App\Models\DemoVideo;
 use App\Models\LiveClass;
 use App\Models\Subject;
+use App\Models\StudentCurriculumRequest;
 use App\Models\User;
 use App\Services\DemoVideoHlsEncoder;
 use App\Services\DemoVideoQualityCheck;
@@ -22,6 +23,49 @@ use Tests\TestCase;
 class DemoVideosTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_matching_uploads_fulfil_requests_across_portals_until_the_last_demo_is_withdrawn(): void
+    {
+        $this->seed(\Database\Seeders\AcademicClassSeeder::class);
+        Storage::fake('local');
+        Queue::fake();
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create(['role' => 'student', 'board' => 'UP Board',
+            'preferred_class_id' => AcademicClass::where('grade_number', 8)->value('id')]);
+        $base = ['student_id' => $student->id, 'subject' => 'Math', 'curriculum' => 'Class 8'];
+        $target = StudentCurriculumRequest::create(['chapter' => 'Matrices'] + $base);
+        $automatic = StudentCurriculumRequest::create(['chapter' => 'Linear equations'] + $base);
+        $other = StudentCurriculumRequest::create(['chapter' => 'Linear equations', 'subject' => 'Science'] + $base);
+        $wrongClass = StudentCurriculumRequest::create(['chapter' => 'Linear equations', 'curriculum' => 'Class 9'] + $base);
+        $form = route('teacher.demo-videos.index', ['curriculum_request_id' => $target->id]);
+        $this->actingAs($teacher)->get(route('teacher.student-curriculum-requests.index'))->assertSee($form);
+        $this->get($form)->assertOk()->assertSee('value="Matrices"', false);
+        $upload = fn () => [
+            'title' => 'Algebra introduction', 'class_range' => '6-8',
+            'subject_id' => Subject::where('slug', 'mathematics')->value('id'),
+            'topic' => 'LINEAR   equations', 'monthly_teaching_fee' => '500',
+            'video' => UploadedFile::fake()->createWithContent('math.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"),
+        ];
+        $store = route('teacher.demo-videos.store');
+        $this->post($store, ['curriculum_request_id' => $other->id] + $upload())->assertSessionHasErrors('curriculum_request_id');
+        $this->assertDatabaseCount('demo_videos', 0);
+        $this->post($store, ['curriculum_request_id' => (string) $target->id] + $upload())->assertSessionHasNoErrors();
+        $first = DemoVideo::sole();
+        $this->assertSame('fulfilled', $target->refresh()->status);
+        $this->assertSame('fulfilled', $automatic->refresh()->status);
+        $this->assertSame('pending', $other->refresh()->status);
+        $this->assertSame('pending', $wrongClass->refresh()->status);
+        $this->get(route('teacher.student-curriculum-requests.index'))->assertOk()->assertSee('Fulfilled');
+        $this->actingAs($student)->get(route('student.curriculum-requests.index'))->assertOk()->assertSee('Fulfilled');
+        $this->actingAs($admin)->get(route('admin.student-curriculum-requests.index'))->assertOk()->assertSee('value="fulfilled" selected', false);
+        $this->actingAs($teacher)->post($store, $upload())->assertSessionHasNoErrors();
+        $this->actingAs($admin)->patch(route('admin.demo-videos.reject', $first), ['reason' => 'Audio'])->assertSessionHasNoErrors();
+        $this->assertSame('pending', $target->refresh()->status);
+        $this->assertSame('fulfilled', $automatic->refresh()->status);
+        $this->delete(route('admin.demo-videos.destroy', DemoVideo::latest('id')->first()), ['confirm_delete' => 'DELETE'])->assertSessionHasNoErrors();
+        $this->assertSame('pending', $automatic->refresh()->status);
+    }
 
     public function test_missing_approved_demo_can_be_restored_without_replacing_its_subscription(): void
     {
