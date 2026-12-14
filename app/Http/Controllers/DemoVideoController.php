@@ -31,7 +31,7 @@ class DemoVideoController extends Controller
         if (!is_string($reviewStatus) || $reviewStatus === DemoVideo::REJECTED || !isset(DemoVideo::REVIEW_LABELS[$reviewStatus])) {
             $reviewStatus = null;
         }
-        $videos = DemoVideo::with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
+        $videos = DemoVideo::with('uploader:id,name,class_start_date', 'classSubject.academicClass', 'classSubject.subject')
             ->where('user_id', $user->id)->notRejected()
             ->when($reviewStatus, fn ($query, $status) => $query->where('review_status', $status))
             ->latest('id')
@@ -71,7 +71,7 @@ class DemoVideoController extends Controller
             fn ($videos) => $videos->whereHas('subscriptions', fn ($subscriptions) => $subscriptions->where('student_id', $user->id)))
             ->withAvailableMedia();
 
-        $videos = $available->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject', 'additionalClassSubjects.academicClass')
+        $videos = $available->with('uploader:id,name,class_start_date', 'classSubject.academicClass', 'classSubject.subject', 'additionalClassSubjects.academicClass')
             ->withSubscriptionStatus($user->id)
             ->when($classId, fn ($videos) => $videos->where(fn ($matches) => $matches
                 ->whereHas('classSubject', fn ($subject) => $subject->where('class_id', $classId))

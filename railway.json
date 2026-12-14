@@ -1,5 +1,6 @@
 {
     "deploy": {
+        "startCommand": "bash deploy/railway-start.sh",
         "preDeployCommand": ["php artisan migrate --force"],
         "healthcheckPath": "/up"
     }

@@ -40,6 +40,22 @@
             <input id="signup-name" name="name" value="{{ old('name') }}" autocomplete="name"
                    @error('name') aria-invalid="true" @enderror>
         </div>
+        <div class="auth-field">
+            <label for="signup-board">Board</label>
+            <select id="signup-board" name="board" required @error('board') aria-invalid="true" @enderror>
+                <option value="">Select your board</option>
+                @foreach ($boards as $board)
+                    <option value="{{ $board }}" @selected(old('board') === $board)>{{ $board }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="auth-field" data-signup-role="teacher">
+            <label for="signup-start">Class start date</label>
+            <input type="date" id="signup-start" name="class_start_date" value="{{ old('class_start_date') }}"
+                   min="{{ $startDates[0] }}" max="{{ $startDates[1] }}" aria-describedby="start-hint"
+                   @error('class_start_date') aria-invalid="true" @enderror>
+            <small id="start-hint">Choose today or a date within one month. Students will see this date.</small>
+        </div>
         <div class="auth-field" data-signup-role="student">
             <label for="signup-class">Class</label>
             <select id="signup-class" name="preferred_class_id" @disabled($classes->isEmpty()) @error('preferred_class_id') aria-invalid="true" @enderror>
@@ -83,6 +99,11 @@
             </div>
         </div>
         <small id="signup-password-hint">Use 8 or more characters with uppercase and lowercase letters, a number and a symbol.</small>
+        <label data-signup-role="teacher" class="teacher-terms">
+            <input type="checkbox" name="teacher_terms" value="1" @checked(old('teacher_terms') === '1')
+                   @error('teacher_terms') aria-invalid="true" @enderror>
+            <span>I agree to teach each student who subscribes to my classes for at least one month from the start of their subscription.</span>
+        </label>
         <button type="submit" class="desk-button auth-submit">Create account</button>
     </form>
     <p class="auth-footer">Already have an account? <a id="signup-signin" href="{{ route($role.'.login') }}">Sign in</a></p>

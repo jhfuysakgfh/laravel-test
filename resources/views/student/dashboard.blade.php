@@ -24,7 +24,11 @@
             </div>
             <p class="empty">
                 @if ($subjectTeachers->isNotEmpty())
-                    {{ Str::plural('Subject teacher', $subjectTeachers->count()) }} &middot; {{ $subjectTeachers->pluck('name')->join(', ', ' and ') }}
+                    {{ Str::plural('Subject teacher', $subjectTeachers->count()) }} &middot;
+                    @foreach ($subjectTeachers as $teacher)
+                        {{ $teacher->name }} @include('student.class-start', ['instructor' => $teacher])
+                        @unless ($loop->last)<br>@endunless
+                    @endforeach
                 @else
                     No teacher is listed for this subject yet.
                 @endif

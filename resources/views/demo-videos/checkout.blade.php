@@ -15,7 +15,7 @@
             <h2 id="demo-checkout-heading">{{ $isSubscribed ? 'Your subscription is active' : 'Subscription summary' }}</h2>
             <dl class="demo-checkout-details">
                 <dt>Teacher</dt>
-                <dd>{{ $video->uploader?->name ?? config('app.name') }}</dd>
+                <dd>{{ $video->uploader?->name ?? config('app.name') }} @include('student.class-start', ['instructor' => $video->uploader])</dd>
                 @if($video->classSubject)
                     <dt>Class</dt>
                     <dd>{{ $video->classSubject->academicClass->name }}@if($video->classSubject->academicClass->board) &middot; {{ $video->classSubject->academicClass->board->name }}@endif</dd>

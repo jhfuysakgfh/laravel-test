@@ -34,6 +34,8 @@ class RegistrationTest extends TestCase
         $this->get($form)
             ->assertOk()->assertSee(route('register.submit'))
             ->assertSee('novalidate', false)
+            ->assertSee('UP Board')->assertSee('UPSC Board')
+            ->assertSee('name="teacher_terms"', false)
             ->assertSee('name="preferred_class_id"', false)
             ->assertSee('Class 5')
             ->assertDontSee('name="preferred_class_subject_id"', false)
@@ -42,8 +44,8 @@ class RegistrationTest extends TestCase
 
         $this->from($form)->post(route('register.submit'), ['role' => $role])
             ->assertRedirect($form)->assertSessionHasErrors($role === 'student'
-                ? ['name', 'email', 'password', 'preferred_class_id']
-                : ['name', 'email', 'password']);
+                ? ['name', 'email', 'password', 'preferred_class_id', 'board']
+                : ['name', 'email', 'password', 'board', 'teacher_terms']);
 
         $this->post(route('register.submit', ['accountRole' => 'admin']), [
             'name' => 'New User',
@@ -52,6 +54,9 @@ class RegistrationTest extends TestCase
             'password' => 'Test@123',
             'password_confirmation' => 'Test@123',
             'role' => $role,
+            'board' => 'UP Board',
+            'teacher_terms' => $role === 'teacher' ? '1' : null,
+            'class_start_date' => today('Asia/Kolkata')->toDateString(),
             'preferred_class_id' => $class->id,
             'preferred_class_subject_id' => $classSubject->id,
             'teaching_subject_id' => $subject->id,
@@ -61,6 +66,9 @@ class RegistrationTest extends TestCase
         $user = User::where('email', 'new@example.test')->sole();
         $this->assertNotNull($user->email_verified_at);
         $this->assertSame($role, $user->role);
+        $this->assertSame('UP Board', $user->board);
+        $this->assertSame($role === 'teacher' ? today('Asia/Kolkata')->toDateString() : null, $user->class_start_date?->toDateString());
+        $this->assertSame($role === 'teacher', $user->teacher_terms_accepted_at !== null);
         $this->assertEquals($role === 'student' ? $class->id : null, $user->preferred_class_id);
         $this->assertNull($user->preferred_class_subject_id);
         $this->assertNull($user->teaching_subject_id);
@@ -80,6 +88,18 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_teacher_start_date_is_limited_to_one_calendar_month_in_india(): void
+    {
+        $this->travelTo(now('Asia/Kolkata')->setDate(2027, 1, 31)->startOfDay());
+        $this->get('/register?role=teacher')->assertSee('min="2027-01-31"', false)->assertSee('max="2027-02-28"', false);
+        foreach ([null, '2027-01-30', '2027-02-29', '2027-03-01'] as $date) {
+            $this->postJson('/teacher/register', ['class_start_date' => $date])
+                ->assertJsonValidationErrors('class_start_date');
+        }
+        $this->postJson('/teacher/register', ['class_start_date' => '2027-02-28'])
+            ->assertJsonMissingValidationErrors('class_start_date');
+    }
+
     public function test_existing_subject_preferences_still_match_teachers_on_the_student_dashboard(): void
     {
         $math = Subject::create(['name' => 'Mathematics', 'slug' => 'mathematics', 'is_active' => true]);
@@ -87,6 +107,7 @@ class RegistrationTest extends TestCase
         $teacher = User::factory()->create([
             'role' => 'teacher',
             'name' => 'Science Teacher',
+            'class_start_date' => '2027-02-10',
             'teaching_subject_id' => $math->id,
         ]);
         $teacher->teachingSubjects()->attach([$math->id, $science->id]);
@@ -99,7 +120,7 @@ class RegistrationTest extends TestCase
             'preferred_class_subject_id' => $offering->id,
         ]);
 
-        $this->actingAs($student)->get(route('student.dashboard'))->assertOk()->assertSee('Science Teacher');
+        $this->actingAs($student)->get(route('student.dashboard'))->assertOk()->assertSeeInOrder(['Science Teacher', '10 Feb 2027']);
     }
 
     public function test_signup_rejects_existing_email_and_mismatched_confirmation(): void

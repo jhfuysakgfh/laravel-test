@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Board;
+use Illuminate\Validation\Rule;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -15,6 +17,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'board' => ['required', 'string', Rule::in(Board::signupOptions())],
             'email' => 'required|email|max:255|unique:users,email',
             'email_code' => 'required|string|digits:6',
             'password' => 'required|string|min:8|confirmed',
@@ -28,6 +31,7 @@ class AuthController extends Controller
         ]);
 
         $user->email_verified_at = now();
+        $user->board = $validated['board'];
         $user->save();
 
         $token = $user->createToken('auth_token')->plainTextToken;

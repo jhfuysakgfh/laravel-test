@@ -130,7 +130,18 @@ body.campus-signup { padding: clamp(.8rem, 2.5vw, 2.25rem); }
 #signup-form .auth-field label { margin-bottom: .3rem; }
 #signup-form .signup-role-options label { cursor: pointer; min-height: 2.8rem; justify-content: center; }
 #signup-form .signup-role-options label:has(:checked) { color: var(--accent); }
-#signup-form :is(input:not([type="radio"]), select) { min-height: 2.8rem; border-radius: .65rem; }
+#signup-form :is(input:not([type="radio"], [type="checkbox"]), select) { min-height: 2.8rem; border-radius: .65rem; }
+#signup-form:has([name="role"][value="student"]:checked) [data-signup-role="teacher"],
+#signup-form .teacher-terms { display: none; }
+#signup-form:has([name="role"][value="teacher"]:checked) .teacher-terms {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    cursor: pointer;
+    font-size: .9rem;
+    line-height: 1.5;
+}
+#signup-form .teacher-terms input { flex: none; width: 1rem; height: 1rem; margin: .15rem 0 0; accent-color: var(--accent); }
 #signup-form .signup-verification button {
     background: var(--tint);
     border: 1px solid var(--accent);
@@ -144,8 +155,8 @@ body.campus-signup { padding: clamp(.8rem, 2.5vw, 2.25rem); }
 #signup-password-hint { padding: 0; }
 @container (min-width: 26rem) {
     #signup-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    #signup-form:has([value="student"]:checked) .auth-field:has(#signup-name),
-    #signup-form [data-signup-role="student"],
+    #signup-form .auth-field:has(#signup-name, #signup-board),
+    #signup-form .auth-field:has(#signup-class, #signup-start, #signup-email),
     #signup-form .auth-field:has(.auth-password) { grid-column: auto; }
 }
 @media (min-width: 52.01rem) {

@@ -52,20 +52,20 @@ class DashboardController extends Controller
                     ->orWhereIn('id', (clone $availableDemos)->where('class_subject_id', $preferredSubject->id)->select('user_id'))
                     ->orWhereIn('id', LiveClass::where('class_subject_id', $preferredSubject->id)->whereNull('cancelled_at')
                         ->forPublishedDemosOrLegacy($availableDemos)->select('teacher_id'));
-            })->get(['name']);
+            })->get(['name', 'class_start_date']);
 
             if ($subjectTeachers->isEmpty()) {
                 $subjectTeachers = $teachers->where(function ($query) use ($preferredSubject) {
                     $query->where('teaching_subject_id', $preferredSubject->subject_id)
                         ->orWhereHas('teachingSubjects', fn ($subjects) => $subjects->whereKey($preferredSubject->subject_id));
-                })->get(['name']);
+                })->get(['name', 'class_start_date']);
             }
         }
 
-        $notes = Note::with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')->latest('id')->limit(3)->get();
+        $notes = Note::with('uploader:id,name,class_start_date', 'classSubject.academicClass', 'classSubject.subject')->latest('id')->limit(3)->get();
         $videos = (clone $availableDemos)
             ->withSubscriptionStatus($user->id)
-            ->with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
+            ->with('uploader:id,name,class_start_date', 'classSubject.academicClass', 'classSubject.subject')
             ->latest('id')
             ->limit(3)->get();
 

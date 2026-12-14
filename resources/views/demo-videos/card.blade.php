@@ -19,7 +19,7 @@
         <p class="field-help">Monthly teaching fee not set</p>
     @endif
     @if($user->role === 'student')
-        <p class="field-help">{{ $video->uploader?->name ?? config('app.name') }}</p>
+        <p class="field-help">{{ $video->uploader?->name ?? config('app.name') }} @include('student.class-start', ['instructor' => $video->uploader])</p>
     @else
         @if($user->isAdmin())
             <p class="field-help">{{ $video->uploader?->name ?? 'Former teacher' }} · {{ $video->subscriptions_count }} {{ Str::plural('subscriber', $video->subscriptions_count) }}</p>

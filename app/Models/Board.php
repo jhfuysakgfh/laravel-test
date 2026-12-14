@@ -23,6 +23,13 @@ class Board extends Model
         ];
     }
 
+    public static function signupOptions(): array
+    {
+        return static::where('is_active', true)->orderBy('name')->pluck('name')
+            ->merge(['UP Board', 'UPSC Board', 'CBSE', 'ICSE', 'Other'])
+            ->unique(fn ($name) => strtolower($name))->values()->all();
+    }
+
     public function academicClasses(): HasMany
     {
         return $this->hasMany(AcademicClass::class, 'board_id');

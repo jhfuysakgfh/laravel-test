@@ -44,6 +44,7 @@ class CurriculumAuthorizationTest extends TestCase
     {
         if ($role === 'student') {
             $token = $this->postJson('/api/register', [
+                'board' => 'CBSE',
                 'name' => 'Student',
                 'email' => 'student@example.test',
                 'email_code' => $this->signupCode('student@example.test', '/api/register/code'),

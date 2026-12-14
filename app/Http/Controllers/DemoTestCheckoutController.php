@@ -21,7 +21,7 @@ class DemoTestCheckoutController extends Controller
         abort_unless($demoVideo->review_status === DemoVideo::APPROVED && $demoVideo->hasMedia(), 404);
 
         $user = $request->user();
-        $video = $demoVideo->load('uploader:id,name', 'classSubject.academicClass.board', 'classSubject.subject', 'additionalClassSubjects.academicClass');
+        $video = $demoVideo->load('uploader:id,name,class_start_date', 'classSubject.academicClass.board', 'classSubject.subject', 'additionalClassSubjects.academicClass');
         $subscription = $video->subscriptions()->where('student_id', $user->id)->first();
         $isSubscribed = $subscription !== null && ($subscription->expires_at === null || $subscription->expires_at->isFuture());
         $canCheckout = $subscription === null || $subscription->canRenew();

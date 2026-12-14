@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicClass;
+use App\Models\Board;
 use App\Models\User;
 use App\Services\SignupVerification;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -15,6 +16,13 @@ use Illuminate\Validation\ValidationException;
 
 class RegistrationController extends Controller
 {
+    private function startDateRange(): array
+    {
+        $today = today('Asia/Kolkata');
+
+        return [$today->toDateString(), $today->addMonthNoOverflow()->toDateString()];
+    }
+
     public function create(Request $request, ?string $accountRole = null)
     {
         if ($accountRole !== null) {
@@ -24,6 +32,8 @@ class RegistrationController extends Controller
         $role = $request->old('role', $request->query('role'));
 
         return view('auth.register', [
+            'boards' => Board::signupOptions(),
+            'startDates' => $this->startDateRange(),
             'role' => $role === 'teacher' ? 'teacher' : 'student',
             'classes' => AcademicClass::with('board')->where('is_active', true)->orderBy('grade_number')->orderBy('id')->get(),
         ]);
@@ -37,21 +47,28 @@ class RegistrationController extends Controller
 
         return $request->expectsJson() || $request->is('api/*')
             ? response()->json(['message' => $message])
-            : back()->withInput($request->only('name', 'email', 'role', 'preferred_class_id'))->with('success', $message);
+            : back()->withInput($request->only('name', 'email', 'role', 'preferred_class_id', 'board', 'teacher_terms', 'class_start_date'))->with('success', $message);
     }
 
     public function store(Request $request, ?string $accountRole = null)
     {
         $role = $accountRole ?? $request->input('role');
+        [$first, $last] = $this->startDateRange();
         $data = $request->validate([
             'role' => $accountRole === null ? ['required', 'in:student,teacher'] : ['exclude'],
             'name' => ['required', 'string', 'max:255'],
+            'board' => ['required', 'string', Rule::in(Board::signupOptions())],
+            'teacher_terms' => [Rule::excludeIf($role !== 'teacher'), 'accepted'],
+            'class_start_date' => [Rule::excludeIf($role !== 'teacher'), 'bail', 'required',
+                'date_format:Y-m-d', "after_or_equal:$first", "before_or_equal:$last"],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'email_code' => ['required', 'string', 'digits:6'],
             'password' => ['required', 'string', 'max:72', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
             'preferred_class_id' => [Rule::excludeIf($role !== 'student'), 'required', 'integer',
                 Rule::exists(AcademicClass::class, 'id')->where('is_active', true)],
-        ], [], [
+        ], [
+            'teacher_terms.accepted' => 'Please agree to teach each subscribing student for at least one month.',
+        ], [
             'preferred_class_id' => 'class',
         ]);
 
@@ -59,6 +76,9 @@ class RegistrationController extends Controller
         $user = new User(Arr::only($data, ['name', 'email', 'password']));
         $user->email_verified_at = now();
         $user->role = $role;
+        $user->board = $data['board'];
+        $user->class_start_date = $data['class_start_date'] ?? null;
+        $user->teacher_terms_accepted_at = $role === 'teacher' ? now() : null;
         $user->preferred_class_id = $data['preferred_class_id'] ?? null;
 
         try {

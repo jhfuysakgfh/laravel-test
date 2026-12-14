@@ -70,6 +70,9 @@ class NotesTest extends TestCase
 
         $this->post(route('register.submit'), [
             'name' => 'Math Teacher',
+            'board' => 'UPSC Board',
+            'teacher_terms' => '1',
+            'class_start_date' => today('Asia/Kolkata')->toDateString(),
             'email' => 'teacher@example.test',
             'email_code' => $this->signupCode('teacher@example.test'),
             'password' => $password,
