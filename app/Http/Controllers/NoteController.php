@@ -8,6 +8,7 @@ use App\Models\DemoVideo;
 use App\Models\DemoVideoSubscription;
 use App\Models\LiveClass;
 use App\Models\Note;
+use App\Models\StudentCurriculumRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\File;
@@ -53,6 +54,8 @@ class NoteController extends Controller
         }
 
         if ($user->role === 'teacher' && $request->routeIs('teacher.dashboard')) {
+            $data['recentRequests'] = StudentCurriculumRequest::forTeachers()
+                ->where('status', '!=', 'fulfilled')->limit(3)->get();
             $availableDemos = DemoVideo::where('user_id', $user->id)->withAvailableMedia();
             $approvedDemoIds = (clone $availableDemos)->approved()->select('demo_videos.id');
             $data['chatGroups'] = ClassChat::accessibleGroups($user)->whereIn('videos.id', $approvedDemoIds->toBase())

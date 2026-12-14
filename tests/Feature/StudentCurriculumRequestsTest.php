@@ -33,7 +33,7 @@ class StudentCurriculumRequestsTest extends TestCase
 
         $request['additional_chapters'] = ['Linear equations'];
         $this->post($store, $request)->assertRedirect($page)
-            ->assertSessionHas('success', 'Your 2 curriculum requests were sent to the admin.');
+            ->assertSessionHas('success', 'Your 2 curriculum requests are visible to all teachers and admins.');
 
         $this->assertDatabaseCount('student_curriculum_requests', 2);
         $this->assertDatabaseHas('student_curriculum_requests', [
@@ -71,6 +71,17 @@ class StudentCurriculumRequestsTest extends TestCase
         $update = route('admin.student-curriculum-requests.update', $curriculumRequest);
         $this->patch($update, ['status' => 'fulfilled'])->assertForbidden();
         $this->actingAs($otherStudent)->get($studentPage)->assertOk()->assertDontSee('Quadratic graphs');
+        $teacherPage = route('teacher.student-curriculum-requests.index');
+        $this->get($teacherPage)->assertForbidden();
+        foreach (['UP Board', 'CBSE'] as $board) {
+            $teacher = User::factory()->create(['role' => 'teacher', 'board' => $board]);
+            $this->actingAs($teacher)->get(route('teacher.dashboard'))->assertOk()
+                ->assertSee('Quadratic graphs')->assertSee($teacherPage);
+            $this->get($teacherPage)->assertOk()->assertSee('Quadratic graphs')->assertSee('Pending')
+                ->assertSee('Practice questions for homework.')->assertDontSee($student->name)
+                ->assertDontSee($student->email)->assertDontSee('Update status');
+            $this->patch($update, ['status' => 'fulfilled'])->assertForbidden();
+        }
 
         $this->actingAs($admin)->get($adminPage)->assertOk()->assertSee('Quadratic graphs')
             ->assertSee('Practice questions for homework.')->assertSee($student->name);

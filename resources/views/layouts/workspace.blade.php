@@ -38,6 +38,8 @@
             <a href="{{ route($user->role.'.marketplace.index') }}"
                @if(request()->routeIs($user->role.'.marketplace.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9707;</span>Courses</a>
             @if($user->role === 'teacher')
+                <a href="{{ route('teacher.student-curriculum-requests.index') }}"
+                   @if(request()->routeIs('teacher.student-curriculum-requests.index')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9636;</span>Student requests</a>
                 <a href="{{ route('teacher.earnings.index') }}" @if(request()->routeIs('teacher.earnings.index')) aria-current="page" @endif>
                     <span class="nav-icon" aria-hidden="true">₹</span>Earnings
                 </a>

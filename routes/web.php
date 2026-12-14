@@ -175,6 +175,8 @@ Route::prefix('student')->name('student.')->group(function () {
 
 Route::prefix('teacher')->name('teacher.')->group(function () {
     Route::middleware(TeacherMiddleware::class)->group(function () {
+        Route::get('/student-curriculum-requests', [CurriculumRequestController::class, 'teacherIndex'])
+            ->name('student-curriculum-requests.index');
         Route::post('/google-calendar/connect', [GoogleCalendarConnectionController::class, 'connect'])
             ->middleware('throttle:10,1,google-calendar-connect')->name('google-calendar.connect');
         Route::get('/google-calendar/callback', [GoogleCalendarConnectionController::class, 'callback'])

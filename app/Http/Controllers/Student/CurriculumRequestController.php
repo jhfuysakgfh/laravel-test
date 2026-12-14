@@ -13,6 +13,14 @@ use Illuminate\Support\Facades\DB;
 
 class CurriculumRequestController extends Controller
 {
+    public function teacherIndex(Request $request)
+    {
+        return view('teacher.curriculum-requests', [
+            'user' => $request->user(),
+            'requests' => StudentCurriculumRequest::forTeachers()->simplePaginate(20),
+        ]);
+    }
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -54,6 +62,6 @@ class CurriculumRequestController extends Controller
         });
 
         return redirect()->route('student.curriculum-requests.index')
-            ->with('success', trans_choice('Your curriculum request was sent to the admin.|Your :count curriculum requests were sent to the admin.', count($chapters)));
+            ->with('success', trans_choice('Your curriculum request is visible to all teachers and admins.|Your :count curriculum requests are visible to all teachers and admins.', count($chapters)));
     }
 }

@@ -31,6 +31,20 @@
         </div>
     </header>
 
+    @isset($recentRequests)
+        <section class="workspace-card" aria-labelledby="student-requests">
+            <div class="section-heading">
+                <h2 id="student-requests">Latest student requests</h2>
+                <a href="{{ route('teacher.student-curriculum-requests.index') }}">View all requests</a>
+            </div>
+            @forelse ($recentRequests as $item)
+                <p><strong>{{ $item->chapter }}</strong> &middot; {{ $item->curriculum }} &middot; {{ $item->subject }}</p>
+            @empty
+                <p class="empty">No open curriculum requests.</p>
+            @endforelse
+        </section>
+    @endisset
+
     <div class="teacher-uploads" data-active-upload="{{ $errors->any() ? old('_upload_form') : '' }}">
         @isset($recentDemoVideos)
             @include('demo-videos.upload')

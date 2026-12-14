@@ -12,6 +12,7 @@
     <section class="workspace-card" aria-labelledby="new-request">
         <h2 id="new-request">Request learning material</h2>
         <p class="empty">Choose one curriculum and subject, then add the chapters you need.</p>
+        <p>All teachers and admins can see your request and details. Please leave out personal contact information.</p>
         <form class="note-form curriculum-request-form" method="POST" action="{{ route('student.curriculum-requests.store') }}" novalidate>
             @csrf
             <div class="curriculum-request-grid">

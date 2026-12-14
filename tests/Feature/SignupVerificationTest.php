@@ -33,7 +33,7 @@ class SignupVerificationTest extends TestCase
         $email = 'teacher@example.test';
         $data = ['email' => $email, 'name' => 'Test', 'role' => 'teacher',
             'board' => 'CBSE', 'teacher_terms' => '1',
-            'class_start_date' => today('Asia/Kolkata')->toDateString(),
+            'class_start_date' => today('Asia/Kolkata')->addDay()->toDateString(),
             'password' => 'Test@123', 'password_confirmation' => 'Test@123'];
         $this->postJson('/register', $data)->assertJsonValidationErrors('email_code');
         $this->postJson('/api/register', $data)->assertJsonValidationErrors('email_code');
