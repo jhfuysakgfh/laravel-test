@@ -88,7 +88,13 @@ button { padding: .55rem .8rem; border: 1px solid transparent; border-radius: .4
 .note:last-child { padding-bottom: 0; }
 .note strong { overflow-wrap: anywhere; }
 .note small { display: block; color: var(--muted); }
-.account-directory-entry small { overflow-wrap: anywhere; }
+.directory-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; }
+.directory-table { width: 100%; min-width: 42rem; border-collapse: collapse; text-align: left; }
+.directory-table :is(th, td) { padding: .8rem 1rem; text-align: left; overflow-wrap: anywhere; }
+.directory-table thead { background: var(--paper); color: var(--muted); font-size: .9rem; }
+.directory-table tbody tr { border-top: 1px solid var(--line); }
+.directory-table tbody tr:hover { background: var(--paper); }
+.directory-table time { white-space: nowrap; }
 .note-actions { display: flex; flex-wrap: wrap; gap: .5rem .85rem; }
 .note-actions small { display: inline; }
 .admin-video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-top: 1.35rem; }

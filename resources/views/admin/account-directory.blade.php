@@ -18,19 +18,40 @@
         </form>
 
         <p>{{ number_format($accounts->total()) }} {{ Str::plural('account', $accounts->total()) }}</p>
-        @forelse($accounts as $account)
-            <article class="note account-directory-entry">
-                <div>
-                    <strong>{{ $account->name }}</strong>
-                    <small>{{ $account->email }}</small>
-                </div>
-                @if($account->created_at)
-                    <span>Joined <time datetime="{{ $account->created_at->toIso8601String() }}">{{ $account->created_at->timezone('Asia/Kolkata')->format('d M Y') }}</time></span>
-                @endif
-            </article>
-        @empty
+        @if($accounts->isNotEmpty())
+            <div class="directory-scroll" role="region" aria-label="{{ $heading }} directory" tabindex="0">
+                <table class="directory-table" aria-label="{{ $heading }}">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">{{ $role === 'teacher' ? 'Classes taught' : 'Class' }}</th>
+                            <th scope="col">Board</th>
+                            <th scope="col">Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($accounts as $account)
+                            <tr>
+                                <th scope="row">{{ $account->name }}</th>
+                                <td>{{ $account->email }}</td>
+                                <td>{{ ($role === 'teacher' ? $teacherClasses->get($account->id) : $account->preferredClass?->name) ?? 'Not listed' }}</td>
+                                <td>{{ $account->board ?? 'Not listed' }}</td>
+                                <td>
+                                    @if($account->created_at)
+                                        <time datetime="{{ $account->created_at->toIso8601String() }}">{{ $account->created_at->timezone('Asia/Kolkata')->format('d M Y') }}</time>
+                                    @else
+                                        &mdash;
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
             <p class="empty">{{ $search === '' ? 'No registered '.strtolower($heading).' yet.' : 'No accounts match your search.' }}</p>
-        @endforelse
+        @endif
 
         @if($accounts->hasPages())
             {{ $accounts->links('pagination::simple-bootstrap-5') }}
