@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use App\Http\Middleware\AdminMiddleware;
-use App\Http\Middleware\StudentMiddleware;
+use App\Http\Middleware\RequirePortalRole;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -26,10 +26,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
     $middleware->prepend(\App\Http\Middleware\RedirectRailwayDomain::class);
 
-    $middleware->alias([
-        'admin' => AdminMiddleware::class,
-        'student' => StudentMiddleware::class,
-    ]);
+    $middleware->alias(['portal' => RequirePortalRole::class]);
+    $middleware->prependToPriorityList(SubstituteBindings::class, RequirePortalRole::class);
+    $middleware->redirectGuestsTo(fn (Request $request) => match ($request->segment(1)) {
+        'admin', 'teacher', 'student' => route($request->segment(1).'.login'),
+        default => url('/'),
+    });
 })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['email_code', 'account_holder', 'account_number', 'account_number_confirmation', 'ifsc']);

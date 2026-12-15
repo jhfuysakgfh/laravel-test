@@ -51,7 +51,12 @@ class PortalLoginController extends Controller
 
         $dashboard = route($role.'.dashboard');
 
-        return $role === 'student' ? redirect()->intended($dashboard) : redirect()->to($dashboard);
+        $intended = $request->session()->pull('url.intended');
+        if ($role === 'student' && is_string($intended) && str_starts_with($intended, url('/student').'/')) {
+            return redirect()->to($intended);
+        }
+
+        return redirect()->to($dashboard);
     }
 
     public function logout(Request $request, string $role)
