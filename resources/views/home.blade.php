@@ -131,7 +131,6 @@
     <section id="why-choose-us" aria-labelledby="why-title">
         <div class="wrap reasons">
             <div>
-                <strong>For students and teachers</strong>
                 <h2 id="why-title">Why choose {{ $brand }}?</h2>
             </div>
             <div>
