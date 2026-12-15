@@ -91,15 +91,32 @@
         <div class="grades">
             @forelse($classes as $grade)
                 @guest
-                    <a href="{{ route('register', ['role' => 'student', 'class' => $grade->id]) }}">
+                    <a style="--order:{{ min($loop->index, 11) }}" href="{{ route('register', ['role' => 'student', 'class' => $grade->id]) }}">
                         {{ $grade->name }}@if($grade->board) · {{ $grade->board->name }}@endif
                     </a>
                 @else
-                    <span>{{ $grade->name }}@if($grade->board) · {{ $grade->board->name }}@endif</span>
+                    <span style="--order:{{ min($loop->index, 11) }}">{{ $grade->name }}@if($grade->board) · {{ $grade->board->name }}@endif</span>
                 @endguest
             @empty
                 <p>Class registration is currently unavailable. <a href="#contact">Contact our team</a></p>
             @endforelse
+        </div>
+    </section>
+    <section class="wrap study-options" aria-labelledby="boards-title">
+        <div>
+            <h2 id="boards-title">Available boards</h2>
+            <ul>
+                @foreach (\App\Models\Board::signupOptions() as $board)
+                    <li style="--order:{{ min($loop->index, 10) }}">{{ $board }}</li>
+                @endforeach
+            </ul>
+        </div>
+        <div class="teaching-languages">
+            <h2>Teachers by language</h2>
+            <ul>
+                <li><b aria-hidden="true" lang="hi">अ</b> Hindi</li>
+                <li><b aria-hidden="true">A</b> English</li>
+            </ul>
         </div>
     </section>
     <section class="wrap overview" id="features">
@@ -324,7 +341,7 @@
                 observer.unobserve(entry.target);
             }
         });
-        document.querySelectorAll('.directory, .features > div, .reasons > div, .guide > div, .preparation, .guide img, .guide ol, .inspiration svg, .join .wrap')
+        document.querySelectorAll('.directory, .study-options, .features > div, .reasons > div, .guide > div, .preparation, .guide img, .guide ol, .inspiration svg, .join .wrap')
             .forEach(element => observer.observe(element));
     }
 

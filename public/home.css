@@ -52,8 +52,8 @@ h3{font-size:18px;color:var(--ink);margin-bottom:6px}
 strong{text-transform:uppercase;letter-spacing:2px;font-size:14px}
 h2{font-size:clamp(34px,3.4vw,48px);letter-spacing:-.032em;margin:14px 0 24px}
 ol{padding:0;list-style:none;counter-reset:steps}
-li{padding:20px 0 20px 70px;position:relative;color:#665951}
-li:before{counter-increment:steps;content:counter(steps);position:absolute;left:0;background:white;color:var(--wine);font-weight:bold;font-size:20px;padding:9px 19px;border-radius:50%}
+.guide ol > li{padding:20px 0 20px 70px;position:relative;color:#665951}
+.guide ol > li:before{counter-increment:steps;content:counter(steps);position:absolute;left:0;background:white;color:var(--wine);font-weight:bold;font-size:20px;padding:9px 19px;border-radius:50%}
 footer{border-top:1px solid #e3d7c6}
 @media(max-width:1080px){
 .features{grid-template-columns:1fr 1fr;gap:28px}
@@ -507,39 +507,62 @@ footer{background:#301d1e;color:#e3d7c6;font-size:15px}
     font-weight:600;
 }
 .notice svg {width:17px;height:17px;color:#ffda93}
-.directory {
-    display:grid;
-    grid-template-columns:30% 1fr;
-    align-items:center;
-    gap:5%;
-    padding-block:clamp(40px,5vw,72px);
-    border-bottom:1px solid #e3d7c6;
-}
-.directory h2 {margin:10px 0}
-.directory p {margin:0;font-size:16px}
-.grades {display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.directory {text-align:center;padding:clamp(36px,4vw,64px) 0 24px}
+.directory h2 {margin:8px 0}
+.directory p {margin:0 auto;font-size:16px}
+.grades {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:30px}
 .grades > p {grid-column:1/-1}
 .grades > a,.grades > span {
-    display:grid;
-    place-items:center;
-    min-height:54px;
-    padding:12px 6px;
-    text-align:center;
-    font:600 18px Georgia,serif;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    padding:18px clamp(12px,1.5vw,24px);
+    font:600 19px Georgia,serif;
     color:var(--wine);
-    border:1px solid #decdb6;
-    border-radius:5px;
-    background:#fffdf9;
+    border:1px solid #eadbd0;
+    border-radius:12px;
+    box-shadow:0 3px 8px #512c2108;
+    background:#fffdfa;
 }
+.grades > span {justify-content:center}
+.grades a::after {content:"↗";font:18px Arial;opacity:.72}
 .grades > a:hover,.grades > a:focus-visible {background:var(--wine);color:white;border-color:var(--wine)}
-@media(max-width:900px){
-    .directory {grid-template-columns:1fr;gap:24px;text-align:center}
-    .directory p {margin:auto}
+.study-options {
+    display:grid;
+    grid-template-columns:1.8fr 1fr;
+    background:#fbf5eb;
+    border-radius:18px;
+    overflow:hidden;
+}
+.study-options > div {padding:28px clamp(20px,3vw,44px)}
+.study-options h2 {font-size:clamp(24px,2vw,30px);margin:0 0 16px;letter-spacing:-.5px;color:inherit}
+.study-options ul {display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:0}
+.study-options li {display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}
+.study-options > div:first-child li {background:white;border-radius:24px;padding:9px 16px;color:var(--wine)}
+.teaching-languages {background:linear-gradient(115deg,#702329,#963e40);color:white}
+.teaching-languages ul {gap:12px 26px;color:#fff}
+.teaching-languages b {display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#ffffff18;color:#ffdfa6;font: bold 21px Georgia,serif}
+@media(prefers-reduced-motion:no-preference){
+    .arrived .grades > *,.study-options.arrived li {animation:enter-section .4s ease-out calc(var(--order,0) * 40ms) backwards}
+    .grades a::after {transition:transform .22s}
+    .grades a:is(:hover,:focus-visible)::after {transform:translate(2px,-2px)}
+}
+@media(max-width:1000px){
+    .grades {grid-template-columns:repeat(4,minmax(0,1fr))}
+    .study-options {grid-template-columns:1.4fr 1fr}
+}
+@media(max-width:760px){
+    .study-options {grid-template-columns:1fr;text-align:center}
+    .study-options ul {justify-content:center}
+    .study-options > div {padding:22px 16px}
+    .grades {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .grades > a,.grades > span {font-size:16px;padding:14px 10px}
 }
 @media(max-width:540px){
-    .grades {grid-template-columns:repeat(3,1fr);gap:8px}
-    .grades > a,.grades > span {font-size:16px;min-height:48px}
     .tag {font-size:11px}
+    .grades > a {justify-content:center}
+    .grades a::after {display:none}
 }
 
 
