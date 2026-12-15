@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\MarketplaceEarnings;
+use App\Services\SubscriptionPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -104,7 +105,11 @@ class DemoVideo extends Model
 
     public function scopeWithSubscriptionStatus(Builder $query, int $studentId): Builder
     {
-        return $query->withExists(['subscriptions as is_subscribed' => fn ($subscriptions) => $subscriptions->active()->where('student_id', $studentId)]);
+        return $query->withExists([
+            'subscriptions as is_subscribed' => fn ($subscriptions) => $subscriptions->active()->where('student_id', $studentId),
+            'subscriptions as renewal_due' => fn ($subscriptions) => $subscriptions->where('student_id', $studentId)
+                ->where('expires_at', '>', now())->where('expires_at', '<=', now()->addWeek()),
+        ]);
     }
 
     public function subscriptions(): HasMany
@@ -147,15 +152,15 @@ class DemoVideo extends Model
     {
         $subscription = $this->subscriptions()->firstOrNew(['student_id' => $studentId]);
         $amounts = $this->subscriptionAmounts($listedPrice, $teacherFee);
-        $now = now()->toImmutable();
-        $renewFrom = $subscription->expires_at?->gt($now) ? $subscription->expires_at : $now;
+        $start = SubscriptionPeriod::start($this->uploader?->class_start_date?->toDateString());
+        $renewFrom = $subscription->expires_at?->gt($start) ? $subscription->expires_at : $start;
 
         $subscription->forceFill([
             'listed_price_paise' => $listedPrice,
             'charged_paise' => $subscription->charged_paise ?? 0,
             'platform_share_paise' => (int) $subscription->platform_share_paise + $amounts['platform_share_paise'],
             'teacher_net_paise' => (int) $subscription->teacher_net_paise + $amounts['teacher_net_paise'],
-            'expires_at' => $renewFrom->addMonthNoOverflow(),
+            'expires_at' => SubscriptionPeriod::end($renewFrom),
         ])->save();
     }
 

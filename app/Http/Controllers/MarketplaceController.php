@@ -334,11 +334,15 @@ class MarketplaceController extends Controller
         abort_unless($record && $record->ends_on >= $today, 404);
         $course = $this->findCourse($record->course_id);
         abort_unless($course->status === 'approved', 404);
+        $teacherDay = DB::table('users')->where('id', $course->teacher_id)->value('class_start_date');
+        abort_if($teacherDay && $teacherDay > $record->ends_on, 422, 'This batch ends before the teacher is available.');
         $subscription = DB::table('batch_subscriptions')->where('student_id', $request->user()->id)
             ->where('batch_id', $batch)->first();
         if ($subscription) {
             $closing = Carbon::parse($record->ends_on, 'Asia/Kolkata')->addDay();
             abort_if(Carbon::parse($subscription->expires_at)->gte($closing), 422, 'Your subscription already covers the rest of this batch.');
+            abort_if(Carbon::parse($subscription->expires_at)->gt(now()->addWeek()), 409,
+                'Renewal opens seven days before your subscription expires.');
         }
 
         $simulate = !RazorpayMode::live() && app()->environment('local', 'testing') && !config('services.razorpay.enabled');

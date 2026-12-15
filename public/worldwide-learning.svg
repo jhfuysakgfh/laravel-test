@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 420">
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      .route {animation:trace 3.6s linear infinite}
+      .plane {animation:connect 1.8s .45s cubic-bezier(.18,.72,.22,1) backwards}
+      .portrait {animation:appear .75s .35s cubic-bezier(.15,.8,.32,1) backwards}
+      .student {animation-delay:.85s}
+    }
+    @keyframes trace {from {stroke-dashoffset:112} to {stroke-dashoffset:0}}
+    @keyframes connect {
+      0% {transform:translate(-133px,99px) scale(.45);opacity:0}
+      30% {opacity:1}
+      65% {transform:translate(-16px,14px) scale(1.08)}
+      100% {transform:translate(0,0) scale(1)}
+    }
+    @keyframes appear {
+      from {opacity:0;transform:translateY(18px)}
+      to {opacity:1;transform:translateY(0)}
+    }
+  </style>
+  <defs>
+    <linearGradient id="sea" x2=".65" y2="1"><stop stop-color="#f7dfad"/><stop offset="1" stop-color="#eab475"/></linearGradient>
+    <clipPath id="earth"><circle cx="290" cy="210" r="169"/></clipPath>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dy="8" stdDeviation="8" flood-color="#572b20" flood-opacity=".18"/></filter>
+    <clipPath id="portrait"><rect width="166" height="157" rx="16"/></clipPath>
+    <g id="call"><rect width="166" height="157" rx="16" fill="none" stroke="white" stroke-width="7"/><circle cx="145" cy="20" r="7" fill="#29836f" stroke="white" stroke-width="3"/></g>
+  </defs>
+  <circle cx="290" cy="210" r="181" fill="none" stroke="#d6ae78"/>
+  <g clip-path="url(#earth)">
+    <circle cx="290" cy="210" r="169" fill="url(#sea)"/>
+    <path fill="#fff3d5" d="M95 12h162l-17 44-42 16-18 28-38 6-33 41zm121 30 49 3-8 26-26 19-12-22zm60 82 17-13-5-13 27-33 67-45 97 50-25 123-20-27-18 22-13 37-19-35-21 4-15 17-25-31-10-17-5 10-17-6-20 12-12-9 8-17 13 2 8-17-19 2zm-23 58 36-6 15 13 17 3 17 34 17-3-21 32-2 28-25 39-15-2-12-42-5-28-32-3-17-23 7-25zm86 102 10-10-3 23-11 8zM112 132l42 14 21 36 26 15-5 9-26-13-22-26-27-8zm64 76 24-6 24 24 31 9-18 40-16 13-8 32-10 28-15-42 3-35-20-36z"/>
+    <g fill="none" stroke="#af7139" opacity=".28">
+      <ellipse cx="290" cy="210" rx="115" ry="169"/><ellipse cx="290" cy="210" rx="49" ry="169"/>
+      <path d="M115 210h350M123 138q165 32 334 0M123 282q165-32 334 0M167 86q124 25 246 0M167 334q124-25 246 0"/>
+    </g>
+  </g>
+  <path class="route" d="M108 277C192 392 430 14 510 159" stroke="#893835" stroke-width="3" stroke-dasharray="6 8" fill="none"/>
+  <g transform="translate(304 164)"><g class="plane"><g transform="rotate(-38)" fill="#812f32" stroke="#fff7e9" stroke-width="2"><path d="M-36-23 39 0-36 23-24 0Z"/><path d="M-24 0H33"/></g></g></g>
+  <g transform="translate(26 68)"><g class="portrait" filter="url(#shadow)">
+    <g clip-path="url(#portrait)">
+      <rect width="166" height="157" fill="#b8d6cd"/>
+      <path fill="#35242a" d="M26 141Q9 112 31 80C13 29 68 2 98 20Q137 24 128 86Q152 112 126 143Z"/>
+      <path fill="#922f37" d="M8 162Q15 119 72 113H93Q149 118 158 162"/>
+      <path fill="#bc6e4c" d="M68 93v26l15 17 14-17V93"/>
+      <path fill="#e49a70" d="M48 61Q74 60 92 34Q103 53 116 57V73C115 126 50 126 48 73Z"/>
+      <path fill="white" d="m65 111 18 22-13 10-16-26zm36 0-18 22 13 10 16-26z"/>
+      <g fill="none" stroke="#422b2b" stroke-width="3"><circle cx="65" cy="71" r="12"/><circle cx="100" cy="71" r="12"/><path d="M77 70h11"/></g>
+      <g fill="#34242a"><circle cx="66" cy="71" r="3"/><circle cx="99" cy="71" r="3"/></g>
+      <path fill="white" d="M73 89h20q-10 15-20 0"/>
+    </g><use href="#call"/></g>
+  </g>
+  <g transform="translate(386 199)"><g class="portrait student" filter="url(#shadow)">
+    <g clip-path="url(#portrait)">
+      <rect width="166" height="157" fill="#e8bd8a"/>
+      <path fill="#235455" d="M9 161Q17 113 81 114Q147 112 159 161"/>
+      <path fill="#99533c" d="M67 96v24q15 23 32 0V96"/>
+      <rect x="48" y="31" width="70" height="82" rx="35" fill="#be7550"/>
+      <path fill="#302327" d="M48 75Q20 54 44 35Q43 13 68 18Q84 3 100 17Q130 9 128 39Q145 56 117 76L109 50Q89 64 54 50Z"/>
+      <path d="M38 80V65a45 45 0 0 1 90 0v15" stroke="#fff8ea" stroke-width="7" fill="none"/>
+      <g fill="#812f32"><rect x="30" y="64" width="18" height="31" rx="8"/><rect x="117" y="64" width="18" height="31" rx="8"/></g>
+      <circle cx="67" cy="73" r="3"/><circle cx="98" cy="73" r="3"/>
+      <path fill="white" d="M72 90h22q-11 15-22 0"/>
+      <rect x="36" y="135" width="95" height="45" rx="6" fill="#efe9d9"/>
+    </g><use href="#call"/></g>
+  </g>
+</svg>

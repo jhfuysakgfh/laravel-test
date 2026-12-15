@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\RazorpayWebhookController;
 use App\Models\DemoVideo;
+use App\Models\PortalNotification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -14,6 +15,36 @@ use Tests\TestCase;
 class LiveCheckoutTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_prepaid_month_and_reminder_follow_the_teachers_start_in_india(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 15)->startOfDay());
+        $student = User::factory()->create(['role' => 'student']);
+        $teacher = User::factory()->create(['role' => 'teacher', 'class_start_date' => '2026-12-29']);
+        $video = DemoVideo::create(['user_id' => $teacher->id, 'title' => 'Math', 'file_path' => 'math.mp4']);
+        $video->applyVerifiedSubscriptionPeriod($student->id, 11000, 10000);
+        $expiry = $video->subscriptions()->sole()->expires_at;
+        $this->assertSame('2027-01-29 00:00', $expiry->timezone('Asia/Kolkata')->format('Y-m-d H:i'));
+
+        $this->travelTo($expiry->subWeek()->subSecond());
+        $this->artisan('subscriptions:remind-expiry')->assertSuccessful();
+        $this->assertDatabaseCount('portal_notifications', 0);
+        $this->travelTo($expiry->subWeek());
+        $this->artisan('subscriptions:remind-expiry')->assertSuccessful();
+        $notice = PortalNotification::sole();
+        $this->assertEquals($student->id, $notice->user_id);
+        $this->assertStringContainsString('29 January 2027', $notice->body);
+        $notice->delete();
+        $this->artisan('subscriptions:remind-expiry')->assertSuccessful();
+        $this->assertDatabaseCount('portal_notifications', 0);
+
+        $video->applyVerifiedSubscriptionPeriod($student->id, 11000, 10000);
+        $renewed = $video->subscriptions()->sole()->expires_at;
+        $this->assertSame('2027-02-28 00:00', $renewed->timezone('Asia/Kolkata')->format('Y-m-d H:i'));
+        $this->travelTo($renewed->subWeek());
+        $this->artisan('subscriptions:remind-expiry')->assertSuccessful();
+        $this->assertStringContainsString('28 February 2027', PortalNotification::sole()->body);
+    }
 
     public function test_live_mode_requires_live_keys_and_only_processes_a_signed_capture_once(): void
     {

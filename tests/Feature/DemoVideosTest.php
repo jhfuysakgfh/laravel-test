@@ -550,10 +550,14 @@ class DemoVideosTest extends TestCase
         $verify = route('student.demo-videos.test-verify', $video);
 
         $this->actingAs($student)->get(route('student.dashboard'))->assertOk()->assertDontSee('Subscription reminders');
+        $subscriptions = route('student.demo-videos.index', ['filter' => 'subscribed']);
+        $this->get($subscriptions)->assertOk()->assertDontSee('Renew and pay');
         $this->postJson($order)->assertConflict();
         $this->travel(1)->day();
-        $this->get(route('student.dashboard'))->assertOk()->assertSee('Subscription reminders')->assertSee($checkout);
-        $this->get($checkout)->assertOk()->assertSee('Renew subscription');
+        $this->get(route('student.dashboard'))->assertOk()->assertSee('Subscription reminders')
+            ->assertSee('Renew and pay')->assertSee('₹220.00')->assertSee($checkout);
+        $this->get($subscriptions)->assertOk()->assertSee('Renew and pay')->assertSee($checkout.'#razorpay-checkout-heading');
+        $this->get($checkout)->assertOk()->assertSee('Renew subscription')->assertSee('28 Feb 2027');
 
         $secret = 'renewal-test-secret';
         config(['services.razorpay.demo_test_key' => 'rzp_test_Example', 'services.razorpay.demo_test_secret' => $secret]);
@@ -572,6 +576,7 @@ class DemoVideosTest extends TestCase
         $this->postJson($verify, $proof)->assertOk();
         $newExpiry = $expiry->addMonthNoOverflow();
         $this->assertTrue($newExpiry->eq($video->subscriptions()->sole()->expires_at));
+        $this->get($subscriptions)->assertOk()->assertDontSee('Renew and pay');
         $this->get(route('student.dashboard'))->assertOk()->assertDontSee('Subscription reminders');
 
         $this->travelTo($newExpiry);

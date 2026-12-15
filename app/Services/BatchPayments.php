@@ -32,12 +32,13 @@ class BatchPayments
                 $key = ['batch_id' => $batch->id, 'student_id' => $payment->user_id];
                 $subscription = DB::table('batch_subscriptions')->where($key)->first();
                 $now = now();
-                $opening = Carbon::parse($batch->starts_on, 'Asia/Kolkata')->setTimezone(config('app.timezone'));
+                $teacherDay = DB::table('marketplace_courses as c')->join('users as t', 't.id', '=', 'c.teacher_id')
+                    ->where('c.id', $batch->course_id)->value('t.class_start_date');
                 $closing = Carbon::parse($batch->ends_on, 'Asia/Kolkata')->addDay()->setTimezone(config('app.timezone'));
                 $renewing = $subscription && Carbon::parse($subscription->expires_at)->gt($now);
-                $start = $renewing ? Carbon::parse($subscription->starts_at) : $now->max($opening);
+                $start = $renewing ? Carbon::parse($subscription->starts_at) : SubscriptionPeriod::start($teacherDay, $batch->starts_on);
                 $renewFrom = $renewing ? Carbon::parse($subscription->expires_at) : $start->copy();
-                $expiry = $renewFrom->addMonthNoOverflow()->min($closing);
+                $expiry = SubscriptionPeriod::end($renewFrom)->min($closing);
 
                 if ($expiry->gt($start)) {
                     DB::table('batch_subscriptions')->updateOrInsert($key, ['starts_at' => $start, 'expires_at' => $expiry]);

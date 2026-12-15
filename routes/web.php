@@ -66,7 +66,10 @@ foreach (['student' => 'student', 'teacher' => TeacherMiddleware::class] as $rol
 }
 
 Route::get('/', function () {
-    return view('home');
+    return view('home', [
+        'classes' => \App\Models\AcademicClass::with('board')->where('is_active', true)
+            ->orderBy('grade_number')->orderBy('id')->get(),
+    ]);
 });
 
 foreach (['student', 'teacher', 'admin'] as $role) {

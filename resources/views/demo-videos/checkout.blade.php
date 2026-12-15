@@ -36,6 +36,9 @@
             @if($isSubscribed && $subscription->charged_paise > 0)
                 <p>Amount paid ₹{{ number_format($subscription->charged_paise / 100, 2) }}</p>
             @endif
+            @if(!$isSubscribed && $video->uploader?->class_start_date?->toDateString() > today('Asia/Kolkata')->toDateString())
+                <p>Your paid month starts on {{ $video->uploader->class_start_date->format('j F Y') }} (IST), when teaching begins.</p>
+            @endif
             @if($subscription?->expires_at)
                 <p>{{ $isSubscribed ? 'Access ends' : 'Access ended' }} {{ $subscription->expires_at->timezone('Asia/Kolkata')->format('d M Y, g:i A') }} IST.</p>
             @endif
@@ -52,6 +55,11 @@
             @if($canCheckout)
                 <section class="demo-payment-checkout" aria-labelledby="razorpay-checkout-heading">
                     <h3 id="razorpay-checkout-heading">{{ $subscription ? ($isSubscribed ? 'Renew subscription' : 'Reactivate subscription') : 'Payment' }}</h3>
+                    @if($isSubscribed)
+                        <p>Pay now to keep your remaining days. After payment, your access will extend to
+                            <strong>{{ \App\Services\SubscriptionPeriod::end($subscription->expires_at)->timezone('Asia/Kolkata')->format('d M Y, g:i A') }} IST</strong>.
+                        </p>
+                    @endif
                     @if($checkoutAvailable)
                         <form id="demo-razorpay-checkout-form" method="POST" action="{{ route('student.demo-videos.test-order', $video) }}"
                               data-verify-url="{{ route('student.demo-videos.test-verify', $video) }}"

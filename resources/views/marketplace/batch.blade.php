@@ -31,13 +31,17 @@
             @endif
         @endif
         @php($closing = \Illuminate\Support\Carbon::parse($batch->ends_on, 'Asia/Kolkata')->addDay())
-        @if(now()->lt($closing) && (!$subscription || \Illuminate\Support\Carbon::parse($subscription->expires_at)->lt($closing)))
+        @php($expiry = $subscription ? \Illuminate\Support\Carbon::parse($subscription->expires_at) : null)
+        @if(now()->lt($closing) && (!$expiry || ($expiry->lt($closing) && $expiry->lte(now()->addWeek()))))
+            @if($expiry?->isFuture())
+                <p>After payment, your access will extend to {{ $local(\App\Services\SubscriptionPeriod::end($expiry)->min($closing)) }} IST.</p>
+            @endif
             <form method="post" action="{{ route($prefix.'checkout', $batch->id) }}">
                 @csrf
                 @if(!\App\Services\RazorpayMode::live() && app()->environment('local', 'testing') && !config('services.razorpay.enabled'))
                     <p class="field-help">Checkout preview. No money will be charged.</p>
                 @endif
-                <button>{{ $subscription ? (\Illuminate\Support\Carbon::parse($subscription->expires_at)->isFuture() ? 'Renew subscription' : 'Reactivate subscription') : 'Subscribe' }} · {{ $money($studentPrice) }}</button>
+                <button>{{ $subscription ? ($expiry->isFuture() ? 'Renew and pay' : 'Reactivate subscription') : 'Subscribe' }} · {{ $money($studentPrice) }}</button>
             </form>
             <p>One month of access, ending earlier if the batch finishes first.</p>
         @endif

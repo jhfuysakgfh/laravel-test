@@ -86,7 +86,8 @@ class DashboardController extends Controller
             ->where('subscriptions.student_id', $user->id)->where('courses.status', 'approved')
             ->where('batches.ends_on', '>=', now('Asia/Kolkata')->toDateString())
             ->where('subscriptions.expires_at', '<=', $now->copy()->addWeek())
-            ->select('subscriptions.batch_id', 'subscriptions.expires_at', 'batches.ends_on', 'courses.id as course_id', 'courses.title')
+            ->select('subscriptions.batch_id', 'subscriptions.expires_at', 'batches.ends_on', 'batches.name as batch_name',
+                'courses.id as course_id', 'courses.title', 'courses.monthly_paise')
             ->latest('subscriptions.expires_at')->get()
             ->filter(fn ($batch) => Carbon::parse($batch->expires_at)
                 ->lt(Carbon::parse($batch->ends_on, 'Asia/Kolkata')->addDay()));

@@ -80,8 +80,15 @@ class MarketplaceTest extends TestCase
         $expiry = DB::table('batch_subscriptions')->value('expires_at');
         $renewalLink = route('student.marketplace.index', ['course_id' => $course->id]).'#batch-'.$batch->id;
         $this->get(route('student.dashboard'))->assertOk()->assertDontSee($renewalLink);
+        $this->get($renewalLink)->assertOk()->assertDontSee('Renew and pay');
+        $this->post(route('student.marketplace.checkout', $batch->id))->assertConflict();
         $this->travelTo(\Illuminate\Support\Carbon::parse($expiry)->subWeek());
-        $this->get(route('student.dashboard'))->assertOk()->assertSee($renewalLink);
+        $this->get(route('student.dashboard'))->assertOk()->assertSee($renewalLink)->assertSee('Renew and pay');
+        $this->get($renewalLink)->assertOk()->assertSee('Renew and pay')->assertSee('10 Feb 2027');
+        $this->artisan('subscriptions:remind-expiry')->assertSuccessful();
+        $this->artisan('subscriptions:remind-expiry')->assertSuccessful();
+        $this->assertSame(1, DB::table('portal_notifications')->where('user_id', $student->id)
+            ->where('title', 'Your subscription ends soon')->count());
         $this->travelBack();
         $this->travelTo(\Illuminate\Support\Carbon::parse($payment->created_at));
         BatchPayments::capture($payment, ['id' => $payment->razorpay_payment_id]);
@@ -152,6 +159,7 @@ class MarketplaceTest extends TestCase
             'HTTP_X_RAZORPAY_SIGNATURE' => 'invalid',
         ], $payload)->assertBadRequest();
         $this->assertSame('created', $order->fresh()->status);
+        $teacher->forceFill(['class_start_date' => '2027-01-31'])->save();
         $signature = hash_hmac('sha256', $payload, 'feature-test-secret');
         $this->call('POST', '/marketplace-test-webhook', [], [], [], [
             'HTTP_X_RAZORPAY_SIGNATURE' => $signature,
@@ -161,6 +169,17 @@ class MarketplaceTest extends TestCase
         $this->assertEquals(360, $order->fresh()->gateway_gst_paise);
         $this->assertSame('razorpay', $order->fresh()->gateway_fee_source);
         $this->assertSame(77060, $order->fresh()->teacherNetPaise());
+        $prepaid = DB::table('batch_subscriptions')->where('student_id', $other->id)->sole();
+        $this->assertSame('2027-01-30 18:30:00', $prepaid->starts_at);
+        $this->assertSame('2027-02-27 18:30:00', $prepaid->expires_at);
+        $this->assertFalse(BatchPayments::activeFor($other->id)->exists());
+        $this->travelTo(\Illuminate\Support\Carbon::parse($prepaid->starts_at));
         $this->assertTrue(BatchPayments::activeFor($other->id)->where('batch_id', $batch->id)->exists());
+
+        $this->travelTo(\Illuminate\Support\Carbon::parse($prepaid->expires_at)->subWeek());
+        $this->actingAs($other)->post(route('student.marketplace.checkout', $batch->id))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('2027-03-27 18:30:00', BatchPayments::activeFor($other->id)->value('expires_at'));
+        $this->post(route('student.marketplace.checkout', $batch->id))->assertConflict();
     }
 }
