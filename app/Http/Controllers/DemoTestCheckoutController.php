@@ -68,6 +68,7 @@ class DemoTestCheckoutController extends Controller
             'amount' => $amount,
             'currency' => 'INR',
             'name' => config('app.name'),
+            'image' => asset('seekhoza.png'),
             'description' => $demoVideo->title,
         ], 201);
     }

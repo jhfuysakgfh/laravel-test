@@ -8,7 +8,7 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .bar,.actions,nav,.logo,.button,.tag,.features>div{display:flex;align-items:center}
 .bar{justify-content:space-between;min-height:84px}
 .logo{gap:9px;font-size:29px;font-weight:700;letter-spacing:-1px}
-.logo svg{background:var(--wine);color:white;width:41px;height:41px;padding:6px;border-radius:4px 4px 20px 20px}
+.logo .seekhoza-logo{width:54px;height:54px}
 nav{gap:clamp(18px,2vw,32px);font-size:15px}
 .actions{gap:16px}
 header .actions{gap:28px}
@@ -79,7 +79,7 @@ h1{font-size:min(9.3vw,54px)}
 ol{margin:0}
 .bar{min-height:72px}
 .logo{font-size:21px;gap:6px}
-.logo svg{width:33px;height:33px}
+.logo .seekhoza-logo{width:33px;height:33px}
 header .actions{gap:14px}
 header .button{padding:9px 13px;font-size:13px;border-radius:10px}
 .login{font-size:14px}
@@ -168,7 +168,7 @@ footer{background:#301d1e;color:#e3d7c6;font-size:15px}
 }
 @media(max-width:405px){
     header .logo{font-size:18px;gap:4px}
-    header .logo svg{width:27px;height:27px;padding:4px}
+    header .logo .seekhoza-logo{width:32px;height:32px}
     header .button{padding:8px;font-size:12px}
     header .menu{padding:5px}
     header .bar{gap:0;flex-wrap:nowrap}
@@ -575,11 +575,15 @@ footer{background:#301d1e;color:#e3d7c6;font-size:15px}
 }
 .footer-columns > div {display:flex;flex-direction:column;align-items:flex-start;gap:7px}
 .footer-columns .logo {color:white;font-size:25px;margin-bottom:4px}
-.footer-columns .logo svg {width:34px;height:34px}
+.footer-columns .logo .seekhoza-logo {width:54px;height:54px}
 .footer-columns h3 {margin:6px 0 9px;color:white}
 .footer-columns p {color:inherit;font-size:15px;line-height:1.5;margin:0}
 .footer-columns a:not(.logo) {font-weight:500}
 .footer-columns .email {display:flex;align-items:center;gap:8px;color:#ffda77;margin-top:4px}
+.social-links {display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;padding:12px 0;border-top:1px solid #ffffff30;font-size:15px}
+.social-links strong {color:white}
+.social-links a {color:#ffda77;padding:8px 0}
+@media(max-width:540px){.social-links strong {width:100%}}
 .footer-bottom {
     border-top:1px solid #ffffff30;
     padding:18px 0;

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="{{ asset('seekhoza.png') }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') | {{ config('app.name') }}</title>
     <link rel="stylesheet" href="{{ asset('workspace.css') }}">
@@ -27,7 +28,7 @@
 
     <aside class="workspace-sidebar">
         <a class="workspace-brand" href="{{ route($user->role.'.dashboard') }}">
-            <span aria-hidden="true">SZ</span> {{ config('app.name') }}
+            @include('layouts.logo') {{ config('app.name') }}
         </a>
         <button class="portal-nav-toggle" type="button" aria-expanded="false" aria-controls="portal-navigation" hidden>Menu</button>
         <nav id="portal-navigation" aria-label="{{ ucfirst($user->role) }} navigation">

@@ -27,6 +27,7 @@
                 amount: @js($amount),
                 currency: 'INR',
                 name: @js(config('app.name')),
+                image: @js(asset('seekhoza.png')),
                 description: @js($course->title),
                 theme: { color: '#8f4e2e' },
                 handler: () => window.location.assign(@js(route('student.marketplace.index'))),

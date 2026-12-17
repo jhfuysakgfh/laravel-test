@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
+    <link rel="icon" type="image/png" href="{{ asset('seekhoza.png') }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ ucfirst(config('app.name')) }} | Teach anywhere. Learn everywhere.</title>
     <link rel="canonical" href="{{ rtrim(config('app.url'), '/') }}/">
@@ -32,7 +33,7 @@
 </div>
 <header>
     <div class="wrap bar">
-        <a class="logo" href="{{ url('/') }}"><svg aria-hidden="true"><use href="#cap"/></svg>{{ $brand }}</a>
+        <a class="logo" href="{{ url('/') }}">@include('layouts.logo'){{ $brand }}</a>
         <button class="menu" aria-controls="navigation" aria-expanded="false" aria-label="Toggle navigation">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
@@ -291,7 +292,7 @@
     <div class="wrap">
         <div class="footer-columns">
             <div>
-                <a class="logo" href="#top"><svg aria-hidden="true"><use href="#cap"/></svg>{{ $brand }}</a>
+                <a class="logo" href="#top">@include('layouts.logo'){{ $brand }}</a>
                 <p>Teach anywhere. Learn everywhere.</p>
                 <p>Mobile app coming soon</p>
             </div>
@@ -323,6 +324,14 @@
                     admin@seekhoza.com
                 </a>
             </div>
+        </div>
+        <div class="social-links" role="group" aria-label="Follow Seekhoza">
+            <strong>Follow us</strong>
+            <a href="https://www.pinterest.com/seekhoza/" target="_blank" rel="noopener noreferrer">Pinterest</a>
+            <a href="https://www.youtube.com/channel/UC8gFmwfavbsOcfDzIv4VxUw" target="_blank" rel="noopener noreferrer">YouTube</a>
+            <a href="https://www.linkedin.com/company/144258275/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="https://www.instagram.com/seekhoza/" target="_blank" rel="noopener noreferrer">Instagram</a>
+            <a href="https://www.facebook.com/profile.php?id=61597368281440" target="_blank" rel="noopener noreferrer">Facebook</a>
         </div>
         <div class="footer-bottom">
             <span>&copy; {{ date('Y') }} {{ $brand }}. All rights reserved.</span>

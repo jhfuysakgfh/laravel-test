@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="{{ asset('seekhoza.png') }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') | {{ config('app.name') }}</title>
     <style>
@@ -31,7 +32,7 @@
 <body>
     <header>
         <div class="shell nav">
-            <a href="{{ url('/') }}">{{ config('app.name') }}</a>
+            <a href="{{ url('/') }}">@include('layouts.logo') {{ config('app.name') }}</a>
             @yield('navigation')
         </div>
     </header>

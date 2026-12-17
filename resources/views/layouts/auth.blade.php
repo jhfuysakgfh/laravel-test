@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="{{ asset('seekhoza.png') }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') | {{ config('app.name') }}</title>
     <link rel="stylesheet" href="{{ asset('admin.css') }}">
@@ -21,9 +22,7 @@
         <div class="auth-panel">
             @hasSection('auth-class')
                 <a href="{{ url('/') }}" class="campus-brand">
-                    <svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M2 7q7-2 14 3 7-5 14-3v18q-7-2-14 2-7-4-14-2zM16 10v17M7 3l9 3 9-3"/>
-                    </svg>
+                    @include('layouts.logo')
                     {{ config('app.name') }}
                 </a>
             @endif

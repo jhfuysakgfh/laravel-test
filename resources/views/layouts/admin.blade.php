@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="{{ asset('seekhoza.png') }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') | {{ config('app.name') }}</title>
     <link rel="stylesheet" href="{{ asset('admin.css') }}">
@@ -13,7 +14,7 @@
     <div class="admin-layout">
         <aside class="sidebar">
             <a class="brand" href="{{ route('admin.dashboard') }}">
-                <span class="brand-mark" aria-hidden="true">SZ</span>
+                @include('layouts.logo')
                 <span>{{ config('app.name') }}</span>
             </a>
 

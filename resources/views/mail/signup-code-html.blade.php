@@ -20,7 +20,7 @@
                 <tr><td bgcolor="#291c1d" style="padding:22px 28px;border-radius:19px 19px 0 0;border-bottom:4px solid #edaa75">
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                         <tr>
-                            <td width="40" height="40" align="center" bgcolor="#f4b681" style="font:bold 16px Arial,sans-serif;color:#2a1811;border-radius:12px">SZ</td>
+                            <td width="52"><img src="{{ str_starts_with(config('app.url'), 'https://') ? rtrim(config('app.url'), '/').'/seekhoza.png' : 'data:image/png;base64,'.base64_encode(file_get_contents(public_path('seekhoza.png'))) }}" alt="" width="52" height="52" style="display:block;border-radius:50%"></td>
                             <td style="padding-left:12px;font:bold 27px Georgia,serif;color:#fff5e9">seekhoza</td>
                         </tr>
                     </table>
