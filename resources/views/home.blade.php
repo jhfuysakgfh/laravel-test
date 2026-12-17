@@ -7,6 +7,7 @@
     <title>{{ ucfirst(config('app.name')) }} | Teach anywhere. Learn everywhere.</title>
     <link rel="canonical" href="{{ rtrim(config('app.url'), '/') }}/">
     <meta name="description" content="Teach worldwide or choose your own teacher for live online classes on {{ config('app.name') }}. Teachers can publish courses, manage batches and track earnings.">
+    <meta name="p:domain_verify" content="30004df7d7f2c2e8e5e8bc6cd10f61d5"/>
     <link rel="stylesheet" href="{{ asset('home.css') }}">
 </head>
 <body id="top">
