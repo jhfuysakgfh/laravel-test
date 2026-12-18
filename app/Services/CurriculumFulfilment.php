@@ -34,12 +34,26 @@ class CurriculumFulfilment
             ->load('academicClass.board', 'subject')->keyBy('class_id');
         $topics = array_map(self::normalize(...), [$video->title, $video->topic]);
         $matched = false;
-        $requests = StudentCurriculumRequest::with('student:id,preferred_class_id,board')
-            ->whereHas('student', fn ($q) => $q->whereIn('preferred_class_id', $offerings->keys()))
+        $requests = StudentCurriculumRequest::with('student:id,preferred_class_id,board,role')
+            ->whereHas('student', fn ($q) => $q->where(fn ($user) => $user
+                ->whereIn('preferred_class_id', $offerings->keys())->orWhere('role', 'admin')))
             ->where(fn ($q) => $q->where('status', '!=', 'fulfilled')->orWhereHas('demos'));
 
         foreach ($requests->lazyById() as $item) {
             $offering = $offerings->get($item->student?->preferred_class_id);
+            if (!$offering && $item->student?->role === 'admin') {
+                $offering = $offerings->first(function ($candidate) use ($item) {
+                    $class = $candidate->academicClass;
+                    $curricula = [$class->name, (string) $class->grade_number, 'Class '.$class->grade_number];
+                    foreach (array_filter([$class->board?->name]) as $board) {
+                        $curricula[] = $board.' '.$class->name;
+                        $curricula[] = $board.' Class '.$class->grade_number;
+                    }
+
+                    return self::subject($item->subject) === self::subject($candidate->subject->name)
+                        && in_array(self::normalize($item->curriculum), array_map(self::normalize(...), $curricula), true);
+                });
+            }
             if (!$offering || self::subject($item->subject) !== self::subject($offering->subject->name)) {
                 continue;
             }
@@ -65,8 +79,9 @@ class CurriculumFulfilment
             if ($request->status !== 'fulfilled') {
                 $request->status = 'fulfilled';
                 $request->save();
+                $route = $request->student?->role === 'admin' ? 'admin.student-curriculum-requests.index' : 'student.curriculum-requests.index';
                 PortalNotification::deliver(User::whereKey($request->student_id), 'Curriculum request - Fulfilled',
-                    $request->chapter.' — A teacher uploaded a demo. It will be available after approval.', 'student.curriculum-requests.index');
+                    $request->chapter.' — A teacher uploaded a demo. It will be available after approval.', $route);
             }
         }
         if ($target && !$matched) {
@@ -84,8 +99,9 @@ class CurriculumFulfilment
                 if ($item->status === 'fulfilled' && !$item->demos()->exists()) {
                     $item->status = 'pending';
                     $item->save();
+                    $route = $item->student?->role === 'admin' ? 'admin.student-curriculum-requests.index' : 'student.curriculum-requests.index';
                     PortalNotification::deliver(User::whereKey($item->student_id), 'Curriculum request reopened',
-                        $item->chapter, 'student.curriculum-requests.index');
+                        $item->chapter, $route);
                 }
             }
         });

@@ -17,7 +17,7 @@ class CurriculumRequestController extends Controller
     {
         return view('teacher.curriculum-requests', [
             'user' => $request->user(),
-            'requests' => StudentCurriculumRequest::forTeachers()->simplePaginate(20),
+            'requests' => StudentCurriculumRequest::forTeachers()->with('student:id,name,role')->simplePaginate(20),
         ]);
     }
 

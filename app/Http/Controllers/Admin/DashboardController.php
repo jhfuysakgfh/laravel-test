@@ -27,7 +27,7 @@ class DashboardController extends Controller
             ->with('uploader:id,name')->latest('id')->limit(5)->get();
 
         return view('admin.dashboard', [
-            'totalNotes' => Note::byTeachers()->count(),
+            'totalNotes' => Note::byPortalStaff()->count(),
             'totalClasses' => AcademicClass::count(),
             'totalLessons' => Lesson::count(),
             'totalStudents' => $accountCounts->get('student', 0),

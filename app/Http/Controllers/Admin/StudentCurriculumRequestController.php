@@ -14,11 +14,28 @@ class StudentCurriculumRequestController extends Controller
 {
     public function index()
     {
-        $requests = StudentCurriculumRequest::with('student:id,name')
+        $requests = StudentCurriculumRequest::with('student:id,name,role')
             ->orderByRaw("CASE WHEN status = 'fulfilled' THEN 1 ELSE 0 END")
             ->latest('id')->simplePaginate(20);
 
         return view('admin.student-curriculum-requests', compact('requests'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'curriculum' => ['required', 'string', 'max:150'],
+            'subject' => ['required', 'string', 'max:150'],
+            'chapter' => ['required', 'string', 'max:180'],
+            'details' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $data['student_id'] = $request->user()->id;
+        DB::transaction(function () use ($data) {
+            StudentCurriculumRequest::create($data);
+        });
+
+        return back()->with('success', 'Demo topic request added by admin.');
     }
 
     public function update(Request $request, StudentCurriculumRequest $curriculumRequest)

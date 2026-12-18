@@ -8,7 +8,9 @@ use App\Models\DemoVideo;
 use App\Models\DemoVideoSubscription;
 use App\Models\LiveClass;
 use App\Models\Note;
+use App\Models\PortalNotification;
 use App\Models\StudentCurriculumRequest;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\File;
@@ -24,8 +26,8 @@ class NoteController extends Controller
             ? mb_substr(trim($search), 0, 150)
             : '';
 
-        $query = Note::with('uploader:id,name', 'classSubject.academicClass', 'classSubject.subject')
-            ->when($user->role === 'admin', fn ($query) => $query->byTeachers())
+        $query = Note::with('uploader:id,name,role', 'classSubject.academicClass', 'classSubject.subject')
+            ->when($user->role === 'admin', fn ($query) => $query->byPortalStaff())
             ->when($user->role === 'student', fn ($query) => $query->forStudentClass($user))
             ->when($user->role === 'teacher', fn ($query) => $query->where('user_id', $user->id));
 
@@ -51,6 +53,10 @@ class NoteController extends Controller
         $data = compact('notes', 'user', 'search', 'uploadCount');
 
         if ($user->role === 'teacher') {
+            $data['classes'] = ClassSubject::uploadOptions();
+        }
+
+        if ($user->role === 'admin') {
             $data['classes'] = ClassSubject::uploadOptions();
         }
 
@@ -122,6 +128,38 @@ class NoteController extends Controller
         }
 
         return back()->with('success', 'Note uploaded and available to students.');
+    }
+
+    public function storeForAdmin(Request $request)
+    {
+        abort_unless($request->user()->role === 'admin', 403);
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'class_id' => ['required', 'integer'],
+            'class_subject_id' => ['required', 'integer'],
+            'topic' => ['required', 'string', 'max:150'],
+            'note' => ['required', File::types(['pdf'])->max('10mb')],
+        ]);
+
+        $classSubject = ClassSubject::forUpload($data['class_id'], $data['class_subject_id']);
+        $path = $data['note']->store('notes', 'local');
+        abort_if($path === false, 500, 'Unable to store the note.');
+
+        try {
+            Note::create([
+                'user_id' => $request->user()->id,
+                'title' => $data['title'],
+                'class_subject_id' => $classSubject->id,
+                'topic' => $data['topic'],
+                'file_path' => $path,
+            ]);
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
+
+        return back()->with('success', 'Note uploaded by admin and made available to students.');
     }
 
     public function preview(Request $request, Note $note)

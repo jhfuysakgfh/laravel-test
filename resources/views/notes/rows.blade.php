@@ -11,7 +11,7 @@
             @endif
             <small>
                 @if($user->role !== 'teacher')
-                    {{ $note->uploader?->name ?? config('app.name') }} ·
+                    {{ $note->uploader?->role === 'admin' ? 'Admin' : ($note->uploader?->name ?? config('app.name')) }} ·
                 @endif
                 {{ $note->created_at->format('d M Y') }}
             </small>

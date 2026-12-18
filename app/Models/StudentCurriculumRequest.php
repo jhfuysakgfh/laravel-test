@@ -20,7 +20,7 @@ class StudentCurriculumRequest extends Model
 
     public function scopeForTeachers(Builder $query): Builder
     {
-        return $query->select('id', 'curriculum', 'subject', 'chapter', 'details', 'status', 'created_at')
+        return $query->select('id', 'student_id', 'curriculum', 'subject', 'chapter', 'details', 'status', 'created_at')
             ->latest('id');
     }
 

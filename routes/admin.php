@@ -24,6 +24,7 @@ Route::post('/payout-accounts/{teacher}/details', [TeacherPayoutController::clas
     ->middleware('throttle:8,1,payout-account-details')->name('payout-accounts.details');
 Route::patch('/payout-accounts/{teacher}', [TeacherPayoutController::class, 'reviewAccount'])->whereNumber('teacher')->name('payout-accounts.review');
 Route::get('/student-curriculum-requests', [AdminStudentCurriculumRequestController::class, 'index'])->name('student-curriculum-requests.index');
+Route::post('/student-curriculum-requests', [AdminStudentCurriculumRequestController::class, 'store'])->name('student-curriculum-requests.store');
 Route::patch('/student-curriculum-requests/{curriculumRequest}', [AdminStudentCurriculumRequestController::class, 'update'])->name('student-curriculum-requests.update');
 Route::get('/demo-videos', [TeachingActivityController::class, 'demoVideos'])->name('demo-videos.index');
 Route::delete('/demo-videos/{demoVideo}', \App\Http\Controllers\Admin\DeleteDemoVideoController::class)->name('demo-videos.destroy');
@@ -37,5 +38,6 @@ Route::get('/live-classes/{liveClass}/join', [LiveClassController::class, 'join'
 
 Route::get('/books', fn () => redirect()->route('admin.notes.index'))->name('books.index');
 Route::get('/notes', [NoteController::class, 'index'])->name('notes.index');
+Route::post('/notes', [NoteController::class, 'storeForAdmin'])->name('notes.store');
 Route::get('/notes/{note}/preview', [NoteController::class, 'preview'])->name('notes.preview');
 Route::get('/notes/{note}/download', [NoteController::class, 'download'])->name('notes.download');

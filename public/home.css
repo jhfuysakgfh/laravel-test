@@ -580,9 +580,13 @@ footer{background:#301d1e;color:#e3d7c6;font-size:15px}
 .footer-columns p {color:inherit;font-size:15px;line-height:1.5;margin:0}
 .footer-columns a:not(.logo) {font-weight:500}
 .footer-columns .email {display:flex;align-items:center;gap:8px;color:#ffda77;margin-top:4px}
-.social-links {display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;padding:12px 0;border-top:1px solid #ffffff30;font-size:15px}
+.social-links {display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:12px 0;border-top:1px solid #ffffff30;font-size:15px}
 .social-links strong {color:white}
-.social-links a {color:#ffda77;padding:8px 0}
+.social-links a {display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#fff;padding:8px;transition:transform .2s ease,box-shadow .2s ease}
+.social-links a:hover,.social-links a:focus-visible {transform:translateY(-2px);box-shadow:0 3px 10px #0003}
+.social-links a:focus-visible {outline:2px solid white;outline-offset:3px}
+.social-links img {display:block;width:22px;height:22px;object-fit:contain}
+.social-links svg {display:block;width:22px;height:22px}
 @media(max-width:540px){.social-links strong {width:100%}}
 .footer-bottom {
     border-top:1px solid #ffffff30;

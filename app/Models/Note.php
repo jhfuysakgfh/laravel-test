@@ -31,8 +31,8 @@ class Note extends Model
             ->orWhereHas('classSubject', fn ($subject) => $subject->available()->where('class_id', $student->preferred_class_id)));
     }
 
-    public function scopeByTeachers(Builder $query): Builder
+    public function scopeByPortalStaff(Builder $query): Builder
     {
-        return $query->whereHas('uploader', fn (Builder $uploader) => $uploader->where('role', 'teacher'));
+        return $query->whereHas('uploader', fn (Builder $uploader) => $uploader->whereIn('role', ['teacher', 'admin']));
     }
 }
