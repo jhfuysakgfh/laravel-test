@@ -18,6 +18,7 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $teacherCount = User::where('role', 'teacher')->count();
         $availableDemos = DemoVideo::approved()->forStudentClass($user)->withAvailableMedia();
         $availableDemoIds = (clone $availableDemos)->select('demo_videos.id');
 
@@ -108,7 +109,7 @@ class DashboardController extends Controller
             ->orderBy('grade_number')->orderBy('class_id')
             ->orderBy('teacher_id')->limit(5)->get();
 
-        return view('student.dashboard', compact('selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user',
+        return view('student.dashboard', compact('selectedClass', 'preferredSubject', 'subjectTeachers', 'notes', 'user', 'teacherCount',
             'demoClass', 'demoSubjects', 'subjectVideos', 'generalVideos', 'sessions', 'liveClassUpdates', 'now', 'chatGroups', 'demoRenewals', 'batchRenewals'));
     }
 }

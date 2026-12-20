@@ -42,6 +42,7 @@
 
     @include('layouts.dashboard-summary', ['metrics' => [
         ['My subjects', $demoSubjects->count(), 'View subjects', '#subjects-heading', '▦'],
+        ['Teachers', $teacherCount.'+', 'View teachers', '#preferred-subject', '◉'],
         ['Live class previews', $sessions->count(), 'View full schedule', route('student.live-classes.index'), '◷'],
         ['Available demo videos', count($subjectVideos) + count($generalVideos), 'View demo videos', '#student-videos-heading', '▷'],
         ['Recent notes', $notes->count(), 'Find notes', '#recent-notes-heading', '▤'],

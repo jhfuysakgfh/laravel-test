@@ -103,6 +103,7 @@
 
     @php
         $metrics = [['Notes uploaded', $uploadCount, 'View my notes', '#uploads-heading', '▤']];
+        $metrics[] = ['Students', $studentCount.'+', 'View subscribers', '#video-subscriptions-heading', '◉'];
         if (isset($sessions) && ($hasApprovedTeachingDemo || $sessions->isNotEmpty())) {
             $metrics[] = ['Live class previews', $sessions->count(), 'View full schedule', route('teacher.live-classes.index'), '◷'];
         }

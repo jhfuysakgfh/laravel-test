@@ -61,6 +61,7 @@ class NoteController extends Controller
         }
 
         if ($user->role === 'teacher' && $request->routeIs('teacher.dashboard')) {
+            $data['studentCount'] = User::where('role', 'student')->count();
             $data['recentRequests'] = StudentCurriculumRequest::forTeachers()
                 ->where('status', '!=', 'fulfilled')->limit(3)->get();
             $availableDemos = DemoVideo::where('user_id', $user->id)->withAvailableMedia();
