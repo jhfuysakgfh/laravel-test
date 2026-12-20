@@ -3,6 +3,7 @@
 use App\Http\Controllers\DemoVideoController;
 use App\Http\Controllers\DemoTestCheckoutController;
 use App\Http\Controllers\LiveClassController;
+use App\Http\Controllers\LiveClassActivityController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\Student\CurriculumRequestController;
 use App\Http\Controllers\Student\DashboardController;
@@ -18,6 +19,8 @@ Route::post('/curriculum-requests', [CurriculumRequestController::class, 'store'
     ->middleware('throttle:8,1,student-curriculum-requests')->name('curriculum-requests.store');
 Route::get('/live-classes', [LiveClassController::class, 'index'])->name('live-classes.index');
 Route::get('/live-classes/{liveClass}/join', [LiveClassController::class, 'join'])->name('live-classes.join');
+Route::post('/live-classes/{liveClass}/attendance/{checkpoint}', [LiveClassActivityController::class, 'checkIn'])->name('live-classes.attendance');
+Route::post('/live-class-activities/{activity}/answer', [LiveClassActivityController::class, 'answer'])->name('live-classes.activities.answer');
 Route::get('/demo-videos', [DemoVideoController::class, 'index'])->name('demo-videos.index');
 Route::get('/demo-videos/{demoVideo}/play', [DemoVideoController::class, 'play'])->name('demo-videos.play');
 Route::get('/demo-videos/{demoVideo}/stream/{asset}', [DemoVideoController::class, 'stream'])

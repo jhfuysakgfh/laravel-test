@@ -55,6 +55,16 @@ class LiveClass extends Model
             ->whereHas('student', fn (Builder $student) => $student->where('role', 'student'));
     }
 
+    public function activities(): HasMany
+    {
+        return $this->hasMany(LiveClassActivity::class);
+    }
+
+    public function attendance(): HasMany
+    {
+        return $this->hasMany(LiveClassAttendance::class);
+    }
+
     public function audienceCount(): int
     {
         return (int) ($this->demo_video_id ? $this->demo_subscribers_count : $this->students_count);

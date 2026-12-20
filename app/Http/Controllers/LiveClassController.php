@@ -26,7 +26,7 @@ class LiveClassController extends Controller
     {
         $user = $request->user();
         $now = CarbonImmutable::now();
-        $sessions = LiveClass::with('teacher:id,name', 'classSubject.academicClass', 'classSubject.subject')
+        $sessions = LiveClass::with('teacher:id,name', 'classSubject.academicClass', 'classSubject.subject', 'activities.answers', 'attendance.student:id,name')
             ->scheduled($now)
             ->when(
                 $user->role === 'teacher',

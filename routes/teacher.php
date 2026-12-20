@@ -5,6 +5,7 @@ use App\Http\Controllers\DemoVideoUploadController;
 use App\Http\Controllers\EarningsController;
 use App\Http\Controllers\GoogleCalendarConnectionController;
 use App\Http\Controllers\LiveClassController;
+use App\Http\Controllers\LiveClassActivityController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\Student\CurriculumRequestController;
 use App\Http\Controllers\SyllabusController;
@@ -26,6 +27,7 @@ Route::put('/payout-account', [TeacherPayoutController::class, 'saveAccount'])
     ->middleware('throttle:8,1,payout-account-save')->name('payout-accounts.save');
 Route::get('/live-classes', [LiveClassController::class, 'index'])->name('live-classes.index');
 Route::post('/live-classes', [LiveClassController::class, 'store'])->name('live-classes.store');
+Route::post('/live-classes/{liveClass}/activities', [LiveClassActivityController::class, 'store'])->name('live-classes.activities.store');
 Route::get('/live-classes/{liveClass}/join', [LiveClassController::class, 'join'])->name('live-classes.join');
 Route::patch('/live-classes/{liveClass}/schedule', [LiveClassController::class, 'reschedule'])->name('live-classes.reschedule');
 Route::patch('/live-classes/{liveClass}/cancel', [LiveClassController::class, 'cancel'])->name('live-classes.cancel');
