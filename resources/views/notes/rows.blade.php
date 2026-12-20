@@ -10,6 +10,9 @@
                 ], fn ($value) => $value !== null)) }}</small>
             @endif
             <small>
+                @if($note->folder)
+                    Folder: {{ $note->folder->name }} Â·
+                @endif
                 @if($user->role !== 'teacher')
                     {{ $note->uploader?->role === 'admin' ? 'Admin' : ($note->uploader?->name ?? config('app.name')) }} ·
                 @endif

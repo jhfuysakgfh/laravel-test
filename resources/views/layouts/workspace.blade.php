@@ -45,7 +45,7 @@
                     <span class="nav-icon" aria-hidden="true">₹</span>Earnings
                 </a>
             @endif
-            <a href="{{ route($user->role.'.notes.index') }}{{ $user->role === 'teacher' ? '#uploads-heading' : '' }}"
+            <a href="{{ route($user->role.'.notes.index') }}{{ $user->role === 'teacher' ? '#file-manager' : '' }}"
                @if(request()->routeIs($user->role.'.notes.index')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9636;</span>Notes</a>
             <a href="{{ route($user->role.'.demo-videos.index') }}"
                @if(request()->routeIs($user->role.'.demo-videos.index')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9655;</span>Demo videos</a>

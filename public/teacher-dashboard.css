@@ -32,6 +32,8 @@
     max-width: 52rem;
     scroll-margin-top: 1rem;
 }
+.teacher-upload { scroll-margin-top: 1.5rem; }
+.teacher-upload h2 { margin-top: 0; }
 .upload-close {
     float: right;
     margin-left: .5rem;
@@ -81,6 +83,9 @@
     text-align: center;
 }
 .teacher-materials .teacher-note-list:has(.empty) { border: 0; }
+.notes-folders { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 1rem; }
+.notes-folders a { padding: .45rem .7rem; border: 1px solid var(--line); border-radius: .6rem; color: var(--accent); text-decoration: none; }
+.notes-folders a[aria-current="page"] { color: var(--field); background: var(--accent); border-color: var(--accent); }
 .teacher-materials .demo-video-grid article { max-width: none; }
 @container (max-width: 39rem) {
     .workspace-teacher .teacher-actions { display: grid; grid-template-columns: minmax(0, 1fr); }

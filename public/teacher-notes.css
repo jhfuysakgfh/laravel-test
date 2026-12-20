@@ -1,0 +1,77 @@
+.note-manager-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+    padding: clamp(1.25rem, 2vw, 2rem);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: linear-gradient(120deg, #35232a, #512f39);
+}
+.note-manager-header h1 { margin: .15rem 0 .35rem; font-size: clamp(1.65rem, 2.2vw, 2.2rem); }
+.note-manager-header p { margin: 0; color: var(--muted); }
+.note-manager-eyebrow { margin: 0 0 .25rem; color: var(--accent); font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
+.note-manager-header .workspace-button { flex: none; text-decoration: none; }
+.note-manager-upload { margin-bottom: 1rem; }
+.note-manager-upload .section-heading { align-items: center; margin-bottom: .75rem; }
+.note-manager-upload h2, .note-manager-files h2, .note-manager-sidebar h2 { margin: 0; }
+.note-manager-upload .field-help { margin: .3rem 0 0; }
+.note-manager-current-folder, .note-manager-file-count {
+    flex: none;
+    padding: .45rem .7rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: .82rem;
+}
+.note-manager-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem 1rem; align-items: end; }
+.note-manager-field { min-width: 0; }
+.note-manager-field label { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.note-manager-field label span { color: var(--muted); font-size: .78rem; font-weight: 450; }
+.note-manager-wide { grid-column: 1 / -1; }
+.note-manager-submit { display: flex; justify-content: flex-end; margin-top: .6rem; }
+.note-manager-submit .workspace-button { min-width: 11rem; }
+.note-manager-layout { display: grid; grid-template-columns: minmax(13rem, .72fr) minmax(0, 2.3fr); gap: 1rem; align-items: start; }
+.note-manager-sidebar, .note-manager-files { min-width: 0; margin: 0; }
+.note-manager-sidebar { padding: 1rem; }
+.note-manager-sidebar-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: .8rem; }
+.note-manager-sidebar-heading > span { color: var(--muted); font-size: .8rem; }
+.note-manager-folder-list { display: grid; gap: .3rem; }
+.note-manager-folder-list a {
+    display: flex;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .7rem .75rem;
+    border: 1px solid transparent;
+    border-radius: .6rem;
+    color: var(--ink);
+    text-decoration: none;
+}
+.note-manager-folder-list a > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-manager-folder-list a > span:last-child { color: var(--muted); font-size: .82rem; }
+.note-manager-folder-list a:hover { background: var(--wash); }
+.note-manager-folder-list a[aria-current="page"] { border-color: var(--line); background: var(--wash); color: var(--accent); font-weight: 750; }
+.note-manager-create-folder { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.note-manager-create-folder label { display: block; margin-bottom: .4rem; font-size: .88rem; font-weight: 700; }
+.note-manager-create-folder > div { display: flex; gap: .4rem; }
+.note-manager-create-folder input { min-width: 0; width: 100%; padding: .55rem .65rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--field); color: var(--ink); font: inherit; }
+.note-manager-create-folder button { width: 2.65rem; flex: none; border: 0; border-radius: .5rem; background: var(--accent); color: var(--field); font-size: 1.35rem; cursor: pointer; }
+.note-manager-files > .section-heading { align-items: center; margin-bottom: .8rem; }
+.note-manager-files .notes-search { margin-bottom: .8rem; }
+.note-manager-list { border-top: 1px solid var(--line); }
+.note-manager-list .note { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem .25rem; }
+.note-manager-list .note > div:first-child { min-width: 0; }
+.note-manager-list .note-actions { flex: none; }
+.note-manager-list .empty { padding: 2rem 1rem; border: 1px dashed var(--line); border-radius: .65rem; color: var(--muted); text-align: center; }
+@media (max-width: 52rem) {
+    .note-manager-header { align-items: flex-start; flex-direction: column; }
+    .note-manager-layout { grid-template-columns: 1fr; }
+    .note-manager-folder-list { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+}
+@media (max-width: 36rem) {
+    .note-manager-form { grid-template-columns: 1fr; }
+    .note-manager-wide { grid-column: auto; }
+    .note-manager-files .note { align-items: flex-start; flex-direction: column; }
+    .note-manager-upload .section-heading { align-items: flex-start; flex-direction: column; }
+}

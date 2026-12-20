@@ -16,7 +16,7 @@
             <h1 id="teacher-heading">Teacher dashboard</h1>
             <p>Upload and manage PDF notes and demo videos for students.</p>
             <div class="teacher-actions">
-                <a class="teacher-primary-action" href="#note-title">Upload a note</a>
+                <a class="teacher-primary-action" href="#upload-heading">Upload a note</a>
                 <a class="teacher-secondary-action" href="{{ route('teacher.syllabi.index') }}">View student syllabus requests</a>
                 @isset($recentDemoVideos)
                     <a class="teacher-secondary-action" href="#video-title">Upload a demo video</a>
@@ -49,14 +49,14 @@
         @isset($recentDemoVideos)
             @include('demo-videos.upload')
         @endisset
-        <section class="workspace-card teacher-upload" aria-labelledby="upload-heading">
+        <section id="note-title" class="workspace-card teacher-upload" aria-labelledby="upload-heading">
             <h2 id="upload-heading">Upload a note</h2>
             <p class="teacher-card-description">Uploaded notes appear in the student library.</p>
             <form method="POST" action="{{ route('teacher.notes.store') }}" enctype="multipart/form-data" class="note-form">
                 @csrf
                 <input type="hidden" name="_upload_form" value="note">
-                <label for="note-title">Title</label>
-                <input id="note-title" name="title" value="{{ old('_upload_form') === 'note' ? old('title') : '' }}" placeholder="e.g. Fractions practice" maxlength="150" @if(old('_upload_form') === 'note' && $errors->has('title')) aria-invalid="true" aria-describedby="note-title-error" @endif required>
+                <label for="note-title-input">Title</label>
+                <input id="note-title-input" name="title" value="{{ old('_upload_form') === 'note' ? old('title') : '' }}" placeholder="e.g. Fractions practice" maxlength="150" @if(old('_upload_form') === 'note' && $errors->has('title')) aria-invalid="true" aria-describedby="note-title-error" @endif required>
                 @if(old('_upload_form') === 'note')
                     @error('title')
                         <p id="note-title-error" class="teacher-field-error">{{ $message }}</p>
@@ -64,6 +64,14 @@
                 @endif
 
                 @include('layouts.curriculum-fields', ['form' => 'note'])
+
+                <label for="note-folder">Folder</label>
+                <select id="note-folder" name="folder_id">
+                    <option value="">Unfiled</option>
+                    @foreach($folders as $folder)
+                        <option value="{{ $folder->id }}" @selected((string) (old('folder_id', $selectedFolderId) ?? '') === (string) $folder->id)>{{ $folder->name }}</option>
+                    @endforeach
+                </select>
 
                 <label for="note-file">Choose a PDF</label>
                 <input id="note-file" type="file" name="note" accept=".pdf,application/pdf" aria-describedby="note-file-help{{ $errors->has('note') ? ' note-file-error' : '' }}" @if($errors->has('note')) aria-invalid="true" @endif required>
@@ -164,6 +172,21 @@
 
         <section class="workspace-card teacher-library" aria-labelledby="uploads-heading">
             <h2 id="uploads-heading">My notes</h2>
+            <form method="POST" action="{{ route('teacher.note-folders.store') }}" class="notes-search">
+                @csrf
+                <label for="new-note-folder">Create folder</label>
+                <input id="new-note-folder" name="name" maxlength="100" placeholder="e.g. Algebra worksheets" required>
+                <button type="submit">Add folder</button>
+            </form>
+            <nav class="notes-folders" aria-label="Note folders">
+                <a href="{{ route('teacher.dashboard') }}#uploads-heading" @if(!$selectedFolderId) aria-current="page" @endif>All notes ({{ $uploadCount }})</a>
+                @foreach($folders as $folder)
+                    <a href="{{ route('teacher.dashboard', ['folder_id' => $folder->id]) }}#uploads-heading" @if((int) $selectedFolderId === $folder->id) aria-current="page" @endif>{{ $folder->name }} ({{ $folder->notes_count }})</a>
+                @endforeach
+            </nav>
+            @if($selectedFolderId)
+                <a class="workspace-button" href="{{ route('teacher.dashboard', ['folder_id' => $selectedFolderId]) }}#upload-heading">Upload into this folder</a>
+            @endif
             <p class="teacher-card-description">
                 @if($notes->count())
                     Showing {{ $notes->firstItem() }}–{{ $notes->lastItem() }} of {{ number_format($notes->total()) }} {{ $search !== '' ? Str::plural('match', $notes->total()) : Str::plural('upload', $notes->total()) }}

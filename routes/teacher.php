@@ -46,5 +46,6 @@ Route::get('/demo-videos/{demoVideo}/stream/{asset}', [DemoVideoController::clas
 Route::get('/dashboard', [NoteController::class, 'index'])->name('dashboard');
 Route::get('/notes', [NoteController::class, 'index'])->name('notes.index');
 Route::post('/notes', [NoteController::class, 'store'])->name('notes.store');
+Route::post('/note-folders', [NoteController::class, 'createFolder'])->name('note-folders.store');
 Route::get('/notes/{note}/preview', [NoteController::class, 'preview'])->name('notes.preview');
 Route::get('/notes/{note}/download', [NoteController::class, 'download'])->name('notes.download');

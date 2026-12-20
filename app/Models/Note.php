@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Note extends Model
 {
-    protected $fillable = ['user_id', 'title', 'file_path', 'class_subject_id', 'topic'];
+    protected $fillable = ['user_id', 'folder_id', 'title', 'file_path', 'class_subject_id', 'topic'];
 
     public function classSubject(): BelongsTo
     {
@@ -23,6 +23,11 @@ class Note extends Model
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function folder(): BelongsTo
+    {
+        return $this->belongsTo(NoteFolder::class, 'folder_id');
     }
 
     public function scopeForStudentClass(Builder $query, User $student): Builder

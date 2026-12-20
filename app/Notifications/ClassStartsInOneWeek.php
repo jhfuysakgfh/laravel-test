@@ -18,7 +18,9 @@ class ClassStartsInOneWeek extends Notification
     {
         return (new MailMessage)
             ->subject('Your classes start in one week')
-            ->line($this->message)
-            ->action('Open student dashboard', route('student.dashboard'));
+            ->view(['mail.class-start-html', 'mail.class-start'], [
+                'message' => $this->message,
+                'dashboardUrl' => route('student.dashboard'),
+            ]);
     }
 }
