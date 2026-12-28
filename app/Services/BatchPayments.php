@@ -51,6 +51,9 @@ class BatchPayments
                 'captured_at' => now(),
                 'status' => 'paid',
             ] + $fees)->save();
+            if ($payment->batch_id) {
+                ReferralRewards::qualify((int) $payment->user_id);
+            }
         }, 3);
     }
 

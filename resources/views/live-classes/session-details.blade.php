@@ -26,11 +26,14 @@
         </details>
     @endforeach
     <details class="live-class-roster">
-        <summary>Attendance records ({{ $session->attendance->count() }})</summary>
-        @forelse($session->attendance as $record)
-            <p>{{ $record->student->name }} — first: {{ $record->first_check_in_at ? $record->first_check_in_at->timezone(\App\Models\LiveClass::SCHEDULE_TIMEZONE)->format('g:i A') : 'missing' }}; final: {{ $record->second_check_in_at ? $record->second_check_in_at->timezone(\App\Models\LiveClass::SCHEDULE_TIMEZONE)->format('g:i A') : 'missing' }}</p>
+        @php($roster = $session->demo_video_id ? $session->demoSubscribers->map(fn ($subscription) => $subscription->student)->filter() : $session->students)
+        @php($attendanceByStudent = $session->attendance->keyBy('student_id'))
+        <summary>Attendance roster ({{ $attendanceByStudent->filter(fn ($record) => $record->first_check_in_at || $record->second_check_in_at)->count() }}/{{ $roster->count() }} checked in)</summary>
+        @forelse($roster as $student)
+            @php($record = $attendanceByStudent->get($student->id))
+            <p>{{ $student->name }} — first: {{ $record?->first_check_in_at ? $record->first_check_in_at->timezone(\App\Models\LiveClass::SCHEDULE_TIMEZONE)->format('g:i A') : 'not recorded' }}; final: {{ $record?->second_check_in_at ? $record->second_check_in_at->timezone(\App\Models\LiveClass::SCHEDULE_TIMEZONE)->format('g:i A') : 'not recorded' }}</p>
         @empty
-            <p>No students have checked in yet.</p>
+            <p>No students are invited to this class.</p>
         @endforelse
     </details>
     <details class="live-class-roster">

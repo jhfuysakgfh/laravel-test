@@ -15,6 +15,7 @@
         <button>Start learning</button>
         <button>Become a teacher</button>
         <button>Course fees</button>
+        <button>Refer &amp; earn</button>
         <button>Contact support</button>
     </div>
     <form class="chat-form">
@@ -24,12 +25,16 @@
     <template>
         @guest
             <a data-link="student" href="{{ route('student.register') }}">Join as a student</a>
+            <a data-link="referral" href="{{ route('student.register') }}">Create a student account</a>
             <a data-link="teacher" href="{{ route('teacher.register') }}">Join as a teacher</a>
             <a data-link="studentLogin" href="{{ route('student.login') }}">Student sign-in</a>
             <a data-link="teacherLogin" href="{{ route('teacher.login') }}">Teacher sign-in</a>
             <a data-link="reset" href="{{ route('password.request') }}">Reset password</a>
         @else
             <a data-link="dashboard" href="{{ route(auth()->user()->role.'.dashboard') }}">Open dashboard</a>
+            @if(auth()->user()->role === 'student')
+                <a data-link="referral" href="{{ route('student.referrals.index') }}">Open Refer &amp; Earn</a>
+            @endif
         @endguest
         <a data-link="support" href="mailto:admin@seekhoza.com">admin@seekhoza.com</a>
         <a data-link="faq" href="#faq">Read the FAQs</a>

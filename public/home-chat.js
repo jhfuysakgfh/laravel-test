@@ -8,6 +8,7 @@
         [/\b(app|android|ios|iphone)\b/i, 'The Seekhoza mobile app is coming soon. You can use this website in your phone’s browser today.'],
         [/contact|support|email|human|admin|agent/i, 'For personal help, email our team. Please leave out passwords and payment details.', 'support'],
         [/refund|money back/i, faq('refund'), 'support'],
+        [/refer|invite|reward|points/i, faq('referral'), 'referral'],
         [/password|forgot|reset/i, 'Use the password recovery page to request a reset link by email.', 'reset', 'support'],
         [/log\s*in|sign\s*in|access my account/i, 'Use the sign-in page for your account type.', 'studentLogin', 'teacherLogin'],
         [/curriculum|syllabus|subject missing/i, faq('curriculum'), 'support'],

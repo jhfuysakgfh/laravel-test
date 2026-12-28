@@ -31,6 +31,7 @@
                     'admin.marketplace.index' => ['Marketplace', '▤'],
                     'admin.earnings.index' => ['Earnings', '₹'],
                     'admin.payouts.index' => ['Monthly payouts', '₹'],
+                    'admin.referral-withdrawals.index' => ['Referral withdrawals', '₹'],
                 ] as $route => [$label, $icon])
                     <a href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif>
                         <span class="nav-icon" aria-hidden="true">{{ $icon }}</span>

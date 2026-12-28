@@ -18,6 +18,8 @@
                     default => 'Upcoming',
                 };
             @endphp
+            @php($roster = $session->demo_video_id ? $session->demoSubscribers->map(fn ($subscription) => $subscription->student)->filter() : $session->students)
+            @php($attendanceByStudent = $session->attendance->keyBy('student_id'))
             <article class="note">
                 <div>
                     <strong>{{ $session->topic }}</strong>
@@ -34,6 +36,15 @@
                         <a href="{{ route('admin.live-classes.join', $session) }}" target="_blank" rel="noopener noreferrer">Open meeting <small>(new tab)</small></a>
                     @endif
                 </div>
+                <details class="live-class-roster">
+                    <summary>Attendance ({{ $attendanceByStudent->filter(fn ($record) => $record->first_check_in_at || $record->second_check_in_at)->count() }}/{{ $roster->count() }} checked in)</summary>
+                    @forelse($roster as $student)
+                        @php($record = $attendanceByStudent->get($student->id))
+                        <p>{{ $student->name }} — first: {{ $record?->first_check_in_at ? $record->first_check_in_at->timezone(\App\Models\LiveClass::SCHEDULE_TIMEZONE)->format('g:i A') : 'not recorded' }}; final: {{ $record?->second_check_in_at ? $record->second_check_in_at->timezone(\App\Models\LiveClass::SCHEDULE_TIMEZONE)->format('g:i A') : 'not recorded' }}</p>
+                    @empty
+                        <p>No students are invited to this class.</p>
+                    @endforelse
+                </details>
             </article>
         @empty
             <p class="empty">No live classes have been scheduled yet.</p>

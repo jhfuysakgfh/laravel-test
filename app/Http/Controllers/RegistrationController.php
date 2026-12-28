@@ -10,6 +10,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +32,9 @@ class RegistrationController extends Controller
         }
 
         $role = $request->old('role', $request->query('role'));
+        if ($request->query('ref')) {
+            $request->session()->put('referral_code', strtoupper((string) $request->query('ref')));
+        }
 
         return view('auth.register', [
             'boards' => Board::signupOptions(),
@@ -81,8 +86,26 @@ class RegistrationController extends Controller
         $user->teacher_terms_accepted_at = $role === 'teacher' ? now() : null;
         $user->preferred_class_id = $data['preferred_class_id'] ?? null;
 
+        if ($role === 'student') {
+            $referrer = User::where('role', 'student')->where('referral_code', $request->session()->get('referral_code'))->first();
+            if ($referrer && $referrer->email !== $data['email']) {
+                $user->referred_by = $referrer->id;
+            }
+        }
+        do {
+            $user->referral_code = Str::upper(Str::random(10));
+        } while (User::where('referral_code', $user->referral_code)->exists());
+
         try {
-            $user->save();
+            DB::transaction(function () use ($user) {
+                $user->save();
+                if ($user->referred_by) {
+                    DB::table('referral_rewards')->insert([
+                        'referrer_id' => $user->referred_by, 'referred_student_id' => $user->id,
+                        'points' => 100, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
+            });
         } catch (UniqueConstraintViolationException $exception) {
             if (!User::where('email', $data['email'])->exists()) {
                 throw $exception;
@@ -92,6 +115,7 @@ class RegistrationController extends Controller
         }
 
         Auth::login($user);
+        $request->session()->forget('referral_code');
         $request->session()->regenerate();
 
         return redirect()->route($role.'.dashboard');

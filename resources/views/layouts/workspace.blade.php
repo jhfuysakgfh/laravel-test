@@ -56,6 +56,8 @@
             <a href="{{ route($user->role.'.class-chats.index') }}"
                @if(request()->routeIs($user->role.'.class-chats.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9993;</span>Chat</a>
             @if ($user->role === 'student')
+                <a href="{{ route('student.referrals.index') }}"
+                   @if(request()->routeIs('student.referrals.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">₹</span>Refer &amp; earn</a>
 
                 <a href="{{ route('student.curriculum-requests.index') }}"
                    @if(request()->routeIs('student.curriculum-requests.*')) aria-current="page" @endif><span class="nav-icon" aria-hidden="true">&#9636;</span>Curriculum requests</a>

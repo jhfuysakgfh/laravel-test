@@ -17,6 +17,8 @@ Route::get('/students', AccountDirectoryController::class)->defaults('role', 'st
 Route::get('/earnings', [EarningsController::class, 'index'])->name('earnings.index');
 Route::patch('/earnings/fees', [EarningsController::class, 'updateFees'])->name('earnings.fees');
 Route::get('/payouts', [TeacherPayoutController::class, 'admin'])->name('payouts.index');
+Route::get('/referral-withdrawals', [\App\Http\Controllers\Admin\ReferralWithdrawalController::class, 'index'])->name('referral-withdrawals.index');
+Route::patch('/referral-withdrawals/{withdrawal}', [\App\Http\Controllers\Admin\ReferralWithdrawalController::class, 'update'])->whereNumber('withdrawal')->name('referral-withdrawals.update');
 Route::post('/payouts', [TeacherPayoutController::class, 'saveStatement'])->name('payouts.store');
 Route::put('/payouts/{payout}', [TeacherPayoutController::class, 'saveStatement'])->whereNumber('payout')->name('payouts.edit');
 Route::patch('/payouts/{payout}', [TeacherPayoutController::class, 'updateStatement'])->whereNumber('payout')->name('payouts.update');

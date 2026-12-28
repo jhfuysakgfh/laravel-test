@@ -76,7 +76,8 @@ class TeachingActivityController extends Controller
     public function liveClasses()
     {
         $now = now();
-        $sessions = LiveClass::with('teacher:id,name', 'classSubject.academicClass', 'classSubject.subject')
+        $sessions = LiveClass::with('teacher:id,name', 'classSubject.academicClass', 'classSubject.subject',
+                'students:id,name', 'demoSubscribers.student:id,name', 'attendance.student:id,name')
             ->withCount('students', 'demoSubscribers')
             ->orderByDesc('starts_at')
             ->orderByDesc('id')

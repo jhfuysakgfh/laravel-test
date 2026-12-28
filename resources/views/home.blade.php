@@ -41,6 +41,7 @@
         <nav id="navigation" aria-label="Main">
             <a href="#classes">Classes</a>
             <a href="#students">For students</a>
+            <a href="#refer-earn">Refer &amp; earn</a>
             <a href="#teachers">For teachers</a>
             <a href="#how-it-works">How it works</a>
             <a href="#faq">FAQs</a>
@@ -170,6 +171,33 @@
             @guest <a class="button" href="{{ route('student.register') }}">Create a student account</a> @endguest
         </div>
     </section>
+    <section class="wrap split guide" id="refer-earn" aria-labelledby="refer-earn-title">
+        <div>
+            <strong>Refer &amp; earn</strong>
+            <h2 id="refer-earn-title">Help another student get started.</h2>
+            <p>Share your student invite link. When a student joins through it and pays for their first subscription, you earn 100 points (₹10).</p>
+            <p>Once you have 5,000 points (₹500), you can request a withdrawal from your student dashboard.</p>
+            @auth
+                @if(auth()->user()->role === 'student')
+                    <a class="button" href="{{ route('student.referrals.index') }}">Open Refer &amp; Earn</a>
+                @else
+                    <a class="button" href="{{ route('student.login') }}">Student sign-in</a>
+                @endif
+            @else
+                <a class="button" href="{{ route('student.register') }}">Create a student account</a>
+            @endauth
+        </div>
+        <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 320 240" width="320" height="240" fill="none">
+                <circle cx="160" cy="120" r="96" fill="#fff4d6"/>
+                <circle cx="111" cy="102" r="27" fill="#ffbc31"/><circle cx="207" cy="102" r="27" fill="#ffbc31"/>
+                <path d="M63 190c5-35 22-52 48-52s43 17 48 52M159 190c5-35 22-52 48-52s43 17 48 52" stroke="#452395" stroke-width="12" stroke-linecap="round"/>
+                <path d="m136 66 24-24 24 24M160 42v42" stroke="#452395" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="160" cy="119" r="24" fill="#fff"/>
+                <path d="M160 105v28m9-21c-2-4-5-6-9-6-5 0-9 3-9 7 0 12 18 5 18 16 0 4-4 8-9 8-4 0-8-2-10-6" stroke="#452395" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+        </div>
+    </section>
     <section id="teachers">
         <div class="wrap split guide">
             <div>
@@ -257,6 +285,10 @@
                 <summary>How much does a course cost?</summary>
                 <p>Monthly fees vary by course. Check the student price before enrolling. You can find your payment receipts in the marketplace.</p>
             </details>
+            <details id="faq-referral" name="questions">
+                <summary>How does Refer &amp; Earn work?</summary>
+                <p>Share your student invite link. You earn 100 points (₹10) after the invited student pays for their first subscription. You can request a withdrawal at 5,000 points (₹500) from your student dashboard.</p>
+            </details>
             <details id="faq-curriculum" name="questions">
                 <summary>What if I can’t find my curriculum?</summary>
                 <p>Submit a curriculum request from your account so the team can review it.</p>
@@ -315,6 +347,9 @@
                 @else
                     <a href="{{ route(auth()->user()->role.'.dashboard') }}">Dashboard</a>
                     <a href="{{ route(auth()->user()->role.'.marketplace.index') }}">Marketplace</a>
+                    @if(auth()->user()->role === 'student')
+                        <a href="{{ route('student.referrals.index') }}">Refer &amp; earn</a>
+                    @endif
                 @endguest
             </div>
             <div>

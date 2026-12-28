@@ -9,6 +9,7 @@ use App\Http\Controllers\Student\CurriculumRequestController;
 use App\Http\Controllers\Student\DashboardController;
 use App\Http\Controllers\Student\SubjectController;
 use App\Http\Controllers\Student\LessonController;
+use App\Http\Controllers\Student\ReferralController;
 use App\Http\Controllers\SyllabusController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,8 @@ Route::get('/notes/{note}/download', [NoteController::class, 'download'])->name(
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard');
+Route::get('/referrals', [ReferralController::class, 'index'])->name('referrals.index');
+Route::post('/referrals/withdraw', [ReferralController::class, 'withdraw'])->middleware('throttle:3,60')->name('referrals.withdraw');
 Route::get('/subjects/{classSubjectId}/chapters', [SubjectController::class, 'chapters'])->name('subjects.chapters');
 Route::get('/chapters/{chapterId}/lessons', [LessonController::class, 'index'])->name('chapters.lessons');
 Route::get('/lessons/{lessonId}', [LessonController::class, 'show'])->name('lessons.show');
