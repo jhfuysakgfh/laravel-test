@@ -175,8 +175,8 @@
         <div>
             <strong>Refer &amp; earn</strong>
             <h2 id="refer-earn-title">Help another student get started.</h2>
-            <p>Invite students to join {{ $brand }} and earn referral rewards when they subscribe.</p>
-            <p>Request a withdrawal from your student dashboard when your reward balance reaches ₹500.</p>
+            <p>Share your invite with fellow students. When a student you refer starts a paid subscription, a referral reward is added to your account.</p>
+            <p>You can request a withdrawal from your student dashboard once your available rewards reach ₹500.</p>
             @auth
                 @if(auth()->user()->role === 'student')
                     <a class="button" href="{{ route('student.referrals.index') }}">Open Refer &amp; Earn</a>
@@ -187,21 +187,12 @@
                 <a class="button" href="{{ route('student.register') }}">Create a student account</a>
             @endauth
         </div>
-        <div class="art" aria-hidden="true">
-            <svg id="refer-earn-illustration" viewBox="0 0 320 240" width="320" height="240" fill="none">
-                <circle cx="160" cy="120" r="96" fill="#fff4d6"/>
-                <g id="referral-left-person">
-                    <circle cx="111" cy="102" r="27" fill="#ffbc31"/>
-                    <path d="M63 190c5-35 22-52 48-52s43 17 48 52" stroke="#452395" stroke-width="12" stroke-linecap="round"/>
-                </g>
-                <g id="referral-right-person">
-                    <circle cx="207" cy="102" r="27" fill="#ffbc31"/>
-                    <path d="M159 190c5-35 22-52 48-52s43 17 48 52" stroke="#452395" stroke-width="12" stroke-linecap="round"/>
-                </g>
-                <path id="referral-share-arrow" d="m136 66 24-24 24 24M160 42v42" stroke="#452395" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle id="referral-reward-coin" cx="160" cy="119" r="24" fill="#fff"/>
-                <path d="M160 105v28m9-21c-2-4-5-6-9-6-5 0-9 3-9 7 0 12 18 5 18 16 0 4-4 8-9 8-4 0-8-2-10-6" stroke="#452395" stroke-width="4" stroke-linecap="round"/>
-            </svg>
+        <div class="art referral-money-art">
+            <div class="referral-art-stage" role="img" aria-label="3D illustrated students with floating referral reward coins">
+                <img src="{{ asset('images/referral-students-3d.jpg') }}" alt="Two students ready to learn together" loading="lazy">
+                <div class="reward-stack" aria-hidden="true"><span>₹</span><span>₹</span><span>₹</span></div>
+                <div class="reward-float" aria-hidden="true"><span>₹</span><b>Reward added</b></div>
+            </div>
         </div>
     </section>
     <section id="teachers">
