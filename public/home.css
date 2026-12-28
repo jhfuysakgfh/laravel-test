@@ -34,6 +34,7 @@ h1 svg{position:absolute;bottom:-9%;right:1%;width:61%;height:auto;stroke:none}
 p{font-size:18px;line-height:1.65;color:#665951;margin:18px 0 30px;max-width:530px}
 .hero p{font-size:clamp(17px,1.5vw,21px)}
 .art{width:100%}
+#refer-earn-illustration{display:block;width:min(100%,460px);height:auto;margin:auto;overflow:visible}
 img{display:block;width:100%;height:auto;border-radius:8px}
 
 .art img{border-radius:0}
@@ -472,10 +473,26 @@ footer{background:#301d1e;color:#e3d7c6;font-size:15px}
     from {opacity:0;transform:translate(-22px,18px)}
     to {opacity:1;transform:translate(0,0)}
 }
+@keyframes referral-float {
+    0%,100% {transform:translateY(0)}
+    50% {transform:translateY(-8px)}
+}
+@keyframes referral-share {
+    0%,100% {transform:translateY(2px)}
+    50% {transform:translateY(-5px)}
+}
+@keyframes referral-coin {
+    0%,100% {transform:scale(1)}
+    50% {transform:scale(1.1)}
+}
 @media(prefers-reduced-motion:no-preference){
     html {scroll-behavior:smooth}
     .hero .split>div:first-child,.arrived {animation:enter-section .55s ease-out backwards}
     .art {animation:enter-section .65s .1s ease-out backwards}
+    #referral-left-person {transform-box:fill-box;transform-origin:center bottom;animation:referral-float 3s ease-in-out infinite}
+    #referral-right-person {transform-box:fill-box;transform-origin:center bottom;animation:referral-float 3s .45s ease-in-out infinite}
+    #referral-share-arrow {transform-box:fill-box;animation:referral-share 2.4s ease-in-out infinite}
+    #referral-reward-coin {transform-box:fill-box;transform-origin:center;animation:referral-coin 2s ease-in-out infinite}
 
     h1 svg {transform-origin:left;animation:draw-accent .55s .45s ease-out backwards}
     :is(.features,.reasons)>div:nth-child(2) {animation-delay:70ms}
@@ -491,6 +508,7 @@ footer{background:#301d1e;color:#e3d7c6;font-size:15px}
 @media(prefers-reduced-motion:reduce){
     .button {transition:none}
     .button:hover {transform:none}
+    #referral-left-person,#referral-right-person,#referral-share-arrow,#referral-reward-coin {animation:none}
 }
 
 /* Academic directory */

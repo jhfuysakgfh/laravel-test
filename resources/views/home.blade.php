@@ -188,12 +188,18 @@
             @endauth
         </div>
         <div class="art" aria-hidden="true">
-            <svg viewBox="0 0 320 240" width="320" height="240" fill="none">
+            <svg id="refer-earn-illustration" viewBox="0 0 320 240" width="320" height="240" fill="none">
                 <circle cx="160" cy="120" r="96" fill="#fff4d6"/>
-                <circle cx="111" cy="102" r="27" fill="#ffbc31"/><circle cx="207" cy="102" r="27" fill="#ffbc31"/>
-                <path d="M63 190c5-35 22-52 48-52s43 17 48 52M159 190c5-35 22-52 48-52s43 17 48 52" stroke="#452395" stroke-width="12" stroke-linecap="round"/>
-                <path d="m136 66 24-24 24 24M160 42v42" stroke="#452395" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="160" cy="119" r="24" fill="#fff"/>
+                <g id="referral-left-person">
+                    <circle cx="111" cy="102" r="27" fill="#ffbc31"/>
+                    <path d="M63 190c5-35 22-52 48-52s43 17 48 52" stroke="#452395" stroke-width="12" stroke-linecap="round"/>
+                </g>
+                <g id="referral-right-person">
+                    <circle cx="207" cy="102" r="27" fill="#ffbc31"/>
+                    <path d="M159 190c5-35 22-52 48-52s43 17 48 52" stroke="#452395" stroke-width="12" stroke-linecap="round"/>
+                </g>
+                <path id="referral-share-arrow" d="m136 66 24-24 24 24M160 42v42" stroke="#452395" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle id="referral-reward-coin" cx="160" cy="119" r="24" fill="#fff"/>
                 <path d="M160 105v28m9-21c-2-4-5-6-9-6-5 0-9 3-9 7 0 12 18 5 18 16 0 4-4 8-9 8-4 0-8-2-10-6" stroke="#452395" stroke-width="4" stroke-linecap="round"/>
             </svg>
         </div>
