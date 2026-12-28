@@ -52,7 +52,7 @@ class BatchPayments
                 'status' => 'paid',
             ] + $fees)->save();
             if ($payment->batch_id) {
-                ReferralRewards::qualify((int) $payment->user_id);
+                ReferralRewards::qualify((int) $payment->user_id, (int) round((float) $payment->amount * 100));
             }
         }, 3);
     }

@@ -47,7 +47,7 @@ class DemoPayments
             $video->applyVerifiedSubscriptionPeriod($current->student_id, (int) $current->amount_paise,
                 $current->teacher_fee_paise === null ? null : (int) $current->teacher_fee_paise);
             $orders->update(['razorpay_payment_id' => $paymentId, 'verified_at' => now()]);
-            ReferralRewards::qualify((int) $current->student_id);
+            ReferralRewards::qualify((int) $current->student_id, (int) $current->amount_paise);
         }, attempts: 3);
     }
 }

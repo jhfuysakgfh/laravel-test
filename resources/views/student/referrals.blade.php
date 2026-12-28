@@ -4,14 +4,14 @@
 
 @section('content')
     <header class="desk-heading">
-        <div><h1>Refer &amp; earn</h1><p>Invite a student. When they pay for their first subscription, you earn 100 points.</p></div>
+        <div><h1>Refer &amp; earn</h1><p>Invite students to join {{ config('app.name') }} and earn rewards when they subscribe.</p></div>
     </header>
     <section class="workspace-card">
         <h2>Your invite link</h2>
         <p><strong>{{ $user->referral_code }}</strong></p>
         <label for="referral-link">Share this link</label>
         <input id="referral-link" class="workspace-input" value="{{ $referralLink }}" readonly onclick="this.select()">
-        <p class="field-help">100 points = ₹10. Withdrawals open at 5,000 points (₹500).</p>
+        <p class="field-help">Withdrawals open when your balance reaches 5,000 points (₹500).</p>
     </section>
     <section class="workspace-card" aria-labelledby="referral-balance">
         <h2 id="referral-balance">Available balance</h2>

@@ -175,8 +175,8 @@
         <div>
             <strong>Refer &amp; earn</strong>
             <h2 id="refer-earn-title">Help another student get started.</h2>
-            <p>Share your student invite link. When a student joins through it and pays for their first subscription, you earn 100 points (₹10).</p>
-            <p>Once you have 5,000 points (₹500), you can request a withdrawal from your student dashboard.</p>
+            <p>Invite students to join {{ $brand }} and earn referral rewards when they subscribe.</p>
+            <p>Request a withdrawal from your student dashboard when your reward balance reaches ₹500.</p>
             @auth
                 @if(auth()->user()->role === 'student')
                     <a class="button" href="{{ route('student.referrals.index') }}">Open Refer &amp; Earn</a>
@@ -287,7 +287,7 @@
             </details>
             <details id="faq-referral" name="questions">
                 <summary>How does Refer &amp; Earn work?</summary>
-                <p>Share your student invite link. You earn 100 points (₹10) after the invited student pays for their first subscription. You can request a withdrawal at 5,000 points (₹500) from your student dashboard.</p>
+                <p>Share your student invite link to earn referral rewards when an invited student subscribes. You can request a withdrawal when your reward balance reaches ₹500.</p>
             </details>
             <details id="faq-curriculum" name="questions">
                 <summary>What if I can’t find my curriculum?</summary>
