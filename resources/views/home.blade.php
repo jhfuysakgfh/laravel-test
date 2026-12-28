@@ -174,7 +174,7 @@
     <section class="wrap split guide" id="refer-earn" aria-labelledby="refer-earn-title">
         <div>
             <strong>Refer &amp; earn</strong>
-            <h2 id="refer-earn-title">Help another student get started.</h2>
+            <h2 id="refer-earn-title">Help another student get started. Earn up to ₹500.</h2>
             <p>Share your invite with fellow students. When a student you refer starts a paid subscription, a referral reward is added to your account.</p>
             <p>You can request a withdrawal from your student dashboard once your available rewards reach ₹500.</p>
             @auth
