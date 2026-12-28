@@ -176,7 +176,6 @@
             <strong>Refer &amp; earn</strong>
             <h2 id="refer-earn-title">Help another student get started. Earn up to ₹500.</h2>
             <p>Share your invite with fellow students. When a student you refer starts a paid subscription, a referral reward is added to your account.</p>
-            <p>You can request a withdrawal from your student dashboard once your available rewards reach ₹500.</p>
             @auth
                 @if(auth()->user()->role === 'student')
                     <a class="button" href="{{ route('student.referrals.index') }}">Open Refer &amp; Earn</a>
