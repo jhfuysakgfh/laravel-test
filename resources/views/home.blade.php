@@ -41,7 +41,7 @@
         <nav id="navigation" aria-label="Main">
             <a href="#classes">Classes</a>
             <a href="#students">For students</a>
-            <a href="#refer-earn">Refer &amp; earn</a>
+            <a href="{{ route('refer-earn') }}">Refer &amp; earn</a>
             <a href="#teachers">For teachers</a>
             <a href="#how-it-works">How it works</a>
             <a href="#faq">FAQs</a>
@@ -175,16 +175,8 @@
         <div>
             <strong>Refer &amp; earn</strong>
             <h2 id="refer-earn-title">Help another student get started. Earn up to ₹500.</h2>
-            <p>Share your invite with fellow students. When a student you refer starts a paid subscription, a referral reward is added to your account.</p>
-            @auth
-                @if(auth()->user()->role === 'student')
-                    <a class="button" href="{{ route('student.referrals.index') }}">Open Refer &amp; Earn</a>
-                @else
-                    <a class="button" href="{{ route('student.login') }}">Student sign-in</a>
-                @endif
-            @else
-                <a class="button" href="{{ route('student.register') }}">Create a student account</a>
-            @endauth
+            <p>Anyone can share an invite from our website. Send a friend the link and help them find their next great class.</p>
+            <a class="button" href="{{ route('refer-earn') }}">Share &amp; earn</a>
         </div>
         <div class="art referral-money-art">
             <div class="referral-art-stage" role="img" aria-label="3D illustrated students with floating referral reward coins">

@@ -16,6 +16,8 @@ Route::get('/', function () {
     ]);
 });
 
+Route::view('/refer-earn', 'refer-earn')->name('refer-earn');
+
 foreach (['student', 'teacher', 'admin'] as $role) {
     Route::prefix($role)->name($role.'.')->group(function () use ($role) {
         Route::get('/login', [PortalLoginController::class, 'show'])
