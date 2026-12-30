@@ -11,8 +11,12 @@ class ReferralWithdrawalController extends Controller
 {
     public function index()
     {
-        $withdrawals = DB::table('referral_withdrawals')->join('users', 'users.id', '=', 'referral_withdrawals.user_id')
-            ->select('referral_withdrawals.*', 'users.name', 'users.email')->latest('referral_withdrawals.id')->paginate(30);
+        $withdrawals = DB::table('referral_withdrawals')
+            ->leftJoin('users', 'users.id', '=', 'referral_withdrawals.user_id')
+            ->leftJoin('public_referrers', 'public_referrers.id', '=', 'referral_withdrawals.public_referrer_id')
+            ->select('referral_withdrawals.*', DB::raw('COALESCE(users.name, public_referrers.name) as name'),
+                DB::raw('COALESCE(users.email, public_referrers.email) as email'))
+            ->latest('referral_withdrawals.id')->paginate(30);
         return view('admin.referral-withdrawals', compact('withdrawals'));
     }
 
@@ -29,7 +33,8 @@ class ReferralWithdrawalController extends Controller
             ]);
             if ($data['status'] === 'rejected') {
                 DB::table('referral_point_transactions')->insert([
-                    'user_id' => $item->user_id, 'points' => $item->points, 'kind' => 'withdrawal_refund',
+                    'user_id' => $item->user_id, 'public_referrer_id' => $item->public_referrer_id,
+                    'points' => $item->points, 'kind' => 'withdrawal_refund',
                     'description' => 'Points returned from rejected withdrawal request', 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }

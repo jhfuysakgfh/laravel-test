@@ -21,7 +21,7 @@ class ReferralRewards
 
         DB::transaction(function () use ($studentId, $points) {
             $student = User::query()->lockForUpdate()->find($studentId);
-            if (!$student || !$student->referred_by || $student->role !== 'student') {
+            if (!$student || (!$student->referred_by && !$student->referred_by_public_referrer_id) || $student->role !== 'student') {
                 return;
             }
 
@@ -30,13 +30,20 @@ class ReferralRewards
                 return;
             }
 
-            User::query()->lockForUpdate()->findOrFail($reward->referrer_id);
+            if ($reward->referrer_id) {
+                User::query()->lockForUpdate()->findOrFail($reward->referrer_id);
+            } elseif ($reward->public_referrer_id) {
+                DB::table('public_referrers')->where('id', $reward->public_referrer_id)->lockForUpdate()->firstOrFail();
+            } else {
+                return;
+            }
 
             DB::table('referral_rewards')->where('id', $reward->id)->update([
                 'points' => $points, 'status' => 'qualified', 'qualified_at' => now(), 'updated_at' => now(),
             ]);
             DB::table('referral_point_transactions')->insert([
                 'user_id' => $reward->referrer_id,
+                'public_referrer_id' => $reward->public_referrer_id,
                 'referral_reward_id' => $reward->id,
                 'points' => $points,
                 'kind' => 'referral_reward',

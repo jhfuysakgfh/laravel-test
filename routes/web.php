@@ -16,7 +16,13 @@ Route::get('/', function () {
     ]);
 });
 
-Route::view('/refer-earn', 'refer-earn')->name('refer-earn');
+Route::get('/refer-earn', [\App\Http\Controllers\PublicReferralController::class, 'index'])->name('refer-earn');
+Route::post('/refer-earn/code', [\App\Http\Controllers\PublicReferralController::class, 'sendCode'])
+    ->middleware('throttle:5,1,public-referral-code')->name('refer-earn.code');
+Route::post('/refer-earn/claim', [\App\Http\Controllers\PublicReferralController::class, 'claim'])
+    ->middleware('throttle:10,1,public-referral-claim')->name('refer-earn.claim');
+Route::post('/refer-earn/withdraw', [\App\Http\Controllers\PublicReferralController::class, 'withdraw'])
+    ->middleware('throttle:3,60,public-referral-withdraw')->name('refer-earn.withdraw');
 
 foreach (['student', 'teacher', 'admin'] as $role) {
     Route::prefix($role)->name($role.'.')->group(function () use ($role) {

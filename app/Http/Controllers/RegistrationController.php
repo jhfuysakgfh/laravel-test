@@ -87,21 +87,27 @@ class RegistrationController extends Controller
         $user->preferred_class_id = $data['preferred_class_id'] ?? null;
 
         if ($role === 'student') {
-            $referrer = User::where('role', 'student')->where('referral_code', $request->session()->get('referral_code'))->first();
+            $referralCode = $request->session()->get('referral_code');
+            $referrer = User::where('role', 'student')->where('referral_code', $referralCode)->first();
+            $publicReferrer = DB::table('public_referrers')->where('referral_code', $referralCode)->first();
             if ($referrer && $referrer->email !== $data['email']) {
                 $user->referred_by = $referrer->id;
+            } elseif ($publicReferrer && strtolower($publicReferrer->email) !== strtolower($data['email'])) {
+                $user->referred_by_public_referrer_id = $publicReferrer->id;
             }
         }
         do {
             $user->referral_code = Str::upper(Str::random(10));
-        } while (User::where('referral_code', $user->referral_code)->exists());
+        } while (User::where('referral_code', $user->referral_code)->exists()
+            || DB::table('public_referrers')->where('referral_code', $user->referral_code)->exists());
 
         try {
             DB::transaction(function () use ($user) {
                 $user->save();
-                if ($user->referred_by) {
+                if ($user->referred_by || $user->referred_by_public_referrer_id) {
                     DB::table('referral_rewards')->insert([
-                        'referrer_id' => $user->referred_by, 'referred_student_id' => $user->id,
+                        'referrer_id' => $user->referred_by, 'public_referrer_id' => $user->referred_by_public_referrer_id,
+                        'referred_student_id' => $user->id,
                         'points' => 100, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
                     ]);
                 }
