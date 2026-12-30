@@ -88,12 +88,16 @@ class RegistrationController extends Controller
 
         if ($role === 'student') {
             $referralCode = $request->session()->get('referral_code');
-            $referrer = User::where('role', 'student')->where('referral_code', $referralCode)->first();
+            $referrer = User::whereIn('role', ['student', 'teacher'])->where('referral_code', $referralCode)->first();
             $publicReferrer = DB::table('public_referrers')->where('referral_code', $referralCode)->first();
             if ($referrer && $referrer->email !== $data['email']) {
                 $user->referred_by = $referrer->id;
             } elseif ($publicReferrer && strtolower($publicReferrer->email) !== strtolower($data['email'])) {
-                $user->referred_by_public_referrer_id = $publicReferrer->id;
+                if ($publicReferrer->linked_user_id) {
+                    $user->referred_by = $publicReferrer->linked_user_id;
+                } else {
+                    $user->referred_by_public_referrer_id = $publicReferrer->id;
+                }
             }
         }
         do {

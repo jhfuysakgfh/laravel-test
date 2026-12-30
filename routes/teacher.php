@@ -7,6 +7,7 @@ use App\Http\Controllers\GoogleCalendarConnectionController;
 use App\Http\Controllers\LiveClassController;
 use App\Http\Controllers\LiveClassActivityController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\Student\ReferralController;
 use App\Http\Controllers\Student\CurriculumRequestController;
 use App\Http\Controllers\SyllabusController;
 use App\Http\Controllers\TeacherPayoutController;
@@ -22,6 +23,8 @@ Route::put('/demo-videos/{demoVideo}/syllabus', [SyllabusController::class, 'sto
     ->middleware('throttle:10,1,demo-syllabus')->name('demo-videos.syllabus.store');
 Route::delete('/demo-videos/{demoVideo}/syllabus', [SyllabusController::class, 'removeDemo'])->name('demo-videos.syllabus.remove');
 Route::get('/earnings', [EarningsController::class, 'index'])->name('earnings.index');
+Route::get('/referrals', [ReferralController::class, 'index'])->name('referrals.index');
+Route::post('/referrals/withdraw', [ReferralController::class, 'withdraw'])->middleware('throttle:3,60')->name('referrals.withdraw');
 Route::get('/payouts', [TeacherPayoutController::class, 'teacher'])->name('payouts.index');
 Route::put('/payout-account', [TeacherPayoutController::class, 'saveAccount'])
     ->middleware('throttle:8,1,payout-account-save')->name('payout-accounts.save');

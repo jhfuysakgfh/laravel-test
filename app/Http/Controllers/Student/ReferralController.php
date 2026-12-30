@@ -17,16 +17,26 @@ class ReferralController extends Controller
         if (!$user->referral_code) {
             do {
                 $code = strtoupper(\Illuminate\Support\Str::random(10));
-            } while (DB::table('users')->where('referral_code', $code)->exists());
+            } while (DB::table('users')->where('referral_code', $code)->exists()
+                || DB::table('public_referrers')->where('referral_code', $code)->exists());
             DB::table('users')->where('id', $user->id)->whereNull('referral_code')->update(['referral_code' => $code]);
             $user->refresh();
         }
-        $points = (int) DB::table('referral_point_transactions')->where('user_id', $user->id)->sum('points');
+        $linkedPublicReferrers = DB::table('public_referrers')->where('linked_user_id', $user->id)->pluck('id');
+        $points = (int) DB::table('referral_point_transactions')->where(function ($query) use ($user, $linkedPublicReferrers) {
+            $query->where('user_id', $user->id)->orWhereIn('public_referrer_id', $linkedPublicReferrers);
+        })->sum('points');
         $referrals = DB::table('referral_rewards')->join('users', 'users.id', '=', 'referral_rewards.referred_student_id')
-            ->where('referrer_id', $user->id)->select('users.name', 'referral_rewards.status', 'referral_rewards.created_at', 'referral_rewards.qualified_at')
+            ->where(function ($query) use ($user, $linkedPublicReferrers) {
+                $query->where('referrer_id', $user->id)->orWhereIn('public_referrer_id', $linkedPublicReferrers);
+            })->select('users.name', 'referral_rewards.status', 'referral_rewards.created_at', 'referral_rewards.qualified_at')
             ->latest('referral_rewards.id')->get();
-        $transactions = DB::table('referral_point_transactions')->where('user_id', $user->id)->latest()->limit(30)->get();
-        $withdrawals = DB::table('referral_withdrawals')->where('user_id', $user->id)->latest()->get();
+        $transactions = DB::table('referral_point_transactions')->where(function ($query) use ($user, $linkedPublicReferrers) {
+            $query->where('user_id', $user->id)->orWhereIn('public_referrer_id', $linkedPublicReferrers);
+        })->latest()->limit(30)->get();
+        $withdrawals = DB::table('referral_withdrawals')->where(function ($query) use ($user, $linkedPublicReferrers) {
+            $query->where('user_id', $user->id)->orWhereIn('public_referrer_id', $linkedPublicReferrers);
+        })->latest()->get();
 
         $referralLink = route('register', ['role' => 'student', 'ref' => $user->referral_code]);
         return view('student.referrals', compact('user', 'points', 'referrals', 'transactions', 'withdrawals', 'referralLink'));
@@ -39,7 +49,10 @@ class ReferralController extends Controller
 
         DB::transaction(function () use ($user, $data) {
             $locked = $user->newQuery()->lockForUpdate()->findOrFail($user->id);
-            $balance = (int) DB::table('referral_point_transactions')->where('user_id', $locked->id)->sum('points');
+            $linkedPublicReferrers = DB::table('public_referrers')->where('linked_user_id', $locked->id)->pluck('id');
+            $balance = (int) DB::table('referral_point_transactions')->where(function ($query) use ($locked, $linkedPublicReferrers) {
+                $query->where('user_id', $locked->id)->orWhereIn('public_referrer_id', $linkedPublicReferrers);
+            })->sum('points');
             if ($balance < self::WITHDRAWAL_MINIMUM) {
                 throw ValidationException::withMessages(['payout_details' => 'You need at least 5,000 available points to request a withdrawal.']);
             }

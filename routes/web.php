@@ -19,8 +19,15 @@ Route::get('/', function () {
 Route::get('/refer-earn', [\App\Http\Controllers\PublicReferralController::class, 'index'])->name('refer-earn');
 Route::post('/refer-earn/code', [\App\Http\Controllers\PublicReferralController::class, 'sendCode'])
     ->middleware('throttle:5,1,public-referral-code')->name('refer-earn.code');
-Route::post('/refer-earn/claim', [\App\Http\Controllers\PublicReferralController::class, 'claim'])
+Route::post('/refer-earn/verify', [\App\Http\Controllers\PublicReferralController::class, 'verifyEmail'])
     ->middleware('throttle:10,1,public-referral-claim')->name('refer-earn.claim');
+Route::post('/refer-earn/profile', [\App\Http\Controllers\PublicReferralController::class, 'createProfile'])
+    ->middleware('throttle:5,1,public-referral-profile')->name('refer-earn.profile');
+Route::post('/refer-earn/login', [\App\Http\Controllers\PublicReferralController::class, 'login'])
+    ->middleware('throttle:10,1,public-referral-login')->name('refer-earn.login');
+Route::post('/refer-earn/password', [\App\Http\Controllers\PublicReferralController::class, 'resetPassword'])
+    ->middleware('throttle:5,1,public-referral-password')->name('refer-earn.password');
+Route::post('/refer-earn/logout', [\App\Http\Controllers\PublicReferralController::class, 'logout'])->name('refer-earn.logout');
 Route::post('/refer-earn/withdraw', [\App\Http\Controllers\PublicReferralController::class, 'withdraw'])
     ->middleware('throttle:3,60,public-referral-withdraw')->name('refer-earn.withdraw');
 

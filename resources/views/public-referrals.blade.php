@@ -108,21 +108,56 @@ Sign up here: {{ $referralLink }}</div>
             <section class="list"><h2>Points history</h2>
                 @forelse($transactions as $transaction)<div class="item"><strong>{{ $transaction->points > 0 ? '+' : '' }}{{ $transaction->points }} points</strong><small>{{ $transaction->description }} &middot; {{ \Illuminate\Support\Carbon::parse($transaction->created_at)->format('d M Y') }}</small></div>@empty<p class="subtle">Your earned points will appear here.</p>@endforelse
             </section>
+            <form method="POST" action="{{ route('refer-earn.logout') }}" class="actions">@csrf<button type="submit" class="secondary">Sign out</button></form>
         @else
-            <h2>Get your personal referral link</h2>
-            <p class="subtle">Enter your name and email. We&rsquo;ll send a verification code, then you can share your unique link and track rewards here.</p>
-            <form method="POST" action="{{ route('refer-earn.claim') }}">
-                @csrf
-                <label class="field" for="referrer-name">Your name<input id="referrer-name" name="name" value="{{ old('name') }}" autocomplete="name" maxlength="255"></label>
-                <label class="field" for="referrer-email">Email address<input id="referrer-email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email" maxlength="255"></label>
-                @if(session('referral_code_sent'))
+            @if(session('password_reset_email'))
+                <h2>Set a new referral password</h2>
+                <p class="subtle">Verified email: {{ session('password_reset_email') }}</p>
+                <form method="POST" action="{{ route('refer-earn.password') }}">@csrf
+                    <label class="field" for="reset-password">New password<input id="reset-password" type="password" name="password" autocomplete="new-password" required></label>
+                    <label class="field" for="reset-password-confirmation">Confirm new password<input id="reset-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" required></label>
+                    <button type="submit">Update password</button>
+                </form>
+            @elseif(session('verified_referral_email'))
+                <h2>Create your referral dashboard</h2>
+                <p class="subtle">Verified email: {{ session('verified_referral_email') }}. Create a password to access your rewards and withdrawals.</p>
+                <form method="POST" action="{{ route('refer-earn.profile') }}">@csrf
+                    <label class="field" for="referrer-name">Your name<input id="referrer-name" name="name" value="{{ old('name') }}" autocomplete="name" maxlength="255" required></label>
+                    <label class="field" for="new-password">Password<input id="new-password" type="password" name="password" autocomplete="new-password" required></label>
+                    <label class="field" for="new-password-confirmation">Confirm password<input id="new-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" required></label>
+                    <p class="subtle">Use at least 8 characters with uppercase and lowercase letters, a number, and a symbol.</p>
+                    <button type="submit">Create my referral dashboard</button>
+                </form>
+            @elseif(session('pending_referral_email'))
+                <h2>Verify your email</h2>
+                <p class="subtle">We sent a six-digit code to {{ session('pending_referral_email') }}. If the address belongs to a student or teacher, you&rsquo;ll continue to that existing account after verification.</p>
+                <form method="POST" action="{{ route('refer-earn.claim') }}">@csrf
+                    <input type="hidden" name="email" value="{{ session('pending_referral_email') }}">
                     <label class="field" for="email-code">Six-digit email code<input id="email-code" name="email_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
-                    <button type="submit">Verify email &amp; create my link</button>
-                @else
-                    <button type="submit" formaction="{{ route('refer-earn.code') }}">Email me a verification code</button>
-                @endif
-            </form>
-            <p class="foot">Your verified email lets you return to this page and access your referral link, points, and payout requests. You don&rsquo;t need a student account.</p>
+                    <button type="submit">Verify email</button>
+                </form>
+            @else
+                <h2>Get your personal referral link</h2>
+                <p class="subtle">Enter your email. We&rsquo;ll verify it before using any matching student or teacher account.</p>
+                <form method="POST" action="{{ route('refer-earn.code') }}">@csrf
+                    <label class="field" for="referrer-email">Email address<input id="referrer-email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email" maxlength="255"></label>
+                    <button type="submit">Email me a verification code</button>
+                </form>
+                <section class="list">
+                    <h2>Already have a referral dashboard?</h2>
+                    <form method="POST" action="{{ route('refer-earn.login') }}">@csrf
+                        <label class="field" for="dashboard-email">Email address<input id="dashboard-email" name="email" type="email" value="{{ old('login_email') }}" required autocomplete="username"></label>
+                        <label class="field" for="dashboard-password">Password<input id="dashboard-password" name="password" type="password" required autocomplete="current-password"></label>
+                        <button type="submit" class="secondary">Sign in</button>
+                    </form>
+                    <form method="POST" action="{{ route('refer-earn.code') }}" class="actions">@csrf
+                        <input type="hidden" name="intent" value="reset">
+                        <label class="field" for="reset-email">Forgot your password? Enter your email<input id="reset-email" name="email" type="email" required autocomplete="email"></label>
+                        <button type="submit" class="secondary">Verify email to reset password</button>
+                    </form>
+                </section>
+                <p class="foot">Anyone can refer without a student account. A verified email is used to create and protect a separate referral dashboard.</p>
+            @endif
         @endif
     </section>
 </main>
